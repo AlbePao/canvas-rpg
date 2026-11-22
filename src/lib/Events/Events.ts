@@ -15,7 +15,7 @@ class EventsSingleton extends Singleton<EventsSingleton>() {
       return;
     }
 
-    // Snapshot sicuro se un callback si disiscrive durante l'emit
+    // Safe snapshot in case a callback unsubscribes during emit
     for (const listener of Array.from(listeners.values())) {
       listener.callback(value);
     }
