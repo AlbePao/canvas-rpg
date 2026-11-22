@@ -1,8 +1,9 @@
 import type { AssetLoaded, AssetsRegistry, AssetsToLoad } from '../GameRegistry';
 import { Vector2 } from '../Vector2';
 
-export function loadAssetResources(data: AssetsToLoad): AssetsRegistry {
+export async function loadAssetResources(data: AssetsToLoad): Promise<AssetsRegistry> {
   const result: AssetsRegistry = new Map<string, AssetLoaded>();
+  const loadPromises: Promise<void>[] = [];
 
   for (const [key, assetData] of Object.entries(data)) {
     const { src, frameSize, position, ...otherData } = assetData;
@@ -18,13 +19,22 @@ export function loadAssetResources(data: AssetsToLoad): AssetsRegistry {
       },
     };
 
-    img.onload = (): void => {
-      loadedAsset.resource.isLoaded = true;
-    };
-    img.src = src;
+    loadPromises.push(
+      new Promise<void>((resolve, reject) => {
+        img.onload = (): void => {
+          loadedAsset.resource.isLoaded = true;
+          resolve();
+        };
+        img.onerror = (): void => {
+          reject(new Error(`AssetLoader: failed to load asset "${key}" from "${src}"`));
+        };
+        img.src = src;
+      }),
+    );
 
     result.set(key, loadedAsset);
   }
 
+  await Promise.all(loadPromises);
   return result;
 }

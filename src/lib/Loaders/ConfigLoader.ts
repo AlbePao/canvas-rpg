@@ -53,7 +53,7 @@ export class ConfigLoader {
     const levelsIds = LevelsIdsSchema.parse(levelsIdsData);
     const { schema: TilesSchema, keys: tileKeys } = createTilesFrameMapSchema(tilesData);
 
-    const processedAssets = loadAssetResources(AssetsSchema.parse(assetsData));
+    const processedAssets = await loadAssetResources(AssetsSchema.parse(assetsData));
 
     // Load the validated data into the GameRegistry
     GameRegistry.loadAnimationsRegistry(AnimationsSchema.parse(animationsData));
