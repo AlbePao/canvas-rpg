@@ -4,8 +4,7 @@ import { userPressDirectionKeys, userPressEnterKeys, userPressExitKeys } from '.
 import { Inventory } from '../../lib/Inventory';
 import type { Line } from '../../lib/Text';
 import { createSpriteTextLines, drawTextLine } from '../../lib/Text';
-import { MenuScreen } from '../MenuScreen';
-import { MENU_SCREEN_GO_BACK_KEY } from '../MenuScreen/menuScreen.constants';
+import { MENU_SCREEN_GO_BACK_KEY, MenuScreen } from '../MenuScreen';
 import {
   SELECTION_BOX_CLOSE,
   SELECTION_BOX_OPEN,

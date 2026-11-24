@@ -1,4 +1,4 @@
-import type { TeamMember } from '../../lib/TeamMembers/teamMembers.types';
+import type { TeamMember } from '../../lib/TeamMembers';
 
 export interface BattleConfig {
   background: string;

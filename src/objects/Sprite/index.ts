@@ -1,2 +1,2 @@
-export * from './Sprite.ts';
-export * from './sprite.types.ts';
+export * from './Sprite';
+export * from './sprite.types';
