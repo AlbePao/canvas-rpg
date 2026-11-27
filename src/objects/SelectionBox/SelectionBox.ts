@@ -2,7 +2,6 @@ import { Events } from '../../lib/Events';
 import { fromGridSize, Game, toGridSize } from '../../lib/Game';
 import { GameObject } from '../../lib/GameObject';
 import { userPressDirectionKeys, userPressEnterKeys } from '../../lib/Input';
-import { StoryFlags } from '../../lib/StoryFlags';
 import type { Line } from '../../lib/Text';
 import { calculateTextWidth, createSpriteTextLines, drawTextLine } from '../../lib/Text';
 import { Vector2 } from '../../lib/Vector2';
@@ -16,7 +15,7 @@ import {
   SELECTION_INDICATOR_Y_OFFSET,
 } from './selectionBox.constants';
 import type { SelectionBoxConfig, SelectionOption } from './selectionBox.types';
-import { isSelectionBoxOption } from './selectionBox.utils';
+import { getAvailableSelectionOptions } from './selectionBox.utils';
 
 export class SelectionBox<K extends string = string> extends GameObject {
   protected readonly options: SelectionOption<K>[];
@@ -44,29 +43,17 @@ export class SelectionBox<K extends string = string> extends GameObject {
       id,
     });
 
-    if (options.length < 1) {
-      throw new RangeError('SelectionBox: options array must have at least one element');
-    }
-
     const { containerSizes } = Game;
 
     // Draw on top layer
     this.drawLayer = 'hud';
 
-    this.options = options.filter((option) => {
-      // If the option type only extends BaseOption, we don't need to check for include/exclude flags
-      if (!isSelectionBoxOption(option)) {
-        return true;
-      }
+    this.options = getAvailableSelectionOptions(options);
 
-      // Filter options based on include/exclude flags
-      const { exclude, include } = option;
+    if (this.options.length === 0) {
+      throw new RangeError('SelectionBox: no options are available after applying story flag conditions');
+    }
 
-      return (
-        (exclude?.some((flag) => !StoryFlags.has(flag)) ?? true) &&
-        (include?.some((flag) => StoryFlags.has(flag)) ?? true)
-      );
-    });
     this._optionsLines = createSpriteTextLines(
       this.options.map(({ text }) => text),
       this.id,

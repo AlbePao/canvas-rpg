@@ -7,7 +7,13 @@ import { StoryFlags } from '../../lib/StoryFlags';
 import { Battle, BATTLE_START } from '../Battle';
 import { emitHeroItemCollect, HERO_REQUESTS_ACTION } from '../Hero';
 import { BEHAVIOR_END, MovableObject, moveTowards } from '../MovableObject';
-import { SELECTION_BOX_CLOSE, SELECTION_BOX_OPEN, SelectionBox, type SelectionOption } from '../SelectionBox';
+import {
+  getAvailableSelectionOptions,
+  SELECTION_BOX_CLOSE,
+  SELECTION_BOX_OPEN,
+  SelectionBox,
+  type SelectionOption,
+} from '../SelectionBox';
 import { Sprite } from '../Sprite';
 import { TEXT_BOX_CLOSE, TEXT_BOX_CLOSE_REQUESTED, TEXT_BOX_END, TEXT_BOX_OPEN, TextBox } from '../TextBox';
 import type { NpcBehavior, NpcConfig } from './npc.types';
@@ -117,13 +123,15 @@ export class Npc extends MovableObject {
       }
 
       // After all text is displayed, open possibly selection box if options are available
-      if (options.length > 0) {
+      const availableOptions = getAvailableSelectionOptions(options);
+
+      if (availableOptions.length > 0) {
         const textBoxEndSub = Events.on(TEXT_BOX_END, this, () => {
           Events.emit<SelectionBox>(
             SELECTION_BOX_OPEN,
             new SelectionBox({
               id: `selection-box-for-${this.id}`,
-              options,
+              options: availableOptions,
             }),
           );
 
