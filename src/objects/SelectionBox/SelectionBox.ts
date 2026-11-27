@@ -73,7 +73,10 @@ export class SelectionBox<K extends string = string> extends GameObject {
     );
 
     // Calculate selection box width and add padding for the indicator and some spacing
-    const width = Math.max(...this.options.map(({ text }) => calculateTextWidth(text))) + 52;
+    const width =
+      Math.max(...this.options.map(({ text }) => calculateTextWidth(text))) +
+      SELECTION_INDICATOR_OFFSET +
+      SELECTION_INDICATOR_X_OFFSET;
 
     const height = toGridSize(this.options.length + 1); // Each option is 16px tall + some padding
 
