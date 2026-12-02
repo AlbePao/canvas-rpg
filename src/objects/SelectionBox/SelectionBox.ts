@@ -1,26 +1,28 @@
 import { Events } from '../../lib/Events';
-import { fromGridSize, Game, toGridSize } from '../../lib/Game';
+import { Game } from '../../lib/Game';
+import { fromGridSize, toGridSize } from '../../lib/Game/game.utils';
 import { GameObject } from '../../lib/GameObject';
-import { userPressDirectionKeys, userPressEnterKeys } from '../../lib/Input';
-import type { Line } from '../../lib/Text';
-import { calculateTextWidth, createSpriteTextLines, drawTextLine } from '../../lib/Text';
+import { userPressDirectionKeys, userPressEnterKeys } from '../../lib/Input/input.utils';
+import { type Line, calculateTextWidth, createSpriteTextLines, drawTextLine } from '../../lib/Text';
 import { Vector2 } from '../../lib/Vector2';
 import { ArrowIndicator } from '../ArrowIndicator';
 import { BoxBackdrop } from '../BoxBackdrop';
-import { TEXT_BOX_BACKDROP_HEIGHT } from '../TextBox';
+import { TEXT_BOX_BACKDROP_HEIGHT } from '../TextBox/textBox.constants';
 import {
   SELECTION_BOX_CLOSE,
+  SELECTION_BOX_MAX_VISIBLE_OPTIONS,
   SELECTION_INDICATOR_OFFSET,
   SELECTION_INDICATOR_X_OFFSET,
   SELECTION_INDICATOR_Y_OFFSET,
 } from './selectionBox.constants';
 import type { SelectionBoxConfig, SelectionOption } from './selectionBox.types';
-import { getAvailableSelectionOptions } from './selectionBox.utils';
+import { getAvailableSelectionOptions, getScrollOffset } from './selectionBox.utils';
 
 export class SelectionBox<K extends string = string> extends GameObject {
   protected readonly options: SelectionOption<K>[];
   protected currentOptionIndex = 0;
   private readonly _optionsLines: Line[];
+  private readonly _visibleOptionsCount: number;
   // Handles the index of the first visible element in the viewport
   private _scrollOffset = 0;
 
@@ -65,7 +67,9 @@ export class SelectionBox<K extends string = string> extends GameObject {
       SELECTION_INDICATOR_OFFSET +
       SELECTION_INDICATOR_X_OFFSET;
 
-    const height = toGridSize(this.options.length + 1); // Each option is 16px tall + some padding
+    this._visibleOptionsCount = Math.min(this.options.length, SELECTION_BOX_MAX_VISIBLE_OPTIONS);
+
+    const height = toGridSize(this._visibleOptionsCount + 1); // Each option is 16px tall + some padding
 
     // Set backdrop size according to its options' size
     this._backdrop.updateSize(fromGridSize(width), fromGridSize(height));
@@ -100,16 +104,11 @@ export class SelectionBox<K extends string = string> extends GameObject {
     }
   }
 
-  // Update scroll shift
+  // Keep the selected option inside the visible window
   private _updateScrollOffset(): void {
-    if (this.currentOptionIndex < this._scrollOffset) {
-      // If current index has gone above the start of the viewport
-      this._scrollOffset = this.currentOptionIndex;
-    } else if (this.currentOptionIndex >= this._scrollOffset) {
-      // If current index has gone below the start of the viewport
-      this._scrollOffset = this.currentOptionIndex + 1;
-    }
+    this._scrollOffset = getScrollOffset(this.currentOptionIndex, this._scrollOffset, this._visibleOptionsCount);
   }
+
   override drawImage(ctx: CanvasRenderingContext2D, drawPosX: number, drawPosY: number): void {
     // Draw the backdrop
     this._backdrop.drawImage(ctx, drawPosX, drawPosY);
@@ -118,11 +117,13 @@ export class SelectionBox<K extends string = string> extends GameObject {
     this._indicator.drawImage(
       ctx,
       drawPosX + SELECTION_INDICATOR_OFFSET,
-      drawPosY + SELECTION_INDICATOR_Y_OFFSET + toGridSize(this.currentOptionIndex),
+      drawPosY + SELECTION_INDICATOR_Y_OFFSET + toGridSize(this.currentOptionIndex - this._scrollOffset),
     );
 
-    // Draw options text lines
-    this._optionsLines.forEach(({ words }, index) => {
+    // Draw only the options inside the visible window
+    const visibleLines = this._optionsLines.slice(this._scrollOffset, this._scrollOffset + this._visibleOptionsCount);
+
+    visibleLines.forEach(({ words }, index) => {
       const cursorX = drawPosX + SELECTION_INDICATOR_X_OFFSET;
       const cursorY = drawPosY + toGridSize(index) + SELECTION_INDICATOR_Y_OFFSET;
 
