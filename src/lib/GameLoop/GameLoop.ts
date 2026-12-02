@@ -17,6 +17,9 @@ export class GameLoop {
       return;
     }
 
+    // Schedule the next frame first, so an exception thrown by an update/render never stops the loop
+    this._rafId = requestAnimationFrame(this._mainLoop);
+
     const deltaTime = timestamp - this._lastFrameTime;
     this._lastFrameTime = timestamp;
 
@@ -26,16 +29,18 @@ export class GameLoop {
      */
     this._accumulatedTime = Math.min(this._accumulatedTime + deltaTime, this._timeStep * 5);
 
-    // Fixed time step updates if there's enough accumulated time to run one or more fixed updates
-    while (this._accumulatedTime >= this._timeStep) {
-      this._update(this._timeStep); // Here we pass the fixed time step
-      this._accumulatedTime -= this._timeStep;
+    try {
+      // Fixed time step updates if there's enough accumulated time to run one or more fixed updates
+      while (this._accumulatedTime >= this._timeStep) {
+        this._accumulatedTime -= this._timeStep;
+        this._update(this._timeStep); // Here we pass the fixed time step
+      }
+
+      // Render
+      this._render();
+    } catch (error) {
+      console.error('GameLoop: frame failed.', error);
     }
-
-    // Render
-    this._render();
-
-    this._rafId = requestAnimationFrame(this._mainLoop);
   };
 
   start(): void {
