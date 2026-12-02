@@ -1,5 +1,6 @@
-import type { AssetLoaded, AssetsRegistry, AssetsToLoad } from '../GameRegistry';
+import type { AssetLoaded, AssetsRegistry, AssetsToLoad } from '../GameRegistry/gameRegistry.types';
 import { Vector2 } from '../Vector2';
+import { resolvePublicUrl } from './publicUrl';
 
 export async function loadAssetResources(data: AssetsToLoad): Promise<AssetsRegistry> {
   const result: AssetsRegistry = new Map<string, AssetLoaded>();
@@ -28,7 +29,7 @@ export async function loadAssetResources(data: AssetsToLoad): Promise<AssetsRegi
         img.onerror = (): void => {
           reject(new Error(`AssetLoader: failed to load asset "${key}" from "${src}"`));
         };
-        img.src = src;
+        img.src = resolvePublicUrl(src);
       }),
     );
 
