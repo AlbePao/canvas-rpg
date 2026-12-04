@@ -1,7 +1,8 @@
 import { Events } from '../../lib/Events';
 import { GameRegistry } from '../../lib/GameRegistry';
 import type { Vector2 } from '../../lib/Vector2';
-import { HERO_COLLECTS_ITEM, HERO_POSITION, isHeroOverlapping } from '../Hero';
+import { HERO_COLLECTS_ITEM, HERO_POSITION } from '../Hero/hero.constants';
+import { isHeroOverlapping } from '../Hero/hero.utils';
 import { Item } from './Item';
 import type { CollectibleItemConfig, CollectibleItemData } from './item.types';
 

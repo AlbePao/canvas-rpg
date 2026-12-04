@@ -1,14 +1,16 @@
 import type { FrameIndexPattern } from '../FrameIndexPattern';
+import type {
+  ANIMATION_COLLECT_FRAMES,
+  ANIMATION_STANDING_FRAMES,
+  ANIMATION_WALKING_FRAMES,
+} from './animations.constants';
 
 export type AnimationsPatterns = ReadonlyMap<string, FrameIndexPattern>;
 
-export const ANIMATION_STANDING_FRAMES = ['standDown', 'standLeft', 'standRight', 'standUp'] as const;
 export type StandingFrame = (typeof ANIMATION_STANDING_FRAMES)[number];
 
-export const ANIMATION_WALKING_FRAMES = ['walkDown', 'walkLeft', 'walkRight', 'walkUp'] as const;
 export type WalkingFrame = (typeof ANIMATION_WALKING_FRAMES)[number];
 
-export const ANIMATION_COLLECT_FRAMES = ['collectDown'] as const;
 export type CollectFrame = (typeof ANIMATION_COLLECT_FRAMES)[number];
 
 export type AnimationFrame = StandingFrame | WalkingFrame | CollectFrame;

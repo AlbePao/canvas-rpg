@@ -8,26 +8,45 @@ import { Npc } from '../Npc';
 import type { LevelObjects } from './levelBuilder.types';
 
 type LevelObjectFactory<T extends LevelObjects> = (config: T, state: LevelObjectState | null) => GameObject;
+type LevelObjectType = LevelObjects['type'];
+type AnyLevelObjectFactory = LevelObjectFactory<LevelObjects>;
 
-// Mapped over every `type` of `LevelObjects`: adding a new level object type fails to compile until it is registered here
-type LevelObjectFactories = {
-  [K in LevelObjects['type']]: LevelObjectFactory<Extract<LevelObjects, { type: K }>>;
-};
+type LevelObjectFactories = Record<LevelObjectType, AnyLevelObjectFactory>;
+
+function isLevelObjectType<T extends LevelObjectType>(
+  config: LevelObjects,
+  type: T,
+): config is Extract<LevelObjects, { type: T }> {
+  return config.type === type;
+}
+
+function createLevelObjectFactory<T extends LevelObjectType>(
+  type: T,
+  factory: LevelObjectFactory<Extract<LevelObjects, { type: T }>>,
+): AnyLevelObjectFactory {
+  return (config, state) => {
+    if (!isLevelObjectType(config, type)) {
+      throw new TypeError(`LevelBuilder: factory for "${type}" received an incompatible game object`);
+    }
+
+    return factory(config, state);
+  };
+}
 
 const LEVEL_OBJECT_FACTORIES: LevelObjectFactories = {
-  CollectibleItem: (config) => new CollectibleItem(config),
-  Chest: (config, state) => new Chest({ ...config, status: state?.status }),
-  Npc: (config) => new Npc(config),
-  Decoration: (config) => new Decoration(config),
-  Exit: (config) => new Exit(config),
+  CollectibleItem: createLevelObjectFactory('CollectibleItem', (config) => new CollectibleItem(config)),
+  Chest: createLevelObjectFactory('Chest', (config, state) => new Chest({ ...config, status: state?.status })),
+  Npc: createLevelObjectFactory('Npc', (config) => new Npc(config)),
+  Decoration: createLevelObjectFactory('Decoration', (config) => new Decoration(config)),
+  Exit: createLevelObjectFactory('Exit', (config) => new Exit(config)),
 };
 
 export function createLevelObject(config: LevelObjects, state: LevelObjectState | null): GameObject {
-  const factory = LEVEL_OBJECT_FACTORIES[config.type] as LevelObjectFactory<LevelObjects> | undefined;
-
-  if (!factory) {
+  if (!Object.prototype.hasOwnProperty.call(LEVEL_OBJECT_FACTORIES, config.type)) {
     throw new TypeError(`LevelBuilder: unhandled game object type "${String(config.type)}"`);
   }
+
+  const factory = LEVEL_OBJECT_FACTORIES[config.type];
 
   return factory(config, state);
 }

@@ -1,5 +1,6 @@
-import type { GameObjectConfig } from '../../lib/GameObject';
-import type { Coords2D, Vector2 } from '../../lib/Vector2';
+import type { GameObjectConfig } from '../../lib/GameObject/gameObject.types';
+import type { Vector2 } from '../../lib/Vector2';
+import type { Coords2D } from '../../lib/Vector2/vector2.types';
 
 interface ExitLevelData {
   newLevelId: string;

@@ -1,8 +1,9 @@
 import { Animations } from '../Animations';
 import { Events } from '../Events';
 import { FrameIndexPattern } from '../FrameIndexPattern';
-import { toGridSize } from '../Game';
-import { GameRegistry, type AnimationObjectType } from '../GameRegistry';
+import { toGridSize } from '../Game/game.utils';
+import { GameRegistry } from '../GameRegistry';
+import type { AnimationObjectType } from '../GameRegistry/gameRegistry.types';
 import { Vector2 } from '../Vector2';
 import type { GameObjectConfig, GameObjectDrawLayer } from './gameObject.types';
 

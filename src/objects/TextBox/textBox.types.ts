@@ -1,4 +1,4 @@
-import type { GameObjectConfig } from '../../lib/GameObject';
+import type { GameObjectConfig } from '../../lib/GameObject/gameObject.types';
 
 export type TextBoxConfig = GameObjectConfig & {
   portraitFrame?: number | null;

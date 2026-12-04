@@ -1,4 +1,4 @@
-import type { InteractionContentConfig } from '../../objects/InteractiveObject';
+import type { InteractionContentConfig } from '../../objects/InteractiveObject/interactiveObject.types';
 import { Singleton } from '../Singleton';
 
 class StoryFlagsSingleton extends Singleton<StoryFlagsSingleton>() {

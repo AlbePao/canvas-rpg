@@ -1,4 +1,4 @@
-import { isUnsafeObjectKey } from '../Game';
+import { isUnsafeObjectKey } from '../Game/game.utils';
 import { Singleton } from '../Singleton';
 import type { LevelObjectState, LevelsState, LevelsStateMap, LevelStateMap } from './levelStateManager.types';
 

@@ -1,9 +1,11 @@
 import { Events } from '../../lib/Events';
 import { Game } from '../../lib/Game';
 import { GameObject } from '../../lib/GameObject';
-import type { Coords2D, Vector2 } from '../../lib/Vector2';
-import { HERO_POSITION } from '../Hero';
-import { CHANGE_LEVEL, type Level } from '../Level';
+import type { Vector2 } from '../../lib/Vector2';
+import type { Coords2D } from '../../lib/Vector2/vector2.types';
+import { HERO_POSITION } from '../Hero/hero.constants';
+import type { Level } from '../Level';
+import { CHANGE_LEVEL } from '../Level/level.constants';
 
 export class Camera extends GameObject {
   constructor() {

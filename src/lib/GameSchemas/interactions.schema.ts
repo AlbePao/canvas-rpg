@@ -3,8 +3,8 @@ import type {
   InteractionBattleConfig,
   InteractionConfig,
   InteractionContentConfig,
-} from '../../objects/InteractiveObject';
-import type { SelectionOption } from '../../objects/SelectionBox';
+} from '../../objects/InteractiveObject/interactiveObject.types';
+import type { SelectionOption } from '../../objects/SelectionBox/selectionBox.types';
 
 export const createInteractionConfigSchema = (itemKeysSchema: z.ZodType<string>): z.ZodType<InteractionConfig> => {
   const SelectionOptionSchema = z

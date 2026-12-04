@@ -1,5 +1,5 @@
-import type { GameObjectConfig, GameObjectDrawLayer } from '../../lib/GameObject';
-import type { Coords2D } from '../../lib/Vector2';
+import type { GameObjectConfig, GameObjectDrawLayer } from '../../lib/GameObject/gameObject.types';
+import type { Coords2D } from '../../lib/Vector2/vector2.types';
 
 export type DecorationConfig = GameObjectConfig & {
   key: string;

@@ -1,6 +1,6 @@
-import type { GameObjectConfig } from '../../lib/GameObject';
-import type { BattleConfig } from '../Battle';
-import type { SelectionOption } from '../SelectionBox';
+import type { GameObjectConfig } from '../../lib/GameObject/gameObject.types';
+import type { BattleConfig } from '../Battle/battle.types';
+import type { SelectionOption } from '../SelectionBox/selectionBox.types';
 
 export type InteractiveObjectConfig = GameObjectConfig & {
   // Optional: objects with no dialogue (e.g. Hero) don't need to supply one - InteractiveObject defaults to empty content

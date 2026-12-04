@@ -1,5 +1,5 @@
 import type { z } from 'zod';
-import type { LevelMap } from '../../objects/LevelBuilder';
+import type { LevelMap } from '../../objects/LevelBuilder/levelBuilder.types';
 import type { LevelSchemas } from '../GameSchemas';
 import { createLevelMapSchema } from '../GameSchemas';
 import type { Registry } from '../Registry';

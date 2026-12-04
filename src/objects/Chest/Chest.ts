@@ -2,10 +2,12 @@ import { Events } from '../../lib/Events';
 import type { GameObject } from '../../lib/GameObject';
 import { GameRegistry } from '../../lib/GameRegistry';
 import { StoryFlags } from '../../lib/StoryFlags';
-import { emitHeroItemCollect, HERO_OPENS_CHEST, HERO_REQUESTS_ACTION } from '../Hero';
+import { HERO_OPENS_CHEST, HERO_REQUESTS_ACTION } from '../Hero/hero.constants';
+import { emitHeroItemCollect } from '../Hero/hero.utils';
 import { InteractiveObject } from '../InteractiveObject';
 import { Sprite } from '../Sprite';
-import { TEXT_BOX_CLOSE, TEXT_BOX_OPEN, TextBox } from '../TextBox';
+import { TextBox } from '../TextBox';
+import { TEXT_BOX_CLOSE, TEXT_BOX_OPEN } from '../TextBox/textBox.constants';
 import type { ChestConfig, ChestStatus } from './chest.types';
 
 export class Chest extends InteractiveObject {

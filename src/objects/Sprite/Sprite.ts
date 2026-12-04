@@ -1,7 +1,7 @@
 import type { Animations } from '../../lib/Animations';
-import { GRID_SIZE } from '../../lib/Game';
+import { GRID_SIZE } from '../../lib/Game/game.constants';
 import { GameObject } from '../../lib/GameObject';
-import type { AssetResource } from '../../lib/GameRegistry';
+import type { AssetResource } from '../../lib/GameRegistry/gameRegistry.types';
 import { Vector2 } from '../../lib/Vector2';
 import type { SpriteConfig } from './sprite.types';
 

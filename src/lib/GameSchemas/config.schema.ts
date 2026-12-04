@@ -1,15 +1,16 @@
 import { z } from 'zod';
-import { CHEST_STATUSES } from '../../objects/Chest';
-import type { DecorationFrames } from '../../objects/Decoration';
+import { CHEST_STATUSES } from '../../objects/Chest/chest.constants';
+import type { DecorationFrames } from '../../objects/Decoration/decoration.types';
 import { DIRECTIONS } from '../../types/directions';
 import type { ReadonlyRecord } from '../../types/readonlyRecord';
 import {
   ANIMATION_COLLECT_FRAMES,
   ANIMATION_STANDING_FRAMES,
   ANIMATION_WALKING_FRAMES,
-  type AnimationFrame,
-} from '../Animations';
-import type { AnimationConfig, FrameData } from '../FrameIndexPattern';
+} from '../Animations/animations.constants';
+import type { AnimationFrame } from '../Animations/animations.types';
+import type { AnimationConfig, FrameData } from '../FrameIndexPattern/frameIndexPattern.types';
+import { BASE_RESOURCE_KEYS, ITEM_TYPES } from '../GameRegistry/gameRegistry.constants';
 import type {
   AnimationRegistry,
   AssetData,
@@ -19,8 +20,7 @@ import type {
   DecorationFramesMapRegistry,
   ItemData,
   ItemsRegistry,
-} from '../GameRegistry';
-import { BASE_RESOURCE_KEYS, ITEM_TYPES } from '../GameRegistry';
+} from '../GameRegistry/gameRegistry.types';
 import { Coords2DSchema } from './common.schema';
 import type { SchemaWithKeys } from './gameSchemas.types';
 

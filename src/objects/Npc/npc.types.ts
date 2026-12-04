@@ -1,4 +1,4 @@
-import type { MovableObjectBehavior, MovableObjectConfig } from '../MovableObject';
+import type { MovableObjectBehavior, MovableObjectConfig } from '../MovableObject/movableObject.types';
 
 export type NpcConfig = MovableObjectConfig<NpcBehavior> & {
   npc: string;

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { LevelBackground, LevelMap } from '../../objects/LevelBuilder';
+import type { LevelBackground, LevelMap } from '../../objects/LevelBuilder/levelBuilder.types';
 import { DIRECTIONS } from '../../types/directions';
 import { Coords2DSchema, WallCoordSchema } from './common.schema';
 import type { LevelSchemas } from './gameSchemas.types';

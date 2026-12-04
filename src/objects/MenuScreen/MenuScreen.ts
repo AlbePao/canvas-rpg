@@ -1,8 +1,10 @@
 import { Events } from '../../lib/Events';
-import { fromGridSize, Game } from '../../lib/Game';
+import { Game } from '../../lib/Game';
+import { fromGridSize } from '../../lib/Game/game.utils';
 import { GameObject } from '../../lib/GameObject';
-import { userPressDirectionKeys, userPressEnterKeys, userPressExitKeys } from '../../lib/Input';
-import { ScreenTransition, type ScreenTransitionConfig } from '../../lib/ScreenTransition';
+import { userPressDirectionKeys, userPressEnterKeys, userPressExitKeys } from '../../lib/Input/input.utils';
+import { ScreenTransition } from '../../lib/ScreenTransition';
+import type { ScreenTransitionConfig } from '../../lib/ScreenTransition/screenTransition.types';
 import type { BaseOption } from '../../types/baseOption';
 import { ArrowIndicator } from '../ArrowIndicator';
 import { BoxBackdrop } from '../BoxBackdrop';

@@ -1,4 +1,4 @@
-import type { StandingFrame } from '../../lib/Animations';
+import type { StandingFrame } from '../../lib/Animations/animations.types';
 import type { GameObject } from '../../lib/GameObject';
 import type { Vector2 } from '../../lib/Vector2';
 import type { Directions } from '../../types/directions';

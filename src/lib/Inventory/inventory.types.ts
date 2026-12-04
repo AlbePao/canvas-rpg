@@ -1,4 +1,4 @@
-import type { ItemData } from '../GameRegistry';
+import type { ItemData } from '../GameRegistry/gameRegistry.types';
 
 export type InventoryCategory = '';
 

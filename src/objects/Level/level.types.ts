@@ -1,4 +1,4 @@
-import type { Coords2D } from '../../lib/Vector2';
+import type { Coords2D } from '../../lib/Vector2/vector2.types';
 
 export interface LevelConfig {
   id: string;

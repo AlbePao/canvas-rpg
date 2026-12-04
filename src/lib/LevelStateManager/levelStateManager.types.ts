@@ -1,4 +1,4 @@
-import type { ChestStatus } from '../../objects/Chest';
+import type { ChestStatus } from '../../objects/Chest/chest.types';
 
 export type LevelObjectState = Partial<{
   status?: ChestStatus;

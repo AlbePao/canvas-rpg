@@ -1,5 +1,5 @@
 import type { Animations } from '../../lib/Animations';
-import type { AssetResource } from '../../lib/GameRegistry';
+import type { AssetResource } from '../../lib/GameRegistry/gameRegistry.types';
 import type { Vector2 } from '../../lib/Vector2';
 
 export type SpriteConfig = {

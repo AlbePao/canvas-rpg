@@ -1,19 +1,20 @@
 import { Events } from '../../lib/Events';
-import { GRID_SIZE, toGridSize } from '../../lib/Game';
-import { userPressDirectionKeys, userPressEnterKeys, userPressExitKeys } from '../../lib/Input';
+import { GRID_SIZE } from '../../lib/Game/game.constants';
+import { toGridSize } from '../../lib/Game/game.utils';
+import { userPressDirectionKeys, userPressEnterKeys, userPressExitKeys } from '../../lib/Input/input.utils';
 import { Inventory } from '../../lib/Inventory';
-import type { Line } from '../../lib/Text';
-import { createSpriteTextLines, drawTextLine } from '../../lib/Text';
-import { MENU_SCREEN_GO_BACK_KEY, MenuScreen } from '../MenuScreen';
+import { type Line, createSpriteTextLines, drawTextLine } from '../../lib/Text';
+import { MenuScreen } from '../MenuScreen';
+import { MENU_SCREEN_GO_BACK_KEY } from '../MenuScreen/menuScreen.constants';
+import { SelectionBox } from '../SelectionBox';
 import {
   SELECTION_BOX_CLOSE,
   SELECTION_BOX_OPEN,
   SELECTION_INDICATOR_OFFSET,
   SELECTION_INDICATOR_X_OFFSET,
   SELECTION_INDICATOR_Y_OFFSET,
-  SelectionBox,
-  type SelectionOption,
-} from '../SelectionBox';
+} from '../SelectionBox/selectionBox.constants';
+import type { SelectionOption } from '../SelectionBox/selectionBox.types';
 import type { InventoryItem, InventoryItemActionsValue } from './inventoryScreen.types';
 
 export class InventoryScreen extends MenuScreen<InventoryItem> {

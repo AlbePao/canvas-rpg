@@ -1,6 +1,6 @@
-import type { GameObjectConfig } from '../../lib/GameObject';
+import type { GameObjectConfig } from '../../lib/GameObject/gameObject.types';
 import type { BaseOption } from '../../types/baseOption';
-import type { BattleConfig } from '../Battle';
+import type { BattleConfig } from '../Battle/battle.types';
 
 export type SelectionOption<T extends string = string> = BaseOption<T> &
   (

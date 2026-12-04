@@ -1,7 +1,7 @@
-import { SCREEN_TRANSITION_END, SCREEN_TRANSITION_START } from '../../lib/ScreenTransition';
-import { BATTLE_END, BATTLE_START } from '../Battle';
-import { PAUSE_OFF, PAUSE_ON } from '../PauseMenu';
-import { TEXT_BOX_CLOSE, TEXT_BOX_OPEN } from '../TextBox';
+import { SCREEN_TRANSITION_END, SCREEN_TRANSITION_START } from '../../lib/ScreenTransition/screenTransition.constants';
+import { BATTLE_END, BATTLE_START } from '../Battle/battle.constants';
+import { PAUSE_OFF, PAUSE_ON } from '../PauseMenu/pauseMenu.constants';
+import { TEXT_BOX_CLOSE, TEXT_BOX_OPEN } from '../TextBox/textBox.constants';
 import type { MovableObjectLockSource } from './movableObject.types';
 
 // Behavior events

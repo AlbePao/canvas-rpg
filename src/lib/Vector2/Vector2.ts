@@ -1,5 +1,5 @@
 import type { Directions } from '../../types/directions';
-import { GRID_SIZE } from '../Game';
+import { GRID_SIZE } from '../Game/game.constants';
 import type { Coords2D, TileCoords } from './vector2.types';
 
 export class Vector2 implements Coords2D {

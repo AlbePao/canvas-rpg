@@ -2,7 +2,8 @@ import { Events } from '../../lib/Events';
 import { GameObject } from '../../lib/GameObject';
 import { GameRegistry } from '../../lib/GameRegistry';
 import type { Vector2 } from '../../lib/Vector2';
-import { HERO_EXITS, HERO_POSITION, isHeroOverlapping } from '../Hero';
+import { HERO_EXITS, HERO_POSITION } from '../Hero/hero.constants';
+import { isHeroOverlapping } from '../Hero/hero.utils';
 import { Sprite } from '../Sprite';
 import type { ExitConfig, ExitData } from './exit.types';
 

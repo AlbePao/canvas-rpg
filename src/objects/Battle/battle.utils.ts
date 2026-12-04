@@ -1,4 +1,4 @@
-import { toGridSize } from '../../lib/Game';
+import { toGridSize } from '../../lib/Game/game.utils';
 import { GameRegistry } from '../../lib/GameRegistry';
 import { Vector2 } from '../../lib/Vector2';
 import { Sprite } from '../Sprite';

@@ -1,11 +1,12 @@
-import { toGridSize } from '../../lib/Game';
+import { toGridSize } from '../../lib/Game/game.utils';
 import { createSpriteTextLines, drawTextLine, type Line } from '../../lib/Text';
-import { MENU_SCREEN_GO_BACK_KEY, MenuScreen } from '../MenuScreen';
+import { MenuScreen } from '../MenuScreen';
+import { MENU_SCREEN_GO_BACK_KEY } from '../MenuScreen/menuScreen.constants';
 import {
   SELECTION_INDICATOR_OFFSET,
   SELECTION_INDICATOR_X_OFFSET,
   SELECTION_INDICATOR_Y_OFFSET,
-} from '../SelectionBox';
+} from '../SelectionBox/selectionBox.constants';
 import type { TeamMember } from './teamScreen.types';
 
 export class TeamScreen extends MenuScreen<TeamMember> {

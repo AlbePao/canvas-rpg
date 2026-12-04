@@ -1,8 +1,8 @@
 import { z } from 'zod';
-import type { GridCoords } from '../../objects/Level';
-import type { MovableObjectBehavior } from '../../objects/MovableObject';
+import type { GridCoords } from '../../objects/Level/level.types';
+import type { MovableObjectBehavior } from '../../objects/MovableObject/movableObject.types';
 import { DIRECTIONS } from '../../types/directions';
-import type { Coords2D } from '../Vector2';
+import type { Coords2D } from '../Vector2/vector2.types';
 
 export const LevelsIdsSchema = z.array(z.string()) satisfies z.ZodType<string[]>;
 

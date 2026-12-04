@@ -1,9 +1,9 @@
 import { z } from 'zod';
-import { CHEST_STATUSES } from '../../objects/Chest';
-import type { LevelObjects } from '../../objects/LevelBuilder';
-import type { NpcBehavior } from '../../objects/Npc';
+import { CHEST_STATUSES } from '../../objects/Chest/chest.constants';
+import type { LevelObjects } from '../../objects/LevelBuilder/levelBuilder.types';
+import type { NpcBehavior } from '../../objects/Npc/npc.types';
 import { DIRECTIONS } from '../../types/directions';
-import { GAME_OBJECT_DRAW_LAYERS } from '../GameObject';
+import { GAME_OBJECT_DRAW_LAYERS } from '../GameObject/gameObject.constants';
 import { Coords2DSchema, MovableObjectBehaviorSchema } from './common.schema';
 import type { LevelSchemas } from './gameSchemas.types';
 import { createInteractionConfigSchema } from './interactions.schema';

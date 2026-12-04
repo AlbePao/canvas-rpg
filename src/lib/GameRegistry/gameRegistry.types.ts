@@ -1,11 +1,12 @@
-import type { DecorationFrames } from '../../objects/Decoration';
-import type { LevelMap } from '../../objects/LevelBuilder';
+import type { DecorationFrames } from '../../objects/Decoration/decoration.types';
+import type { LevelMap } from '../../objects/LevelBuilder/levelBuilder.types';
 import type { ReadonlyRecord } from '../../types/readonlyRecord';
-import type { AnimationFrame } from '../Animations';
-import type { AnimationConfig } from '../FrameIndexPattern';
-import type { Coords2D, Vector2 } from '../Vector2';
+import type { AnimationFrame } from '../Animations/animations.types';
+import type { AnimationConfig } from '../FrameIndexPattern/frameIndexPattern.types';
+import type { Vector2 } from '../Vector2';
+import type { Coords2D } from '../Vector2/vector2.types';
+import type { BASE_RESOURCE_KEYS, ITEM_TYPES } from './gameRegistry.constants';
 
-export const ITEM_TYPES = ['equipable', 'consumable'] as const;
 export type ItemType = (typeof ITEM_TYPES)[number];
 
 export interface ItemData {
@@ -44,18 +45,6 @@ export interface CharFrameData {
   width: number;
 }
 
-export const BASE_RESOURCE_KEYS = [
-  'chest',
-  'exit',
-  'hero',
-  'items',
-  'portraits',
-  'shadow',
-  'font',
-  'backdrop',
-  'tileset',
-  'arrows',
-] as const;
 export type BaseResourceKey = (typeof BASE_RESOURCE_KEYS)[number];
 
 export type LevelsRegistry = Record<string, LevelMap>;

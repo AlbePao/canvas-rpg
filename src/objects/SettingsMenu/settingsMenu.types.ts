@@ -1,4 +1,4 @@
-import type { GameSettingsKey } from '../../lib/Game';
+import type { GameSettingsKey } from '../../lib/Game/game.types';
 import type { BaseOption } from '../../types/baseOption';
 
 export type SettingItem = BaseOption<SettingItemValue> & {

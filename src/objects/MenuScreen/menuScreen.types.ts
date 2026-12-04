@@ -1,4 +1,4 @@
-import type { TransitionName } from '../../lib/ScreenTransition';
+import type { TransitionName } from '../../lib/ScreenTransition/screenTransition.types';
 
 export interface MenuScreenConfig {
   id: string;

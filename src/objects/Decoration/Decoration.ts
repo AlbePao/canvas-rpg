@@ -1,4 +1,5 @@
-import { GRID_SIZE, toGridSize } from '../../lib/Game';
+import { GRID_SIZE } from '../../lib/Game/game.constants';
+import { toGridSize } from '../../lib/Game/game.utils';
 import { GameObject } from '../../lib/GameObject';
 import { GameRegistry } from '../../lib/GameRegistry';
 import { Vector2 } from '../../lib/Vector2';

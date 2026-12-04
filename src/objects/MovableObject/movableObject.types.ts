@@ -1,5 +1,5 @@
 import type { Directions } from '../../types/directions';
-import type { InteractiveObjectConfig } from '../InteractiveObject';
+import type { InteractiveObjectConfig } from '../InteractiveObject/interactiveObject.types';
 
 export type MovableObjectConfig<B = MovableObjectBehavior> = InteractiveObjectConfig & {
   facingDirection?: Directions;

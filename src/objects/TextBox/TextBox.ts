@@ -2,12 +2,12 @@ import { Events } from '../../lib/Events';
 import { Game } from '../../lib/Game';
 import { GameObject } from '../../lib/GameObject';
 import { GameRegistry } from '../../lib/GameRegistry';
-import { userPressEnterKeys } from '../../lib/Input';
+import { userPressEnterKeys } from '../../lib/Input/input.utils';
 import type { Line } from '../../lib/Text';
 import { createSpriteTextLines } from '../../lib/Text';
 import { ArrowIndicator } from '../ArrowIndicator';
 import { BoxBackdrop } from '../BoxBackdrop';
-import { SELECTION_BOX_CLOSE, SELECTION_BOX_OPEN } from '../SelectionBox';
+import { SELECTION_BOX_CLOSE, SELECTION_BOX_OPEN } from '../SelectionBox/selectionBox.constants';
 import { Sprite } from '../Sprite';
 import {
   TEXT_BOX_BACKDROP_HEIGHT,

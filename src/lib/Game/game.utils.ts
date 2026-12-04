@@ -1,4 +1,4 @@
-import type { GameObjectConfig } from '../GameObject';
+import type { GameObjectConfig } from '../GameObject/gameObject.types';
 import { GRID_SIZE } from './game.constants';
 
 // Keys that must never be used in `obj[key] = value` assignments built from external/JSON-sourced
