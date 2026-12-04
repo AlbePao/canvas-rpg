@@ -101,7 +101,7 @@ export class Hero extends MovableObject {
     }
 
     const distance = moveTowards(this, this.destinationPosition, this.walkingSpeed);
-    const hasArrived = distance <= 1;
+    const hasArrived = distance === 0;
 
     // Attempt to move again if the hero is at his position
     if (hasArrived) {

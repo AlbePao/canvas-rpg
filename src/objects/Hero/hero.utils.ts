@@ -5,11 +5,7 @@ import type { CollectibleItemData } from '../Item/item.types';
 import { HERO_COLLECTS_ITEM } from './hero.constants';
 
 export function isHeroOverlapping(heroPosition: Vector2, objectPosition: Vector2): boolean {
-  // detect overlap
-  const roundedHeroX = Math.round(heroPosition.x);
-  const roundedHeroY = Math.round(heroPosition.y);
-
-  return roundedHeroX === objectPosition.x && roundedHeroY === objectPosition.y;
+  return heroPosition.x === objectPosition.x && heroPosition.y === objectPosition.y;
 }
 
 export function emitHeroItemCollect(itemKey: string, skipCollectAnimation = false): void {

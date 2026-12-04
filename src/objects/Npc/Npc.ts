@@ -214,7 +214,7 @@ export class Npc extends MovableObject {
 
     // Move towards the walk target
     const distance = moveTowards(this, this.destinationPosition, this.walkingSpeed);
-    const hasArrived = distance <= 1;
+    const hasArrived = distance === 0;
 
     if (hasArrived) {
       this._isWalking = false;
