@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { validateAnimationFrames } from '../Animations/animations.utils';
 import { BASE_RESOURCE_KEYS } from '../GameRegistry/gameRegistry.constants';
 import {
-  createAssetsSchema,
-  createDecorationsFrameMapSchema,
-  createItemsRegistrySchema,
-  createTilesFrameMapSchema,
+  parseAssets,
+  parseDecorationsFrameMap,
+  parseItemsRegistry,
+  parseTilesFrameMap,
   validateConfigFrames,
 } from './config.schema';
 
@@ -26,22 +26,17 @@ describe('config schema key extraction', () => {
       potion: { itemKey: 'sword', name: 'Potion', type: 'consumable', frame: 0 },
       sword: { itemKey: 'sword', name: 'Sword', type: 'equipable', frame: 1 },
     };
-    const schema = createItemsRegistrySchema(data).schema;
-    const result = schema.safeParse(data);
-
-    expect(result.success).toBe(false);
-    if (!result.success) {
-      expect(result.error.issues[0]?.path).toEqual(['potion', 'itemKey']);
-    }
-    expect(schema.safeParse({ ...data, potion: { ...data.potion, itemKey: 'potion' } }).success).toBe(true);
+    expect(() => parseItemsRegistry(data)).toThrow('does not match registry key');
+    const validData = { ...data, potion: { ...data.potion, itemKey: 'potion' } };
+    expect(parseItemsRegistry(validData).data).toEqual(validData);
   });
 
-  it('returns the validated schema and its keys', () => {
+  it('returns validated data and its keys', () => {
     const data = { tree: { baseFrame: 1 }, rock: { baseFrame: 2 } };
-    const { schema, keys } = createDecorationsFrameMapSchema(data);
+    const result = parseDecorationsFrameMap(data);
 
-    expect(keys).toEqual(['tree', 'rock']);
-    expect(schema.parse(data)).toEqual(data);
+    expect(result.keys).toEqual(['tree', 'rock']);
+    expect(result.data).toEqual(data);
   });
 
   describe('config frame references', () => {
@@ -90,14 +85,14 @@ describe('config schema key extraction', () => {
 
     it('rejects non-positive asset frame counts while accepting omitted counts', () => {
       const validAssets = Object.fromEntries(BASE_RESOURCE_KEYS.map((key) => [key, { src: `${key}.png` }]));
-      expect(() => createAssetsSchema(validAssets)).not.toThrow();
-      expect(() => createAssetsSchema({ ...validAssets, items: { src: 'items.png', hFrames: 0 } })).toThrow();
-      expect(() => createAssetsSchema({ ...validAssets, font: { src: 'font.png', vFrames: -1 } })).toThrow();
+      expect(() => parseAssets(validAssets)).not.toThrow();
+      expect(() => parseAssets({ ...validAssets, items: { src: 'items.png', hFrames: 0 } })).toThrow();
+      expect(() => parseAssets({ ...validAssets, font: { src: 'font.png', vFrames: -1 } })).toThrow();
     });
   });
 
   it('rejects invalid values and empty registries', () => {
-    expect(() => createTilesFrameMapSchema({ grass: 'invalid' })).toThrow();
-    expect(() => createTilesFrameMapSchema({})).toThrow();
+    expect(() => parseTilesFrameMap({ grass: 'invalid' })).toThrow();
+    expect(() => parseTilesFrameMap({})).toThrow();
   });
 });

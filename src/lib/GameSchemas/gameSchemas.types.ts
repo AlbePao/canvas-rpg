@@ -1,5 +1,3 @@
-import type { z } from 'zod';
-
 export interface LevelSchemas {
   assetKeys: string[];
   decorationKeys: string[];
@@ -8,7 +6,7 @@ export interface LevelSchemas {
   tileKeys: string[];
 }
 
-export interface SchemaWithKeys<T> {
-  schema: z.ZodType<T>;
+export interface ParsedConfigWithKeys<T> {
+  data: T;
   keys: string[];
 }

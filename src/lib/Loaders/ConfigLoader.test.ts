@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import '../Game';
+import { GameRegistry } from '../GameRegistry';
 import { BASE_RESOURCE_KEYS } from '../GameRegistry/gameRegistry.constants';
 import { loadAssetResources } from './AssetLoader';
 import { ConfigLoader } from './ConfigLoader';
@@ -48,14 +49,33 @@ describe('ConfigLoader', () => {
 
   it('provides configured asset keys to level validation', async () => {
     vi.mocked(loadAssetResources).mockResolvedValue(new Map());
+    let frameReads = 0;
     const animations = {
       npc: {},
-      hero: { standDown: { duration: 100, frames: [{ time: 0, frame: 3 }] } },
+      hero: {
+        standDown: {
+          duration: 100,
+          frames: [
+            {
+              get time(): number {
+                frameReads++;
+                return 0;
+              },
+              frame: 3,
+            },
+          ],
+        },
+      },
       tiles: { grass: { duration: 100, frames: [{ time: 0, frame: 3 }] } },
     };
     const { levelSchemas } = await createLoader({ ...configs, '/json/config/animations.json': animations }).loadAll();
 
     expect(levelSchemas.assetKeys).toEqual([...BASE_RESOURCE_KEYS, 'npcScout']);
+    expect(frameReads).toBe(1);
+    expect(GameRegistry.getAnimationConfig('hero')?.['standDown']).toEqual({
+      duration: 100,
+      frames: [{ time: 0, frame: 3 }],
+    });
   });
 
   it('rejects inconsistent item keys before loading assets', async () => {

@@ -22,10 +22,10 @@ import type {
   ItemsRegistry,
 } from '../GameRegistry/gameRegistry.types';
 import { Coords2DSchema } from './common.schema';
-import type { SchemaWithKeys } from './gameSchemas.types';
-import { createSchemaWithKeys } from './schema.helpers';
+import type { ParsedConfigWithKeys } from './gameSchemas.types';
+import { parseConfigWithKeys } from './schema.helpers';
 
-export const createAnimationsSchema = (data: unknown): SchemaWithKeys<AnimationRegistry> => {
+export const parseAnimations = (data: unknown): ParsedConfigWithKeys<AnimationRegistry> => {
   const AnimationFrameSchema = z
     .object({
       time: z.number().int(),
@@ -60,17 +60,17 @@ export const createAnimationsSchema = (data: unknown): SchemaWithKeys<AnimationR
     })
     .strict() satisfies z.ZodType<AnimationRegistry>;
 
-  return createSchemaWithKeys(AnimationRegistrySchema, data);
+  return parseConfigWithKeys(AnimationRegistrySchema, data);
 };
 
-export const createArrowDirectionFrameMapSchema = (data: unknown): SchemaWithKeys<ReadonlyRecord<string, number>> => {
+export const parseArrowDirectionFrameMap = (data: unknown): ParsedConfigWithKeys<ReadonlyRecord<string, number>> => {
   const ArrowDirectionFrameMapSchema = z.record(z.enum(DIRECTIONS), z.number().int()) satisfies z.ZodType<
     ReadonlyRecord<string, number>
   >;
-  return createSchemaWithKeys(ArrowDirectionFrameMapSchema, data);
+  return parseConfigWithKeys(ArrowDirectionFrameMapSchema, data);
 };
 
-export const createAssetsSchema = (data: unknown): SchemaWithKeys<AssetsToLoad> => {
+export const parseAssets = (data: unknown): ParsedConfigWithKeys<AssetsToLoad> => {
   const AssetDataSchema = z
     .object({
       src: z.string(),
@@ -85,25 +85,25 @@ export const createAssetsSchema = (data: unknown): SchemaWithKeys<AssetsToLoad> 
     .object(Object.fromEntries([...BASE_RESOURCE_KEYS].map((key) => [key, AssetDataSchema])))
     .catchall(AssetDataSchema);
 
-  return createSchemaWithKeys(AssetsToLoadSchema, data);
+  return parseConfigWithKeys(AssetsToLoadSchema, data);
 };
 
-export const createCharsFrameMapSchema = (data: unknown): SchemaWithKeys<CharsFrameMapRegistry> => {
+export const parseCharsFrameMap = (data: unknown): ParsedConfigWithKeys<CharsFrameMapRegistry> => {
   const CharsFrameMapSchema = z.record(
     z.string(),
     z.object({ frame: z.number().int(), width: z.number().int() }).strict() satisfies z.ZodType<CharFrameData>,
   ) satisfies z.ZodType<CharsFrameMapRegistry>;
-  return createSchemaWithKeys(CharsFrameMapSchema, data);
+  return parseConfigWithKeys(CharsFrameMapSchema, data);
 };
 
-export const createChestStatusFrameMapSchema = (data: unknown): SchemaWithKeys<ReadonlyRecord<string, number>> => {
+export const parseChestStatusFrameMap = (data: unknown): ParsedConfigWithKeys<ReadonlyRecord<string, number>> => {
   const ChestStatusFrameMapSchema = z.record(z.enum(CHEST_STATUSES), z.number().int()) satisfies z.ZodType<
     ReadonlyRecord<string, number>
   >;
-  return createSchemaWithKeys(ChestStatusFrameMapSchema, data);
+  return parseConfigWithKeys(ChestStatusFrameMapSchema, data);
 };
 
-export const createDecorationsFrameMapSchema = (data: unknown): SchemaWithKeys<DecorationFramesMapRegistry> => {
+export const parseDecorationsFrameMap = (data: unknown): ParsedConfigWithKeys<DecorationFramesMapRegistry> => {
   const DecorationSchema = z
     .object({
       baseFrame: z.number().int(),
@@ -116,24 +116,19 @@ export const createDecorationsFrameMapSchema = (data: unknown): SchemaWithKeys<D
     DecorationSchema,
   ) satisfies z.ZodType<DecorationFramesMapRegistry>;
 
-  return createSchemaWithKeys(DecorationFramesMapSchema, data);
+  return parseConfigWithKeys(DecorationFramesMapSchema, data);
 };
 
-export const createItemsRegistrySchema = (data: unknown): SchemaWithKeys<ItemsRegistry> => {
-  const parsedData = z.record(z.string(), z.unknown()).parse(data);
-  // We use .nonempty() because z.enum needs at least one element
-  const itemKeys = z.array(z.string()).nonempty().parse(Object.keys(parsedData));
-
-  const ItemKeysSchema = z.enum(itemKeys) satisfies z.ZodType<string>;
+export const parseItemsRegistry = (data: unknown): ParsedConfigWithKeys<ItemsRegistry> => {
   const ItemDataSchema = z
     .object({
-      itemKey: ItemKeysSchema,
+      itemKey: z.string(),
       name: z.string(),
       type: z.enum(ITEM_TYPES),
       frame: z.number().int(),
     })
     .strict() satisfies z.ZodType<ItemData>;
-  const schema = z.record(ItemKeysSchema, ItemDataSchema).superRefine((items, ctx) => {
+  const schema = z.record(z.string(), ItemDataSchema).superRefine((items, ctx) => {
     for (const [key, item] of Object.entries(items)) {
       if (item.itemKey !== key) {
         ctx.addIssue({
@@ -145,14 +140,14 @@ export const createItemsRegistrySchema = (data: unknown): SchemaWithKeys<ItemsRe
     }
   }) satisfies z.ZodType<ItemsRegistry>;
 
-  return { schema, keys: itemKeys };
+  return parseConfigWithKeys(schema, data);
 };
 
-export const createTilesFrameMapSchema = (data: unknown): SchemaWithKeys<ReadonlyRecord<string, number>> => {
+export const parseTilesFrameMap = (data: unknown): ParsedConfigWithKeys<ReadonlyRecord<string, number>> => {
   const TilesFrameMapSchema = z.record(z.string(), z.number().int()) satisfies z.ZodType<
     ReadonlyRecord<string, number>
   >;
-  return createSchemaWithKeys(TilesFrameMapSchema, data);
+  return parseConfigWithKeys(TilesFrameMapSchema, data);
 };
 
 export function validateConfigFrames(

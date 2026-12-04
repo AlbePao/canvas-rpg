@@ -1,15 +1,15 @@
 import { validateAnimationFrames } from '../Animations/animations.utils';
 import { GameRegistry } from '../GameRegistry';
 import {
-  createAnimationsSchema,
-  createArrowDirectionFrameMapSchema,
-  createAssetsSchema,
-  createCharsFrameMapSchema,
-  createChestStatusFrameMapSchema,
-  createDecorationsFrameMapSchema,
-  createItemsRegistrySchema,
-  createTilesFrameMapSchema,
   LevelsIdsSchema,
+  parseAnimations,
+  parseArrowDirectionFrameMap,
+  parseAssets,
+  parseCharsFrameMap,
+  parseChestStatusFrameMap,
+  parseDecorationsFrameMap,
+  parseItemsRegistry,
+  parseTilesFrameMap,
   validateConfigFrames,
 } from '../GameSchemas';
 import { loadAssetResources } from './AssetLoader';
@@ -44,22 +44,15 @@ export class ConfigLoader {
       this._fetcher.fetchJson('/json/config/tilesFrameMap.json'),
     ]);
 
-    // Validation and schema generation
-    const { schema: AnimationsSchema } = createAnimationsSchema(animationsData);
-    const { schema: ArrowDirectionSchema } = createArrowDirectionFrameMapSchema(arrowDirectionData);
-    const { schema: AssetsSchema, keys: assetKeys } = createAssetsSchema(assetsData);
-    const { schema: CharsSchema } = createCharsFrameMapSchema(charsData);
-    const { schema: ChestStatusSchema } = createChestStatusFrameMapSchema(chestStatusData);
-    const { schema: DecorationsSchema, keys: decorationKeys } = createDecorationsFrameMapSchema(decorationsData);
-    const { schema: ItemsSchema, keys: itemKeys } = createItemsRegistrySchema(itemsData);
+    const { data: animations } = parseAnimations(animationsData);
+    const { data: arrowDirections } = parseArrowDirectionFrameMap(arrowDirectionData);
+    const { data: assets, keys: assetKeys } = parseAssets(assetsData);
+    const { data: chars } = parseCharsFrameMap(charsData);
+    const { data: chestStatuses } = parseChestStatusFrameMap(chestStatusData);
+    const { data: decorations, keys: decorationKeys } = parseDecorationsFrameMap(decorationsData);
+    const { data: items, keys: itemKeys } = parseItemsRegistry(itemsData);
     const levelsIds = LevelsIdsSchema.parse(levelsIdsData);
-    const { schema: TilesSchema, keys: tileKeys } = createTilesFrameMapSchema(tilesData);
-
-    const assets = AssetsSchema.parse(assetsData);
-    const animations = AnimationsSchema.parse(animationsData);
-    const chars = CharsSchema.parse(charsData);
-    const items = ItemsSchema.parse(itemsData);
-    const tiles = TilesSchema.parse(tilesData);
+    const { data: tiles, keys: tileKeys } = parseTilesFrameMap(tilesData);
     validateConfigFrames(assets, items, tiles, chars);
     validateAnimationFrames('hero', assets['hero'], animations.hero);
     validateAnimationFrames('tileset', assets['tileset'], animations.tiles);
@@ -71,11 +64,11 @@ export class ConfigLoader {
     GameRegistry.loadLevelsIdsRegistry(levelsIds);
 
     // Load the validated data into their respective registries. Note: The levels registry is loaded separately in the LevelLoader, so we don't load it here.
-    GameRegistry.arrowDirections.load(ArrowDirectionSchema.parse(arrowDirectionData));
+    GameRegistry.arrowDirections.load(arrowDirections);
     GameRegistry.assets.load(processedAssets);
     GameRegistry.chars.load(chars);
-    GameRegistry.chestStatuses.load(ChestStatusSchema.parse(chestStatusData));
-    GameRegistry.decorations.load(DecorationsSchema.parse(decorationsData));
+    GameRegistry.chestStatuses.load(chestStatuses);
+    GameRegistry.decorations.load(decorations);
     GameRegistry.items.load(items);
     GameRegistry.tiles.load(tiles);
 

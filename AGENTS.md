@@ -313,7 +313,7 @@ Item definitions themselves (name, type, frame) live in [public/json/config/item
 
 Animations are **data-driven**, not defined per-object in TypeScript files:
 
-1. Add/edit keyframes in [public/json/config/animations.json](public/json/config/animations.json) (validated by `createAnimationsSchema()` in [config.schema.ts](src/lib/GameSchemas/config.schema.ts))
+1. Add/edit keyframes in [public/json/config/animations.json](public/json/config/animations.json) (validated by `parseAnimations()` in [config.schema.ts](src/lib/GameSchemas/config.schema.ts))
 2. `ConfigLoader` loads this into `GameRegistry`'s animation registry at startup
 3. GameObjects with a body `Sprite` create an [Animations](src/lib/Animations/Animations.ts) object from `GameRegistry`-provided [FrameIndexPattern](src/lib/FrameIndexPattern/FrameIndexPattern.ts) data
 4. Call `this.body.animations.play('name')` to switch
@@ -373,7 +373,7 @@ Asset/level/animation data is no longer hardcoded in TypeScript — it flows thr
    - `AssetLoader` turns validated asset entries into `Image` objects (`{ resource: { image, isLoaded } }`), loaded asynchronously
    - `LevelLoader` fetches + validates maps on demand from `public/json/levels/{id}.json`; it preloads title-screen choices and their exits, then maintains only the current map, the previous map, and current exits in memory
    - `ResourceFetcher` is the underlying `fetchJson(url)` HTTP abstraction
-2. **[GameSchemas](src/lib/GameSchemas/)**: Zod schemas validate config files at startup and each level map when it is loaded (errors are logged, not silently ignored). Level validation checks NPC and level/battle background references against the configured asset keys — see `config.schema.ts` (one `createXSchema()` per config file) and `levelMap.schema.ts`/`levelObjects.schema.ts`/`interactions.schema.ts` for level data
+2. **[GameSchemas](src/lib/GameSchemas/)**: Zod schemas validate config files at startup and each level map when it is loaded (errors are logged, not silently ignored). Level validation checks NPC and level/battle background references against the configured asset keys — see `config.schema.ts` (one `parseX()` per config file) and `levelMap.schema.ts`/`levelObjects.schema.ts`/`interactions.schema.ts` for level data
 3. **[GameRegistry](src/lib/GameRegistry/GameRegistry.ts)**: Singleton holding one `Registry<T>` ([Registry.ts](src/lib/Registry/Registry.ts), a generic keyed data container with `load()`/`get()`/`getOptional()`/`has()`) per data type: `levels`, `assets`, `items`, `tiles`, `chars`, `chestStatuses`, `decorations`, `arrowDirections`, plus a private animations registry. All game objects read data through `GameRegistry`, e.g. `GameRegistry.assets.get('hero')`, `GameRegistry.items.get(itemKey)`.
 
 **There is no `Resources` singleton and no `LevelsMapper` class anymore** — both were replaced by the Loaders + GameRegistry pipeline above.

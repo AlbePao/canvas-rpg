@@ -8,10 +8,10 @@ import { Game } from '../../lib/Game';
 import { GameObject } from '../../lib/GameObject';
 import { GameRegistry } from '../../lib/GameRegistry';
 import {
-  createAssetsSchema,
-  createDecorationsFrameMapSchema,
-  createItemsRegistrySchema,
-  createTilesFrameMapSchema,
+  parseAssets,
+  parseDecorationsFrameMap,
+  parseItemsRegistry,
+  parseTilesFrameMap,
 } from '../../lib/GameSchemas/config.schema';
 import { createLevelMapSchema } from '../../lib/GameSchemas/levelMap.schema';
 import { StoryFlags } from '../../lib/StoryFlags';
@@ -81,11 +81,11 @@ describe('NPC dialogue options', () => {
       readJson('../../../public/json/config/tilesFrameMap.json'),
     ]);
     const parsedLevel = createLevelMapSchema({
-      assetKeys: createAssetsSchema(assets).keys,
+      assetKeys: parseAssets(assets).keys,
       levelsIds: ['tilesetLevel', 'tilesetLevel2'],
-      itemKeys: createItemsRegistrySchema(items).keys,
-      decorationKeys: createDecorationsFrameMapSchema(decorations).keys,
-      tileKeys: createTilesFrameMapSchema(tiles).keys,
+      itemKeys: parseItemsRegistry(items).keys,
+      decorationKeys: parseDecorationsFrameMap(decorations).keys,
+      tileKeys: parseTilesFrameMap(tiles).keys,
     }).parse(level);
     const config = parsedLevel.gameObjects.find((object) => object.type === 'Npc' && object.id === 'npc4');
     if (config?.type !== 'Npc') {
