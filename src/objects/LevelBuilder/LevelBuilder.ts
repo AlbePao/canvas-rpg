@@ -1,9 +1,11 @@
 import { Events } from '../../lib/Events';
 import { Game } from '../../lib/Game';
-import { checkDuplicateIds, objectKeys, toGridSize } from '../../lib/Game/game.utils';
+import { objectKeys, toGridSize } from '../../lib/Game/game.utils';
 import { GameRegistry } from '../../lib/GameRegistry';
 import { Inventory } from '../../lib/Inventory';
 import { LevelStateManager } from '../../lib/LevelStateManager';
+import { GameLoader } from '../../lib/Loaders';
+import { ScreenTransition } from '../../lib/ScreenTransition';
 import { Vector2 } from '../../lib/Vector2';
 import type { Coords2D } from '../../lib/Vector2/vector2.types';
 import type { Chest } from '../Chest';
@@ -12,10 +14,11 @@ import { Hero } from '../Hero';
 import { HERO_COLLECTS_ITEM, HERO_EXITS, HERO_OPENS_CHEST } from '../Hero/hero.constants';
 import type { CollectibleItemData } from '../Item/item.types';
 import { Level } from '../Level/Level';
+import { CHANGE_LEVEL } from '../Level/level.constants';
 import { LevelTile } from '../LevelTile';
 import { Sprite } from '../Sprite';
 import type { LevelBuilderConfig } from './levelBuilder.types';
-import { createLevelObject, startLevelTransition } from './levelBuilder.utils';
+import { createLevelObject } from './levelBuilder.utils';
 
 export class LevelBuilder extends Level {
   private _isTransitioning = false;
@@ -75,12 +78,6 @@ export class LevelBuilder extends Level {
       this.walls.add(`${toGridSize(x)},${toGridSize(y)}`);
     }
 
-    const hasDuplicatedIds = checkDuplicateIds(gameObjects);
-
-    if (hasDuplicatedIds) {
-      throw new TypeError('LevelBuilder: two or more objects have the same id');
-    }
-
     // Add game objects
     for (const gameObject of gameObjects) {
       const objectState = LevelStateManager.getObjectState(this.id, gameObject.id);
@@ -131,17 +128,20 @@ export class LevelBuilder extends Level {
   }
 
   private _transitionToLevel(newLevelId: string, newHeroPosition: Coords2D): void {
-    startLevelTransition({
-      fromLevelId: this.id,
-      toLevelId: newLevelId,
-      createLevel: () =>
-        new LevelBuilder({
-          id: newLevelId,
-          heroStartPosition: newHeroPosition,
-        }),
-      onFailure: () => {
+    new ScreenTransition(async () => {
+      try {
+        await GameLoader.prepareLevelTransition(this.id, newLevelId);
+        Events.emit<Level>(
+          CHANGE_LEVEL,
+          new LevelBuilder({
+            id: newLevelId,
+            heroStartPosition: newHeroPosition,
+          }),
+        );
+      } catch (error) {
         this._isTransitioning = false;
-      },
+        throw error;
+      }
     });
   }
 }

@@ -33,7 +33,7 @@ export class GameObject {
   private _hasReadyBeenCalled = false;
   private readonly _pendingTimeouts = new Set<number>();
 
-  // Draw-order buckets: populated by addChild/removeChild so draw() never allocates
+  // Floor children are kept separate; default children are copied and sorted for each draw.
   private _floorChildren: GameObject[] = [];
   private _defaultChildren: GameObject[] = [];
 

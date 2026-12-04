@@ -4,7 +4,6 @@ import type { ChestConfig } from '../Chest/chest.types';
 import type { DecorationConfig } from '../Decoration/decoration.types';
 import type { ExitConfig } from '../Exit/exit.types';
 import type { CollectibleItemConfig } from '../Item/item.types';
-import type { Level } from '../Level';
 import type { GridCoords, LevelConfig } from '../Level/level.types';
 import type { NpcConfig } from '../Npc/npc.types';
 
@@ -46,13 +45,4 @@ export interface LevelMap {
   gameObjects: LevelObjects[];
   walls: GridCoords[];
   tiles: Record<GridCoords, string | null>;
-}
-
-export interface LevelTransitionConfig {
-  fromLevelId: string;
-  toLevelId: string;
-  // Called after the next level's data is ready, so the new level is only built once it can be
-  createLevel: () => Level;
-  // Called when loading or building the next level fails, so the caller can allow a new attempt
-  onFailure: () => void;
 }
