@@ -2,7 +2,7 @@ import type { DecorationFrames } from '../../objects/Decoration/decoration.types
 import type { LevelMap } from '../../objects/LevelBuilder/levelBuilder.types';
 import type { ReadonlyRecord } from '../../types/readonlyRecord';
 import type { AnimationConfig } from '../FrameIndexPattern/frameIndexPattern.types';
-import { Registry } from '../Registry';
+import { IncrementalRegistry, Registry } from '../Registry';
 import type {
   AnimationObjectType,
   AnimationRegistry,
@@ -12,7 +12,7 @@ import type {
 } from './gameRegistry.types';
 
 function createGameRegistry(): Readonly<{
-  levels: Registry<LevelMap>;
+  levels: IncrementalRegistry<LevelMap>;
   assets: Registry<AssetLoaded>;
   arrowDirections: Registry<number>;
   chars: Registry<CharFrameData>;
@@ -30,7 +30,7 @@ function createGameRegistry(): Readonly<{
   let animationsRegistry: AnimationRegistry | null = null;
 
   return {
-    levels: new Registry<LevelMap>('Levels', true),
+    levels: new IncrementalRegistry<LevelMap>('Levels'),
     assets: new Registry<AssetLoaded>('Assets'),
     arrowDirections: new Registry<number>('ArrowDirections'),
     chars: new Registry<CharFrameData>('Chars'),

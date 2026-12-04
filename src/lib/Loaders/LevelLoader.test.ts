@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LevelMap } from '../../objects/LevelBuilder/levelBuilder.types';
 import '../Game';
-import { Registry } from '../Registry';
+import { IncrementalRegistry } from '../Registry';
 import type { ResourceFetcher } from './gameLoader.types';
 import { LevelLoader } from './LevelLoader';
 
@@ -29,12 +29,12 @@ function createLevelJson(id: string): unknown {
 }
 
 describe('LevelLoader', () => {
-  let levels: Registry<LevelMap>;
+  let levels: IncrementalRegistry<LevelMap>;
   let fetchJson: ReturnType<typeof vi.fn<ResourceFetcher['fetchJson']>>;
   let loader: LevelLoader;
 
   beforeEach(() => {
-    levels = new Registry<LevelMap>('Levels', true);
+    levels = new IncrementalRegistry<LevelMap>('Levels');
     fetchJson = vi.fn<ResourceFetcher['fetchJson']>((url) => {
       const id = /\/([^/]+)\.json$/.exec(url)?.[1] ?? '';
       return Promise.resolve(createLevelJson(id));
