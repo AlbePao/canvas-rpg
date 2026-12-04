@@ -2,7 +2,7 @@ import type { z } from 'zod';
 import type { LevelMap } from '../../objects/LevelBuilder/levelBuilder.types';
 import type { LevelSchemas } from '../GameSchemas';
 import { createLevelMapSchema } from '../GameSchemas';
-import type { MutableRegistry } from '../Registry/registry.types';
+import type { MutableRegistry } from '../IncrementalRegistry/incrementalRegistry.types';
 import type { ResourceFetcher } from './gameLoader.types';
 
 export class LevelLoader {
