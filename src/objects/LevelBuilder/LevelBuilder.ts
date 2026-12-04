@@ -15,8 +15,7 @@ import { Level } from '../Level/Level';
 import { LevelTile } from '../LevelTile';
 import { Sprite } from '../Sprite';
 import type { LevelBuilderConfig } from './levelBuilder.types';
-import { createLevelObject } from './levelObjectFactories';
-import { startLevelTransition } from './levelTransition';
+import { createLevelObject, startLevelTransition } from './levelBuilder.utils';
 
 export class LevelBuilder extends Level {
   private _isTransitioning = false;

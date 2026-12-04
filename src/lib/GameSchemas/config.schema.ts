@@ -23,7 +23,7 @@ import type {
 } from '../GameRegistry/gameRegistry.types';
 import { Coords2DSchema } from './common.schema';
 import type { ParsedConfigWithKeys } from './gameSchemas.types';
-import { parseConfigWithKeys } from './schema.helpers';
+import { parseConfigWithKeys } from './schema.utils';
 
 export const parseAnimations = (data: unknown): ParsedConfigWithKeys<AnimationRegistry> => {
   const AnimationFrameSchema = z

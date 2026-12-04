@@ -7,7 +7,7 @@ import { Exit } from '../Exit';
 import { CollectibleItem } from '../Item';
 import { Npc } from '../Npc';
 import type { LevelObjects } from './levelBuilder.types';
-import { createLevelObject } from './levelObjectFactories';
+import { createLevelObject } from './levelBuilder.utils';
 
 describe('createLevelObject', () => {
   beforeAll(() => {
