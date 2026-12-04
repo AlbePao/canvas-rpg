@@ -2,7 +2,8 @@ import type { DecorationFrames } from '../../objects/Decoration/decoration.types
 import type { LevelMap } from '../../objects/LevelBuilder/levelBuilder.types';
 import type { ReadonlyRecord } from '../../types/readonlyRecord';
 import type { AnimationConfig } from '../FrameIndexPattern/frameIndexPattern.types';
-import { IncrementalRegistry, Registry } from '../Registry';
+import { IncrementalRegistry } from '../IncrementalRegistry';
+import { Registry } from '../Registry';
 import type {
   AnimationObjectType,
   AnimationRegistry,

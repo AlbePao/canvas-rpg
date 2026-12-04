@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LevelMap } from '../../objects/LevelBuilder/levelBuilder.types';
 import '../Game';
-import { IncrementalRegistry } from '../Registry';
+import { IncrementalRegistry } from '../IncrementalRegistry';
 import { GameLoader } from './GameLoader';
 import type { ResourceFetcher } from './gameLoader.types';
 import { LevelLoader } from './LevelLoader';
