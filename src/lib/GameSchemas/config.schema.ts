@@ -23,6 +23,7 @@ import type {
 } from '../GameRegistry/gameRegistry.types';
 import { Coords2DSchema } from './common.schema';
 import type { SchemaWithKeys } from './gameSchemas.types';
+import { createSchemaWithKeys } from './schema.helpers';
 
 export const createAnimationsSchema = (data: unknown): SchemaWithKeys<AnimationRegistry> => {
   const AnimationFrameSchema = z
@@ -59,20 +60,14 @@ export const createAnimationsSchema = (data: unknown): SchemaWithKeys<AnimationR
     })
     .strict() satisfies z.ZodType<AnimationRegistry>;
 
-  const parsedData = AnimationRegistrySchema.parse(data);
-  const animationKeys = z.array(z.string()).nonempty().parse(Object.keys(parsedData));
-
-  return { schema: AnimationRegistrySchema, keys: animationKeys };
+  return createSchemaWithKeys(AnimationRegistrySchema, data);
 };
 
 export const createArrowDirectionFrameMapSchema = (data: unknown): SchemaWithKeys<ReadonlyRecord<string, number>> => {
   const ArrowDirectionFrameMapSchema = z.record(z.enum(DIRECTIONS), z.number().int()) satisfies z.ZodType<
     ReadonlyRecord<string, number>
   >;
-  const parsedData = ArrowDirectionFrameMapSchema.parse(data);
-  const arrowDirectionKeys = z.array(z.string()).nonempty().parse(Object.keys(parsedData));
-
-  return { schema: ArrowDirectionFrameMapSchema, keys: arrowDirectionKeys };
+  return createSchemaWithKeys(ArrowDirectionFrameMapSchema, data);
 };
 
 export const createAssetsSchema = (data: unknown): SchemaWithKeys<AssetsToLoad> => {
@@ -90,10 +85,7 @@ export const createAssetsSchema = (data: unknown): SchemaWithKeys<AssetsToLoad> 
     .object(Object.fromEntries([...BASE_RESOURCE_KEYS].map((key) => [key, AssetDataSchema])))
     .catchall(AssetDataSchema);
 
-  const parsedData = AssetsToLoadSchema.parse(data);
-  const assetsKeys = z.array(z.string()).nonempty().parse(Object.keys(parsedData));
-
-  return { schema: AssetsToLoadSchema, keys: assetsKeys };
+  return createSchemaWithKeys(AssetsToLoadSchema, data);
 };
 
 export const createCharsFrameMapSchema = (data: unknown): SchemaWithKeys<CharsFrameMapRegistry> => {
@@ -101,20 +93,14 @@ export const createCharsFrameMapSchema = (data: unknown): SchemaWithKeys<CharsFr
     z.string(),
     z.object({ frame: z.number().int(), width: z.number().int() }).strict() satisfies z.ZodType<CharFrameData>,
   ) satisfies z.ZodType<CharsFrameMapRegistry>;
-  const parsedData = CharsFrameMapSchema.parse(data);
-  const charsKeys = z.array(z.string()).nonempty().parse(Object.keys(parsedData));
-
-  return { schema: CharsFrameMapSchema, keys: charsKeys };
+  return createSchemaWithKeys(CharsFrameMapSchema, data);
 };
 
 export const createChestStatusFrameMapSchema = (data: unknown): SchemaWithKeys<ReadonlyRecord<string, number>> => {
   const ChestStatusFrameMapSchema = z.record(z.enum(CHEST_STATUSES), z.number().int()) satisfies z.ZodType<
     ReadonlyRecord<string, number>
   >;
-  const parsedData = ChestStatusFrameMapSchema.parse(data);
-  const chestStatusKeys = z.array(z.string()).nonempty().parse(Object.keys(parsedData));
-
-  return { schema: ChestStatusFrameMapSchema, keys: chestStatusKeys };
+  return createSchemaWithKeys(ChestStatusFrameMapSchema, data);
 };
 
 export const createDecorationsFrameMapSchema = (data: unknown): SchemaWithKeys<DecorationFramesMapRegistry> => {
@@ -130,10 +116,7 @@ export const createDecorationsFrameMapSchema = (data: unknown): SchemaWithKeys<D
     DecorationSchema,
   ) satisfies z.ZodType<DecorationFramesMapRegistry>;
 
-  const parsedData = DecorationFramesMapSchema.parse(data);
-  const decorationKeys = z.array(z.string()).nonempty().parse(Object.keys(parsedData));
-
-  return { schema: DecorationFramesMapSchema, keys: decorationKeys };
+  return createSchemaWithKeys(DecorationFramesMapSchema, data);
 };
 
 export const createItemsRegistrySchema = (data: unknown): SchemaWithKeys<ItemsRegistry> => {
@@ -159,8 +142,5 @@ export const createTilesFrameMapSchema = (data: unknown): SchemaWithKeys<Readonl
   const TilesFrameMapSchema = z.record(z.string(), z.number().int()) satisfies z.ZodType<
     ReadonlyRecord<string, number>
   >;
-  const parsedData = TilesFrameMapSchema.parse(data);
-  const tileKeys = z.array(z.string()).nonempty().parse(Object.keys(parsedData));
-
-  return { schema: TilesFrameMapSchema, keys: tileKeys };
+  return createSchemaWithKeys(TilesFrameMapSchema, data);
 };

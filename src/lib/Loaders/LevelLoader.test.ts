@@ -78,4 +78,22 @@ describe('LevelLoader', () => {
 
     await expect(loader.loadLevelsFromTitleScreen(['a'])).rejects.toThrow();
   });
+
+  it('rejects duplicate object ids before registering a level', async () => {
+    fetchJson.mockResolvedValueOnce({
+      id: 'a',
+      heroDefaultPosition: { x: 0, y: 0 },
+      walls: [],
+      tiles: {},
+      gameObjects: [
+        { type: 'Decoration', id: 'duplicate', key: 'tree', x: 1, y: 1 },
+        { type: 'Decoration', id: 'duplicate', key: 'tree', x: 2, y: 2 },
+      ],
+    });
+
+    await expect(loader.loadLevelsFromTitleScreen(['a'])).rejects.toMatchObject({
+      issues: [expect.objectContaining({ message: 'Duplicate object id in level "a": duplicate' })],
+    });
+    expect(levels.has('a')).toBe(false);
+  });
 });

@@ -18,7 +18,7 @@ export const createLevelMapSchema = (schemas: LevelSchemas): z.ZodType<LevelMap>
     })
     .strict() satisfies z.ZodType<LevelBackground>;
 
-  return z
+  const baseSchema = z
     .object({
       id: levelsIdsSchema,
       background: LevelBackgroundSchema.optional(),
@@ -30,4 +30,18 @@ export const createLevelMapSchema = (schemas: LevelSchemas): z.ZodType<LevelMap>
       tiles: z.record(WallCoordSchema, tileKeysSchema.nullable()),
     })
     .strict() satisfies z.ZodType<LevelMap>;
+
+  return baseSchema.superRefine((data, ctx) => {
+    const ids = new Set<string>();
+    for (const obj of data.gameObjects) {
+      if (ids.has(obj.id)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['gameObjects'],
+          message: `Duplicate object id in level "${data.id}": ${obj.id}`,
+        });
+      }
+      ids.add(obj.id);
+    }
+  });
 };
