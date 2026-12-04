@@ -1,48 +1,55 @@
-import { Singleton } from '../Singleton';
 import { IndexedDBStorage } from './IndexedDBStorage';
 import { STORAGE_BACKEND } from './storage.constants';
 import type { StorageBackend } from './storage.types';
 
-class StorageSingleton extends Singleton<StorageSingleton>() {
-  private readonly _indexedDB = new IndexedDBStorage();
-  private readonly _backend: StorageBackend = STORAGE_BACKEND;
+function createStorage(): Readonly<{
+  length: Promise<number>;
+  clear: () => Promise<void>;
+  getItem: (key: string) => Promise<string | null>;
+  key: (index: number) => Promise<string | null>;
+  removeItem: (key: string) => Promise<void>;
+  setItem: (key: string, value: string) => Promise<void>;
+}> {
+  const indexedDB = new IndexedDBStorage();
+  const backend: StorageBackend = STORAGE_BACKEND;
 
-  get length(): Promise<number> {
-    return this._getLength();
-  }
+  const getLength = async (): Promise<number> =>
+    backend === 'indexedDB' ? indexedDB.getLength() : window[backend].length;
 
-  private async _getLength(): Promise<number> {
-    return this._backend === 'indexedDB' ? this._indexedDB.getLength() : window[this._backend].length;
-  }
+  return {
+    get length(): Promise<number> {
+      return getLength();
+    },
 
-  async clear(): Promise<void> {
-    if (this._backend === 'indexedDB') {
-      return this._indexedDB.clear();
-    }
-    window[this._backend].clear();
-  }
+    async clear(): Promise<void> {
+      if (backend === 'indexedDB') {
+        return indexedDB.clear();
+      }
+      window[backend].clear();
+    },
 
-  async getItem(key: string): Promise<string | null> {
-    return this._backend === 'indexedDB' ? this._indexedDB.getItem(key) : window[this._backend].getItem(key);
-  }
+    async getItem(key: string): Promise<string | null> {
+      return backend === 'indexedDB' ? indexedDB.getItem(key) : window[backend].getItem(key);
+    },
 
-  async key(index: number): Promise<string | null> {
-    return this._backend === 'indexedDB' ? this._indexedDB.key(index) : window[this._backend].key(index);
-  }
+    async key(index: number): Promise<string | null> {
+      return backend === 'indexedDB' ? indexedDB.key(index) : window[backend].key(index);
+    },
 
-  async removeItem(key: string): Promise<void> {
-    if (this._backend === 'indexedDB') {
-      return this._indexedDB.removeItem(key);
-    }
-    window[this._backend].removeItem(key);
-  }
+    async removeItem(key: string): Promise<void> {
+      if (backend === 'indexedDB') {
+        return indexedDB.removeItem(key);
+      }
+      window[backend].removeItem(key);
+    },
 
-  async setItem(key: string, value: string): Promise<void> {
-    if (this._backend === 'indexedDB') {
-      return this._indexedDB.setItem(key, value);
-    }
-    window[this._backend].setItem(key, value);
-  }
+    async setItem(key: string, value: string): Promise<void> {
+      if (backend === 'indexedDB') {
+        return indexedDB.setItem(key, value);
+      }
+      window[backend].setItem(key, value);
+    },
+  } as const;
 }
 
-export const Storage = StorageSingleton.getInstance();
+export const Storage = createStorage();
