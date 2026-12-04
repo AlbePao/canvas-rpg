@@ -445,6 +445,7 @@ Singleton for game persistence through the asynchronous `Storage` API.
 **File**: [src/lib/LevelStateManager/LevelStateManager.ts](src/lib/LevelStateManager/LevelStateManager.ts)
 
 Tracks per-level object state across level transitions (e.g. opened chests remain open).
+When no chest status is saved, the status configured in the level is used.
 
 - **Set**: `LevelStateManager.setObjectState(levelId, objectId, state)`
 - **Get**: `LevelStateManager.getObjectState(levelId, objectId): LevelObjectState | null`

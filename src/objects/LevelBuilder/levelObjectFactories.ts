@@ -13,7 +13,7 @@ export function createLevelObject(config: LevelObjects, state: LevelObjectState 
       return new CollectibleItem(config);
 
     case 'Chest':
-      return new Chest({ ...config, status: state?.status });
+      return new Chest({ ...config, status: state?.status ?? config.status });
 
     case 'Npc':
       return new Npc(config);
