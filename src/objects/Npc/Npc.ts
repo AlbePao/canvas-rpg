@@ -1,21 +1,24 @@
 import { Events } from '../../lib/Events';
-import { Game, GRID_SIZE } from '../../lib/Game';
+import { Game } from '../../lib/Game';
+import { GRID_SIZE } from '../../lib/Game/game.constants';
 import type { GameObject } from '../../lib/GameObject';
 import { GameRegistry } from '../../lib/GameRegistry';
 import { ScreenTransition } from '../../lib/ScreenTransition';
 import { StoryFlags } from '../../lib/StoryFlags';
-import { Battle, BATTLE_START } from '../Battle';
-import { emitHeroItemCollect, HERO_REQUESTS_ACTION } from '../Hero';
-import { BEHAVIOR_END, MovableObject, moveTowards } from '../MovableObject';
-import {
-  getAvailableSelectionOptions,
-  SELECTION_BOX_CLOSE,
-  SELECTION_BOX_OPEN,
-  SelectionBox,
-  type SelectionOption,
-} from '../SelectionBox';
+import { Battle } from '../Battle';
+import { BATTLE_START } from '../Battle/battle.constants';
+import { HERO_REQUESTS_ACTION } from '../Hero/hero.constants';
+import { emitHeroItemCollect } from '../Hero/hero.utils';
+import { MovableObject } from '../MovableObject';
+import { BEHAVIOR_END } from '../MovableObject/movableObject.constants';
+import { moveTowards } from '../MovableObject/movableObject.utils';
+import { SelectionBox } from '../SelectionBox';
+import { SELECTION_BOX_CLOSE, SELECTION_BOX_OPEN } from '../SelectionBox/selectionBox.constants';
+import type { SelectionOption } from '../SelectionBox/selectionBox.types';
+import { getAvailableSelectionOptions } from '../SelectionBox/selectionBox.utils';
 import { Sprite } from '../Sprite';
-import { TEXT_BOX_CLOSE, TEXT_BOX_CLOSE_REQUESTED, TEXT_BOX_END, TEXT_BOX_OPEN, TextBox } from '../TextBox';
+import { TextBox } from '../TextBox';
+import { TEXT_BOX_CLOSE, TEXT_BOX_CLOSE_REQUESTED, TEXT_BOX_END, TEXT_BOX_OPEN } from '../TextBox/textBox.constants';
 import type { NpcBehavior, NpcConfig } from './npc.types';
 
 export class Npc extends MovableObject {
@@ -256,8 +259,8 @@ export class Npc extends MovableObject {
       this.walkingSpeed = speed ?? 1;
       this.facingDirection = direction;
 
-      // Validate the walk target is free
-      const isBlocked = Game.level?.hasSolidObjectAt(nextX, nextY);
+      // Validate the walk target is free of walls and solid objects
+      const isBlocked = !(Game.level?.isWalkable(nextX, nextY) ?? true);
 
       if (isBlocked) {
         this.changeFacingDirection(direction);

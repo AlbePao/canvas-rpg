@@ -1,8 +1,9 @@
 import { GameObject } from '../../lib/GameObject';
-import type { Coords2D } from '../../lib/Vector2';
+import type { Coords2D } from '../../lib/Vector2/vector2.types';
 import { Hero } from '../Hero';
 import type { Sprite } from '../Sprite';
 import type { GridCoords, LevelConfig, Walls } from './level.types';
+import { isSpaceFree } from './level.utils';
 
 // This class can be used to create a new level or to instance a new level from a config passed to LevelBuilder
 export class Level extends GameObject {
@@ -72,6 +73,11 @@ export class Level extends GameObject {
     }
 
     return null;
+  }
+
+  // A cell can be entered only if it's not a wall and no solid object occupies it
+  isWalkable(x: number, y: number): boolean {
+    return isSpaceFree(x, y, this.walls) && !this.hasSolidObjectAt(x, y);
   }
 
   hasSolidObjectAt(x: number, y: number): boolean {

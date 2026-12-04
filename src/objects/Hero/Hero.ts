@@ -1,14 +1,18 @@
 import { Events } from '../../lib/Events';
-import { fromGridSize, Game, GRID_SIZE } from '../../lib/Game';
+import { Game } from '../../lib/Game';
+import { GRID_SIZE } from '../../lib/Game/game.constants';
+import { fromGridSize } from '../../lib/Game/game.utils';
 import { GameObject } from '../../lib/GameObject';
 import { GameRegistry } from '../../lib/GameRegistry';
-import { DIRECTION_TAP, userPressEnterKeys } from '../../lib/Input';
-import { Vector2, type Coords2D } from '../../lib/Vector2';
+import { DIRECTION_TAP } from '../../lib/Input/input.constants';
+import { userPressEnterKeys } from '../../lib/Input/input.utils';
+import { Vector2 } from '../../lib/Vector2';
+import type { Coords2D } from '../../lib/Vector2/vector2.types';
 import type { Directions } from '../../types/directions';
-import type { CollectibleItemData } from '../Item';
-import { createItemSprite } from '../Item';
-import { isSpaceFree } from '../Level';
-import { MovableObject, moveTowards } from '../MovableObject';
+import type { CollectibleItemData } from '../Item/item.types';
+import { createItemSprite } from '../Item/item.utils';
+import { MovableObject } from '../MovableObject';
+import { moveTowards } from '../MovableObject/movableObject.utils';
 import { Sprite } from '../Sprite';
 import { HERO_COLLECTS_ITEM, HERO_POSITION, HERO_REQUESTS_ACTION } from './hero.constants';
 import type { HeroConfig } from './hero.types';
@@ -163,12 +167,8 @@ export class Hero extends MovableObject {
 
     this.facingDirection = direction;
 
-    // Validation that the next destination is free
-    const spaceIsFree = isSpaceFree(nextX, nextY, level?.walls);
-    // If there's an object in the cell where I want to go (that isn't the floor), it's blocked
-    const isBlocked = level?.hasSolidObjectAt(nextX, nextY);
-
-    if (spaceIsFree && !isBlocked) {
+    // The destination must be free of walls and solid objects (the floor isn't solid)
+    if (level?.isWalkable(nextX, nextY) ?? true) {
       this.setNewDestination(nextX, nextY); // O(1) automatic grid update
     }
   }

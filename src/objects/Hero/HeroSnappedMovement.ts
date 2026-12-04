@@ -1,5 +1,5 @@
-import { Game, GRID_SIZE } from '../../lib/Game';
-import { isSpaceFree } from '../Level';
+import { Game } from '../../lib/Game';
+import { GRID_SIZE } from '../../lib/Game/game.constants';
 import { Hero } from './Hero';
 
 function alignToGrid(val: number, alignTo: number): number {
@@ -84,11 +84,8 @@ export class HeroSnappedMovement extends Hero {
 
     this.facingDirection = direction;
 
-    // Validation that the next destination is free
-    const spaceIsFree = isSpaceFree(nextGridX, nextGridY, level?.walls);
-    const isBlocked = level?.hasSolidObjectAt(nextGridX, nextGridY);
-
-    if (spaceIsFree && !isBlocked) {
+    // The destination must be free of walls and solid objects (the floor isn't solid)
+    if (level?.isWalkable(nextGridX, nextGridY) ?? true) {
       this.setNewDestination(nextCharacterX, nextCharacterY); // O(1) automatic grid update
     }
   }
