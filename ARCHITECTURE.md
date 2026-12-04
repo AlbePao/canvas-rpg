@@ -28,6 +28,8 @@ Npc keeps its own `_isWalking`, `_isAwaitingTextBoxClose` fields and `step()`/`s
 2. Entering a map loads its direct exits before creating the next level. The registry then retains the current map, the map just left, and the current map's exits; unrelated maps are removed.
 3. `LevelLoader` validates every fetched map using the configured level schema and coalesces concurrent requests for the same map.
 
+During configuration loading, item, tile, and character frame indices are checked against the `items`, `tileset`, and `font` assets respectively, before images are loaded. An asset without `vFrames` has no declared upper frame bound, matching `Sprite`.
+
 ### Player Input → Movement
 
 1. `Input.keydown` → direction queue updated

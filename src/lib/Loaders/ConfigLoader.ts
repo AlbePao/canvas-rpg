@@ -9,6 +9,7 @@ import {
   createItemsRegistrySchema,
   createTilesFrameMapSchema,
   LevelsIdsSchema,
+  validateConfigFrames,
 } from '../GameSchemas';
 import { loadAssetResources } from './AssetLoader';
 import type { LoadedConfigResult, ResourceFetcher } from './gameLoader.types';
@@ -53,7 +54,13 @@ export class ConfigLoader {
     const levelsIds = LevelsIdsSchema.parse(levelsIdsData);
     const { schema: TilesSchema, keys: tileKeys } = createTilesFrameMapSchema(tilesData);
 
-    const processedAssets = await loadAssetResources(AssetsSchema.parse(assetsData));
+    const assets = AssetsSchema.parse(assetsData);
+    const chars = CharsSchema.parse(charsData);
+    const items = ItemsSchema.parse(itemsData);
+    const tiles = TilesSchema.parse(tilesData);
+    validateConfigFrames(assets, items, tiles, chars);
+
+    const processedAssets = await loadAssetResources(assets);
 
     // Load the validated data into the GameRegistry
     GameRegistry.loadAnimationsRegistry(AnimationsSchema.parse(animationsData));
@@ -62,11 +69,11 @@ export class ConfigLoader {
     // Load the validated data into their respective registries. Note: The levels registry is loaded separately in the LevelLoader, so we don't load it here.
     GameRegistry.arrowDirections.load(ArrowDirectionSchema.parse(arrowDirectionData));
     GameRegistry.assets.load(processedAssets);
-    GameRegistry.chars.load(CharsSchema.parse(charsData));
+    GameRegistry.chars.load(chars);
     GameRegistry.chestStatuses.load(ChestStatusSchema.parse(chestStatusData));
     GameRegistry.decorations.load(DecorationsSchema.parse(decorationsData));
-    GameRegistry.items.load(ItemsSchema.parse(itemsData));
-    GameRegistry.tiles.load(TilesSchema.parse(tilesData));
+    GameRegistry.items.load(items);
+    GameRegistry.tiles.load(tiles);
 
     return {
       levelSchemas: {

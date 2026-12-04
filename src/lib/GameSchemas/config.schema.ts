@@ -76,8 +76,8 @@ export const createAssetsSchema = (data: unknown): SchemaWithKeys<AssetsToLoad> 
       src: z.string(),
       frameSize: Coords2DSchema.optional(),
       position: Coords2DSchema.optional(),
-      hFrames: z.number().int().optional(),
-      vFrames: z.number().int().optional(),
+      hFrames: z.number().int().positive().optional(),
+      vFrames: z.number().int().positive().optional(),
     })
     .strict() satisfies z.ZodType<AssetData>;
 
@@ -144,3 +144,32 @@ export const createTilesFrameMapSchema = (data: unknown): SchemaWithKeys<Readonl
   >;
   return createSchemaWithKeys(TilesFrameMapSchema, data);
 };
+
+export function validateConfigFrames(
+  assets: AssetsToLoad,
+  items: ItemsRegistry,
+  tiles: ReadonlyRecord<string, number>,
+  chars: CharsFrameMapRegistry,
+): void {
+  const validateFrame = (assetKey: string, entry: string, frame: number): void => {
+    const asset = assets[assetKey];
+    if (!asset) {
+      throw new TypeError(`Missing asset "${assetKey}" for ${entry}`);
+    }
+
+    const { hFrames = 1, vFrames } = asset;
+    if (!Number.isSafeInteger(frame) || frame < 0 || (vFrames !== undefined && frame >= hFrames * vFrames)) {
+      throw new RangeError(`${entry}: frame ${frame} is out of bounds for asset "${assetKey}"`);
+    }
+  };
+
+  for (const [key, item] of Object.entries(items)) {
+    validateFrame('items', `Item "${key}"`, item.frame);
+  }
+  for (const [key, frame] of Object.entries(tiles)) {
+    validateFrame('tileset', `Tile "${key}"`, frame);
+  }
+  for (const [key, char] of Object.entries(chars)) {
+    validateFrame('font', `Character "${key}"`, char.frame);
+  }
+}
