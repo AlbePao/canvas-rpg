@@ -277,14 +277,14 @@ new Npc({
   id: 'npc-name',
   x: 5,
   y: 10,
-  spriteId: 'npc-name',
+  npc: 'npc-name',
   interactionConfig: {
     content: [
       {
         text: ['Hello there!'],
         requires: [], // Only show if these flags are set
         bypass: ['flag_talked_npc'], // Skip if this flag is set
-        addsFlag: 'flag_talked_npc', // Set this flag after dialogue
+        addsFlag: 'flag_talked_npc', // Set this flag when the dialogue starts
       },
     ],
   },
@@ -292,6 +292,8 @@ new Npc({
 ```
 
 **Important**: Always define flags in [storyFlags.constants.ts](src/lib/StoryFlags/storyFlags.constants.ts) first. A content entry can combine `addsFlag` and `itemKey`, provide `options` (opens a `SelectionBox`), or provide `battle` (starts a `Battle`). These three variants are mutually exclusive. Individual options may combine `response`, `addsFlag`, and `itemKey`.
+
+In level JSON, an option stores `key`, `text`, `response`, `addsFlag`, and `itemKey` as flat fields. Validation moves the outcome fields into `payload`; when constructing a `SelectionOption` in TypeScript, provide those fields inside `payload` instead.
 
 ### 3. Adding Collectible Items
 

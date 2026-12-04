@@ -40,12 +40,11 @@ During configuration loading, item, tile, and character frame indices are checke
 
 ### Hero Action → Dialogue
 
-1. Hero presses Space
-2. `step()` checks adjacent position for solid `InteractiveObject`s, emits `HERO_REQUESTS_ACTION`
-3. `Main` (or the relevant listener) calls `npc.getContent()` / `chest.getContent()`
-4. `InteractiveObject.getContent()` resolves via `StoryFlags.getRelevantScenario()`
-5. `TextBox` opens (`TEXT_BOX_OPEN`), Hero is locked via `MovableObject`'s pause/lock subscriptions
-6. On close (`TEXT_BOX_END`), `addsFlag`/`itemKey`/`options`/`battle` from the matched scenario is applied
+1. Hero presses Space or Enter; `step()` checks the adjacent position and emits `HERO_REQUESTS_ACTION` for the object there.
+2. The NPC or chest listener resolves its content using `InteractiveObject.getContent()` and `StoryFlags.getRelevantScenario()`.
+3. An NPC applies the content's flag when the dialogue starts and gives a configured item when its text box closes. `Main` displays the text box on `TEXT_BOX_OPEN`.
+4. For an NPC's options, `TEXT_BOX_END` opens the selection box after the text is displayed. The chosen option applies its flag and response; its item is collected when the response closes, or immediately if there is no response.
+5. For a battle, confirming the text box starts a screen transition and then the battle.
 
 ### Level Transition
 
