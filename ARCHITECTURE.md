@@ -32,7 +32,7 @@ Npc keeps its own `_isWalking`, `_isAwaitingTextBoxClose` fields and `step()`/`s
 
 1. `Input.keydown` → direction queue updated
 2. `Hero.step()` calls `tryMove()`
-3. Next grid position calculated, checked against `isSpaceFree()`
+3. Next grid position calculated, checked against `Level.isWalkable()` (walls + solid objects)
 4. `moveTowards()` smoothly interpolates position
 5. Emits `HERO_POSITION` event when the grid cell changes
 
@@ -64,8 +64,9 @@ Npc keeps its own `_isWalking`, `_isAwaitingTextBoxClose` fields and `step()`/`s
 
 - **Composition over inheritance**: Use GameObject nesting (`addChild()`)
 - **Events over direct references**: Decouple systems via `Events`
-- **Singletons for globals**: `GameRegistry`, `Events`, `StoryFlags`, `GameLoader`, `Inventory`, `Progress`
+- **Singletons for globals**: `GameRegistry`, `Events`, `StoryFlags`, `GameLoader`, `Inventory`, `Progress`, `Storage`
+- **Save storage**: `Progress` and game settings use the asynchronous `Storage` API, configured via `STORAGE_BACKEND` in `src/lib/Storage/storage.constants.ts` as `localStorage` (default), `sessionStorage`, or `indexedDB`. The existing `saveData` and `gameSettings` keys are retained; changing backends does not migrate data. `clear()` clears the selected storage area, including game settings; IndexedDB uses a dedicated database. Browser storage errors propagate to the caller.
 - **Fixed timestep**: Deterministic gameplay (16.67ms/frame)
 - **Declarative animations**: `FrameIndexPattern` + `public/json/config/animations.json` define timing, not per-object TypeScript files
-- **Grid-based spatial structure**: Simple collision detection via `isSpaceFree()` and `Set<string>` wall coordinates
+- **Grid-based spatial structure**: Simple collision detection via `Level.isWalkable()` (built on `isSpaceFree()` and `Set<string>` wall coordinates, plus solid objects in the spatial grid)
 - **Data-driven over hardcoded**: assets/items/levels/animations are JSON validated by Zod (`GameSchemas`) and loaded into `GameRegistry` — see [AGENTS.md - Data-Driven Architecture](AGENTS.md#data-driven-architecture-configlevels)
