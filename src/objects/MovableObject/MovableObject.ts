@@ -125,22 +125,20 @@ export abstract class MovableObject extends InteractiveObject {
   private _doBehaviorEvent(): void {
     const isCutscenePlaying = this._activeLocks.has('cutscene');
 
-    if (isCutscenePlaying || this.behaviorConfig.length === 0) {
+    if (this.behaviorConfig.length === 0) {
       return;
     }
 
     if (isCutscenePlaying) {
-      if (this._retryTimeout) {
-        clearTimeout(this._retryTimeout);
-      }
-
-      this._retryTimeout = this.scheduleTimeout(() => {
+      this._retryTimeout ??= this.scheduleTimeout(() => {
+        this._retryTimeout = null;
         this._doBehaviorEvent();
       }, 1000);
 
       return;
     }
 
+    this._retryTimeout = null;
     this.startBehavior(this.behaviorConfig[this.behaviorIndex]);
   }
 
