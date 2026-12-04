@@ -12,6 +12,7 @@ A TypeScript-based 2D RPG game built with HTML5 Canvas and Vite. This document h
 - `npm run build` - TypeScript check + Vite build
 - `npm run lint` - Run ESLint type checking
 - `npm run lint:fix` - Auto-fix linting issues
+- `npm test` - Run the Vitest suite
 
 **Essential Directories**:
 
@@ -108,6 +109,7 @@ Grid/movement utilities are **plain exported functions**, not methods on a `Game
 
 - `toGridSize(n)` / `fromGridSize(n)` - [src/lib/Game/game.utils.ts](src/lib/Game/game.utils.ts) — convert grid cells ⇄ pixels
 - `isSpaceFree(x, y, walls)` - [src/objects/Level/level.utils.ts](src/objects/Level/level.utils.ts) — collision detection against a `Walls` (`Set<string>`) set
+- `Level.isWalkable(x, y)` - [src/objects/Level/Level.ts](src/objects/Level/Level.ts) — walls **and** solid objects; the single check used by `Hero` and `Npc` before moving into a cell
 - `moveTowards(gameObject, destinationPosition, speed)` - [src/objects/MovableObject/movableObject.utils.ts](src/objects/MovableObject/movableObject.utils.ts) — smooth lerp toward destination, returns remaining distance
 - [Vector2.ts](src/lib/Vector2/Vector2.ts) - Position math and neighbor coordinate helpers
 
@@ -426,10 +428,13 @@ Manages fade-out/fade-in CSS animations between scenes.
 
 **File**: [src/lib/Progress/Progress.ts](src/lib/Progress/Progress.ts)
 
-Singleton for localStorage-based game persistence.
+Singleton for game persistence through the asynchronous `Storage` API.
 
-- **Save**: `Progress.save(data: ProgressData)` — serializes to `localStorage['saveData']`
-- **Load**: `Progress.saveFile: ProgressData | null` — returns parsed save or `null`
+- **Backend**: `STORAGE_BACKEND` in [storage.constants.ts](src/lib/Storage/storage.constants.ts) selects `localStorage` (default), `sessionStorage`, or `indexedDB`; switching does not migrate existing saves.
+- **Storage API**: `await Storage.length`, `await Storage.key(index)`, and `await Storage.getItem/setItem/removeItem/clear(...)` provide the same operations across backends. `clear()` removes every key in the selected storage area.
+- **Game settings**: `Game` loads `gameSettings` from the same backend at startup; `await Game.updateSetting(key, value)` persists changes before applying them.
+- **Save**: `await Progress.save(data: ProgressData)` — serializes to the `saveData` key
+- **Load**: `await Progress.getSaveFile()` — returns parsed save or `null`
 - **Data**: `{ levelId, storyFlags, levelsState, hero: { position, direction, inventory } }`
 - **Triggered by**: `PAUSE_SAVE_GAME` event from PauseMenu
 
@@ -449,7 +454,7 @@ Tracks per-level object state across level transitions (e.g. opened chests remai
 
 Start-up menu shown before gameplay begins. Extends `SelectionBox`.
 
-- **Options**: Load Game (only when `Progress.saveFile` exists), New Game, Options (TODO)
+- **Options**: Load Game (only when a saved game exists), New Game, Options (TODO)
 - **Started by**: `Main.startTitleScreen()`
 - **Transition**: Emits a `ScreenTransition` then switches to gameplay
 
@@ -461,7 +466,7 @@ In-game pause overlay. Extends `SelectionBox`.
 
 - **Toggle**: `PAUSE_ON` / `PAUSE_OFF` events (Escape key)
 - **Options**: Inventory, Team, Save, Options, Exit
-- **Save flow**: `PAUSE_SAVE_GAME` → `Progress.save()` → confirmation TextBox
+- **Save flow**: `PAUSE_SAVE_GAME` → `Progress.save()` → confirmation or error TextBox
 - **Sub-menu**: `PAUSE_SUB_MENU_OPEN` / `PAUSE_SUB_MENU_CLOSE` prevents closing while sub-menu is open
 
 ### Behavior System
@@ -621,40 +626,39 @@ These are documented TODOs in the codebase that may affect development:
 
 ## Testing Strategy
 
-Currently, **no tests exist** in this project. Here's how to add tests:
-
-### Recommended Setup: Vitest
+Tests run with **Vitest** (`happy-dom` environment, configured in [vite.config.ts](vite.config.ts)). Test files live next to the code as `*.test.ts` and are type-checked and linted with the rest of `src/`.
 
 ```bash
-npm install -D vitest @vitest/ui
+npm test          # single run (also used by CI)
+npm run test:watch
 ```
 
-**Example test** (create `src/lib/__tests__/storyFlags.test.ts`):
+**Import cycles**: `lib/Game` pulls in the whole object graph, and some modules (`Level`, `Progress`, `LevelLoader`) only resolve their circular imports when `lib/Game` is loaded first, like in the app's boot order. Tests of those modules start with `import '.../lib/Game';` (see [Level.test.ts](src/objects/Level/Level.test.ts)). Leaf `lib` modules should import from `Game/game.utils` or `Game/game.constants` directly instead of the `Game` index, so they stay testable in isolation.
+
+**Example test**:
 
 ```typescript
 import { describe, it, expect } from 'vitest';
-import { StoryFlags } from 'src/lib/StoryFlags';
+import { StoryFlags } from './StoryFlags';
 
 describe('StoryFlags', () => {
   it('should add and detect a flag', () => {
     StoryFlags.add('talked_to_npc');
     expect(StoryFlags.has('talked_to_npc')).toBe(true);
   });
-
-  it('should not find a missing flag', () => {
-    expect(StoryFlags.has('nonexistent')).toBe(false);
-  });
 });
 ```
 
-### What to Test First
+### Covered so far
 
-1. **Collision detection** (`isSpaceFree()` in [level.utils.ts](src/objects/Level/level.utils.ts)) - Critical game logic
-2. **Event system** ([Events.ts](src/lib/Events/Events.ts)) - Core architecture
-3. **Movement math** (`moveTowards()` in [movableObject.utils.ts](src/objects/MovableObject/movableObject.utils.ts)) - Determinism required
-4. **Animation timing** ([FrameIndexPattern.ts](src/lib/FrameIndexPattern/FrameIndexPattern.ts)) - Frame accuracy
-5. **Story flags** ([StoryFlags.ts](src/lib/StoryFlags/StoryFlags.ts)) - State correctness
-6. **Schema validation** ([GameSchemas](src/lib/GameSchemas/)) - Malformed config/level JSON should fail loudly, not silently
+`GameLoop` (error resilience), `GameObject` (draw order, destroy), `Events`, `Level.isWalkable`, `LevelLoader` (retention/coalescing/validation), `Progress` (save validation), `resolvePublicUrl`, `getScrollOffset`.
+
+### Still worth testing
+
+1. **Movement math** (`moveTowards()` in [movableObject.utils.ts](src/objects/MovableObject/movableObject.utils.ts)) - Determinism required
+2. **Animation timing** ([FrameIndexPattern.ts](src/lib/FrameIndexPattern/FrameIndexPattern.ts)) - Frame accuracy
+3. **Story flags** ([StoryFlags.ts](src/lib/StoryFlags/StoryFlags.ts)) - State correctness
+4. **Schema validation** ([GameSchemas](src/lib/GameSchemas/)) - Malformed config/level JSON should fail loudly, not silently
 
 ## TypeScript & Code Quality
 
@@ -789,7 +793,7 @@ Events and constants are **scoped to their feature directory** — not centraliz
 - `GameLoader` ([src/lib/Loaders/GameLoader.ts](src/lib/Loaders/GameLoader.ts)) - Orchestrates config/level loading + validation into `GameRegistry`
 - `StoryFlags` ([src/lib/StoryFlags/StoryFlags.ts](src/lib/StoryFlags/StoryFlags.ts)) - Game state flags
 - `Inventory` ([src/lib/Inventory/Inventory.ts](src/lib/Inventory/Inventory.ts)) - Item collection
-- `Progress` ([src/lib/Progress/Progress.ts](src/lib/Progress/Progress.ts)) - Save/load to localStorage
+- `Progress` ([src/lib/Progress/Progress.ts](src/lib/Progress/Progress.ts)) - Save/load through `Storage`
 - `LevelStateManager` ([src/lib/LevelStateManager/LevelStateManager.ts](src/lib/LevelStateManager/LevelStateManager.ts)) - Per-level object state
 - `TeamMembers` ([src/lib/TeamMembers/TeamMembers.ts](src/lib/TeamMembers/TeamMembers.ts)) - Party member tracking for Battle (WIP)
 

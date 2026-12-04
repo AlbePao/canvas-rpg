@@ -1,0 +1,81 @@
+// Loaded first to mirror the app's boot order: `Game` pulls in the whole object graph and resolves its circular imports
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { LevelMap } from '../../objects/LevelBuilder/levelBuilder.types';
+import '../Game';
+import { Registry } from '../Registry';
+import type { ResourceFetcher } from './gameLoader.types';
+import { LevelLoader } from './LevelLoader';
+
+const LEVEL_IDS = ['a', 'b', 'c', 'd'];
+
+// Level "a" leads to "b", "b" leads to "c" (and back to "a"), "c" and "d" are dead ends
+const EXITS: Record<string, string[]> = { a: ['b'], b: ['c', 'a'], c: [], d: [] };
+
+function createLevelJson(id: string): unknown {
+  return {
+    id,
+    heroDefaultPosition: { x: 0, y: 0 },
+    walls: [],
+    tiles: {},
+    gameObjects: EXITS[id].map((newLevelId) => ({
+      type: 'Exit',
+      id: `${id}-to-${newLevelId}`,
+      newLevelId,
+      x: 1,
+      y: 1,
+      newHeroPosition: { x: 0, y: 0 },
+    })),
+  };
+}
+
+describe('LevelLoader', () => {
+  let levels: Registry<LevelMap>;
+  let fetchJson: ReturnType<typeof vi.fn<ResourceFetcher['fetchJson']>>;
+  let loader: LevelLoader;
+
+  beforeEach(() => {
+    levels = new Registry<LevelMap>('Levels', true);
+    fetchJson = vi.fn<ResourceFetcher['fetchJson']>((url) => {
+      const id = /\/([^/]+)\.json$/.exec(url)?.[1] ?? '';
+      return Promise.resolve(createLevelJson(id));
+    });
+    loader = new LevelLoader({ fetchJson }, levels);
+    loader.initialize({ decorationKeys: ['tree'], itemKeys: ['potion'], levelsIds: LEVEL_IDS, tileKeys: ['grass'] });
+  });
+
+  it('loads the requested level together with the levels reachable from its exits', async () => {
+    await loader.loadLevelsFromTitleScreen(['a']);
+
+    expect(levels.keys().sort()).toEqual(['a', 'b']);
+  });
+
+  it('fetches a level once even when it is requested concurrently', async () => {
+    await Promise.all([loader.loadLevelsFromTitleScreen(['a', 'a']), loader.loadLevelsFromTitleScreen(['b'])]);
+
+    const fetchedUrls = fetchJson.mock.calls.map(([url]) => url);
+    expect(fetchedUrls.filter((url) => url.endsWith('/b.json'))).toHaveLength(1);
+  });
+
+  it('retains the current level, its exits and the level just left, dropping the others', async () => {
+    await loader.loadLevelsFromTitleScreen(['a']);
+
+    await loader.prepareLevelTransition('a', 'b');
+    expect(levels.keys().sort()).toEqual(['a', 'b', 'c']);
+
+    await loader.prepareLevelTransition('b', 'c');
+    expect(levels.keys().sort()).toEqual(['b', 'c']);
+  });
+
+  it('rejects a level whose JSON id does not match the requested one', async () => {
+    fetchJson.mockResolvedValueOnce(createLevelJson('d'));
+
+    await expect(loader.loadLevelsFromTitleScreen(['a'])).rejects.toThrow('Level ID mismatch');
+    expect(levels.has('a')).toBe(false);
+  });
+
+  it('rejects malformed level data', async () => {
+    fetchJson.mockResolvedValueOnce({ id: 'a' });
+
+    await expect(loader.loadLevelsFromTitleScreen(['a'])).rejects.toThrow();
+  });
+});

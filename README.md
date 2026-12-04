@@ -16,7 +16,7 @@ cells, and is driven by JSON configuration and level data.
 
 ## Requirements
 
-- Node.js
+- Node.js 22.12 or newer
 - npm
 
 ## Getting started
@@ -32,13 +32,15 @@ Open the local URL printed by Vite in a browser.
 
 ## Available scripts
 
-| Command            | Description                              |
-| ------------------ | ---------------------------------------- |
-| `npm run dev`      | Start the Vite development server        |
-| `npm run build`    | Type-check and create a production build |
-| `npm run preview`  | Preview the production build locally     |
-| `npm run lint`     | Run ESLint on the source code            |
-| `npm run lint:fix` | Automatically fix supported lint issues  |
+| Command              | Description                              |
+| -------------------- | ---------------------------------------- |
+| `npm run dev`        | Start the Vite development server        |
+| `npm run build`      | Type-check and create a production build |
+| `npm run preview`    | Preview the production build locally     |
+| `npm run lint`       | Run ESLint on the source code            |
+| `npm run lint:fix`   | Automatically fix supported lint issues  |
+| `npm test`           | Run the Vitest suite                     |
+| `npm run test:watch` | Run Vitest in watch mode                 |
 
 ## Controls
 
