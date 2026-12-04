@@ -1,18 +1,24 @@
 import { Events } from '../../lib/Events';
 import { Game } from '../../lib/Game';
 import { GameObject } from '../../lib/GameObject';
-import { userPressEscapeKey } from '../../lib/Input';
-import { BATTLE_END, BATTLE_START, type Battle } from '../Battle';
+import { userPressEscapeKey } from '../../lib/Input/input.utils';
+import type { ProgressData } from '../../lib/Progress/progress.types';
+import type { Battle } from '../Battle';
+import { BATTLE_END, BATTLE_START } from '../Battle/battle.constants';
 import { Camera } from '../Camera';
-import { CHANGE_LEVEL, type Level } from '../Level';
-import { LevelBuilder, type LevelBuilderConfig } from '../LevelBuilder';
+import type { Level } from '../Level';
+import { CHANGE_LEVEL } from '../Level/level.constants';
+import { LevelBuilder } from '../LevelBuilder';
+import type { LevelBuilderConfig } from '../LevelBuilder/levelBuilder.types';
 import type { MenuScreen } from '../MenuScreen';
-import { MENU_SCREEN_CLOSE, MENU_SCREEN_OPEN } from '../MenuScreen';
-import { CUTSCENE_END, CUTSCENE_START } from '../MovableObject';
-import { PAUSE_OFF, PAUSE_ON, PauseMenu } from '../PauseMenu';
-import { SELECTION_BOX_CLOSE, SELECTION_BOX_OPEN, type SelectionBox } from '../SelectionBox';
+import { MENU_SCREEN_CLOSE, MENU_SCREEN_OPEN } from '../MenuScreen/menuScreen.constants';
+import { CUTSCENE_END, CUTSCENE_START } from '../MovableObject/movableObject.constants';
+import { PauseMenu } from '../PauseMenu';
+import { PAUSE_OFF, PAUSE_ON } from '../PauseMenu/pauseMenu.constants';
+import type { SelectionBox } from '../SelectionBox';
+import { SELECTION_BOX_CLOSE, SELECTION_BOX_OPEN } from '../SelectionBox/selectionBox.constants';
 import type { TextBox } from '../TextBox';
-import { TEXT_BOX_CLOSE, TEXT_BOX_OPEN } from '../TextBox';
+import { TEXT_BOX_CLOSE, TEXT_BOX_OPEN } from '../TextBox/textBox.constants';
 import { TitleScreen } from '../TitleScreen';
 import type { MainScreen } from './main.types';
 
@@ -54,11 +60,22 @@ export class Main extends GameObject {
   }
 
   override ready(): void {
-    // Change level handler
+    this._handleLevelChange();
+    this._handleTextBox();
+    this._handleSelectionBox();
+    this._handleBattle();
+    this._handleCutscene();
+    this._handlePause();
+    this._handleMenuScreen();
+  }
+
+  private _handleLevelChange(): void {
     Events.on<Level>(CHANGE_LEVEL, this, (newLevelInstance) => {
       this._setLevel(newLevelInstance);
     });
+  }
 
+  private _handleTextBox(): void {
     // Launch text box handler
     Events.on<TextBox>(TEXT_BOX_OPEN, this, (textBox) => {
       this.addChild(textBox);
@@ -71,7 +88,9 @@ export class Main extends GameObject {
         Events.off(endingSub);
       });
     });
+  }
 
+  private _handleSelectionBox(): void {
     Events.on<SelectionBox>(SELECTION_BOX_OPEN, this, (selectionBox) => {
       this.addChild(selectionBox);
       this._isSelectionBoxOpened = true;
@@ -83,7 +102,9 @@ export class Main extends GameObject {
         Events.off(endingSub);
       });
     });
+  }
 
+  private _handleBattle(): void {
     Events.on<Battle>(BATTLE_START, this, (battle) => {
       this._currentScreen = 'BATTLE';
       this._isBattlePlaying = true;
@@ -116,7 +137,9 @@ export class Main extends GameObject {
         Events.off(endingSub);
       });
     });
+  }
 
+  private _handleCutscene(): void {
     Events.on(CUTSCENE_START, this, () => {
       this._isCutscenePlaying = true;
 
@@ -125,7 +148,9 @@ export class Main extends GameObject {
         Events.off(endingSub);
       });
     });
+  }
 
+  private _handlePause(): void {
     // Launch pause menu handler
     Events.on(PAUSE_ON, this, () => {
       this._isPaused = true;
@@ -141,7 +166,9 @@ export class Main extends GameObject {
         Events.off(endingSub);
       });
     });
+  }
 
+  private _handleMenuScreen(): void {
     // Launch menu screen handler. A menu screen can be opened from everywhere in the game (e.g., from title screen, pause menu, etc.) and it will be handled by Main class
     Events.on<MenuScreen>(MENU_SCREEN_OPEN, this, (menuScreen) => {
       const currentScreen = this._currentScreen;
@@ -178,8 +205,8 @@ export class Main extends GameObject {
     return true;
   }
 
-  startTitleScreen(): void {
-    this.addChild(new TitleScreen());
+  startTitleScreen(saveFile: ProgressData | null): void {
+    this.addChild(new TitleScreen({ saveFile }));
   }
 
   private _setLevel(newLevelInstance: Level): void {

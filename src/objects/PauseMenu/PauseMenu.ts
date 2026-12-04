@@ -6,11 +6,12 @@ import { LevelStateManager } from '../../lib/LevelStateManager';
 import { Progress } from '../../lib/Progress';
 import { StoryFlags } from '../../lib/StoryFlags';
 import { InventoryScreen } from '../InventoryScreen';
-import { MENU_SCREEN_CLOSE, MENU_SCREEN_OPEN } from '../MenuScreen';
+import { MENU_SCREEN_CLOSE, MENU_SCREEN_OPEN } from '../MenuScreen/menuScreen.constants';
 import { SelectionBox } from '../SelectionBox';
 import { SettingsMenu } from '../SettingsMenu';
 import { TeamScreen } from '../TeamScreen';
-import { TEXT_BOX_CLOSE, TEXT_BOX_OPEN, TextBox } from '../TextBox';
+import { TextBox } from '../TextBox';
+import { TEXT_BOX_CLOSE, TEXT_BOX_OPEN } from '../TextBox/textBox.constants';
 import {
   PAUSE_MENU_ITEMS,
   PAUSE_OFF,
@@ -75,15 +76,23 @@ export class PauseMenu extends SelectionBox<PauseMenuItemValue> {
 
     // Save game handler
     Events.on(PAUSE_SAVE_GAME, this, () => {
-      const { level } = Game;
+      void this._saveGame();
+    });
+  }
 
-      if (!level?.hero) {
-        return;
-      }
+  private async _saveGame(): Promise<void> {
+    const { level } = Game;
+    if (!level?.hero) {
+      console.error('PauseMenu: cannot save without an active hero.');
+      this.unlockIndicator();
+      return;
+    }
 
-      const { id, hero } = level;
-
-      Progress.save({
+    this._canDismiss = false;
+    const { id, hero } = level;
+    let message = 'Progress saved!';
+    try {
+      await Progress.save({
         levelId: id,
         storyFlags: StoryFlags.flags,
         levelsState: LevelStateManager.state,
@@ -93,16 +102,19 @@ export class PauseMenu extends SelectionBox<PauseMenuItemValue> {
           inventory: Inventory.getAll(),
         },
       });
+    } catch (error) {
+      console.error('PauseMenu: failed to save progress.', error);
+      message = 'Save failed!';
+    }
 
-      Events.emit<TextBox>(
-        TEXT_BOX_OPEN,
-        new TextBox({
-          id: SAVE_TEXT_BOX_ID,
-          text: ['Progress saved!'],
-          speed: 2,
-        }),
-      );
-    });
+    Events.emit<TextBox>(
+      TEXT_BOX_OPEN,
+      new TextBox({
+        id: SAVE_TEXT_BOX_ID,
+        text: [message],
+        speed: 2,
+      }),
+    );
   }
 
   override step(delta: number): void {

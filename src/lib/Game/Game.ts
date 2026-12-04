@@ -5,13 +5,16 @@ import { GameRegistry } from '../GameRegistry';
 import { Input } from '../Input';
 import { GameLoader } from '../Loaders';
 import { Progress } from '../Progress';
+import type { ProgressData } from '../Progress/progress.types';
 import { Singleton } from '../Singleton';
+import { Storage } from '../Storage';
 import {
   DEFAULT_CANVAS_HEIGHT,
   DEFAULT_CANVAS_WIDTH,
   DEFAULT_GAME_SETTINGS,
   GAME_SETTINGS_STORAGE_KEY,
 } from './game.constants';
+import { GameSettingsSchema } from './game.schema';
 import type { GameCanvasSize, GameConfig, GameSettings, GameSettingsKey } from './game.types';
 import { safeJsonParse } from './game.utils';
 
@@ -20,6 +23,7 @@ class GameSingleton extends Singleton<GameSingleton>() {
     return this._settings;
   }
   private _settings = DEFAULT_GAME_SETTINGS;
+  private _settingsUpdate: Promise<void> = Promise.resolve();
 
   get containerId(): string {
     return this._containerId;
@@ -55,10 +59,12 @@ class GameSingleton extends Singleton<GameSingleton>() {
     this._containerSizes.canvasWidth = canvasWidth;
     this._containerSizes.canvasHeight = canvasHeight;
 
+    let saveFile: ProgressData | null;
     try {
       await GameLoader.loadData();
+      saveFile = await Progress.getSaveFile();
       await GameLoader.prepareLevelsFromTitleScreen([
-        ...(Progress.saveFile?.levelId ?? []),
+        ...(saveFile ? [saveFile.levelId] : []),
         GameRegistry.getFirstLevelId(),
       ]);
     } catch (error) {
@@ -94,12 +100,12 @@ class GameSingleton extends Singleton<GameSingleton>() {
       throw new DOMException('Game: canvas context is not defined', 'NotSupportedError');
     }
 
-    // Load game settings from localStorage or set defaults
-    this._loadSettings();
+    // Load game settings or set defaults
+    await this._loadSettings();
 
     // Load the title screen
     const mainScene = new Main();
-    mainScene.startTitleScreen();
+    mainScene.startTitleScreen(saveFile);
 
     // Establish update and draw loops
     const update = (delta: number): void => {
@@ -137,24 +143,63 @@ class GameSingleton extends Singleton<GameSingleton>() {
     gameLoop.start();
   }
 
-  private _loadSettings(): void {
-    const savedSettings = localStorage.getItem(GAME_SETTINGS_STORAGE_KEY);
+  private async _loadSettings(): Promise<void> {
+    const savedSettings = await Storage.getItem(GAME_SETTINGS_STORAGE_KEY);
 
-    if (savedSettings) {
-      // If settings exist in localStorage, parse and load them
-      this._settings = safeJsonParse<GameSettings>(savedSettings);
-    } else {
-      // If no saved settings, save default settings
-      localStorage.setItem(GAME_SETTINGS_STORAGE_KEY, JSON.stringify(this._settings));
+    if (savedSettings === null) {
+      await Storage.setItem(GAME_SETTINGS_STORAGE_KEY, JSON.stringify(this._settings));
+      return;
     }
+
+    let parsedSettings: unknown;
+
+    try {
+      parsedSettings = safeJsonParse<unknown>(savedSettings);
+    } catch (error) {
+      if (!(error instanceof SyntaxError)) {
+        throw error;
+      }
+
+      await this._resetSettings(error);
+      return;
+    }
+
+    const result = GameSettingsSchema.safeParse(parsedSettings);
+    if (!result.success) {
+      await this._resetSettings(result.error);
+      return;
+    }
+
+    this._settings = result.data;
   }
 
-  updateSetting(settingKey: GameSettingsKey, value: string | boolean | number): void {
-    this._settings = {
-      ...this._settings,
-      [settingKey]: value,
-    };
-    localStorage.setItem(GAME_SETTINGS_STORAGE_KEY, JSON.stringify(this._settings));
+  private async _resetSettings(error: unknown): Promise<void> {
+    console.error('Game: saved settings are invalid; restoring defaults.', error);
+    await Storage.setItem(GAME_SETTINGS_STORAGE_KEY, JSON.stringify(DEFAULT_GAME_SETTINGS));
+    this._settings = DEFAULT_GAME_SETTINGS;
+  }
+
+  updateSetting(settingKey: GameSettingsKey, value: string | boolean | number): Promise<void> {
+    const update = this._settingsUpdate.then(async () => {
+      const result = GameSettingsSchema.safeParse({
+        ...this._settings,
+        [settingKey]: value,
+      });
+
+      if (!result.success) {
+        throw new Error(`Game: invalid value for setting "${settingKey}". ${result.error.message}`);
+      }
+
+      await Storage.setItem(GAME_SETTINGS_STORAGE_KEY, JSON.stringify(result.data));
+      this._settings = result.data;
+    });
+
+    // Keep later updates runnable after a failure while returning the original rejection to its caller.
+    this._settingsUpdate = update.then(
+      () => undefined,
+      () => undefined,
+    );
+    return update;
   }
 }
 

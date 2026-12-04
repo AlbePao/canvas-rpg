@@ -1,24 +1,27 @@
 import { Events } from '../../lib/Events';
-import { fromGridSize, Game, GRID_SIZE } from '../../lib/Game';
+import { Game } from '../../lib/Game';
+import { GRID_SIZE } from '../../lib/Game/game.constants';
+import { fromGridSize } from '../../lib/Game/game.utils';
 import { GameRegistry } from '../../lib/GameRegistry';
 import { Inventory } from '../../lib/Inventory';
 import { LevelStateManager } from '../../lib/LevelStateManager';
 import { GameLoader } from '../../lib/Loaders';
-import { Progress, type ProgressData } from '../../lib/Progress';
+import type { ProgressData } from '../../lib/Progress/progress.types';
 import { ScreenTransition } from '../../lib/ScreenTransition';
 import { StoryFlags } from '../../lib/StoryFlags';
 import { calculateTextWidth } from '../../lib/Text';
-import { CHANGE_LEVEL } from '../Level';
-import { LevelBuilder, type LevelBuilderConfig } from '../LevelBuilder';
+import { CHANGE_LEVEL } from '../Level/level.constants';
+import { LevelBuilder } from '../LevelBuilder';
+import type { LevelBuilderConfig } from '../LevelBuilder/levelBuilder.types';
 import { SelectionBox } from '../SelectionBox';
-import type { TitleScreenOption, TitleScreenOptionValue } from './titleScreen.types';
+import type { TitleScreenConfig, TitleScreenOption, TitleScreenOptionValue } from './titleScreen.types';
 
 export class TitleScreen extends SelectionBox<TitleScreenOptionValue> {
   private readonly _saveFile: ProgressData | null = null;
   private _isStarting = false;
 
-  constructor() {
-    const { saveFile } = Progress;
+  constructor(config: TitleScreenConfig) {
+    const { saveFile } = config;
     const { canvasWidth, canvasHeight } = Game.containerSizes;
 
     const options: TitleScreenOption[] = [

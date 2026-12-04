@@ -1,17 +1,19 @@
 import { Events } from '../../lib/Events';
-import { fromGridSize, Game, toGridSize } from '../../lib/Game';
+import { Game } from '../../lib/Game';
+import { fromGridSize, toGridSize } from '../../lib/Game/game.utils';
 import { GameObject } from '../../lib/GameObject';
-import { userPressDirectionKeys, userPressEnterKeys, userPressExitKeys } from '../../lib/Input';
-import type { Line } from '../../lib/Text';
-import { calculateTextWidth, createSpriteTextLines, drawTextLine } from '../../lib/Text';
+import { userPressDirectionKeys, userPressEnterKeys, userPressExitKeys } from '../../lib/Input/input.utils';
+import { calculateTextWidth, createSpriteTextLines, drawTextLine, type Line } from '../../lib/Text';
 import { ArrowIndicator } from '../ArrowIndicator';
 import { BoxBackdrop } from '../BoxBackdrop';
-import { PAUSE_SUB_MENU_CLOSE } from '../PauseMenu';
+import { PAUSE_SUB_MENU_CLOSE } from '../PauseMenu/pauseMenu.constants';
 import {
   SELECTION_INDICATOR_OFFSET,
   SELECTION_INDICATOR_X_OFFSET,
   SELECTION_INDICATOR_Y_OFFSET,
-} from '../SelectionBox';
+} from '../SelectionBox/selectionBox.constants';
+import { TextBox } from '../TextBox';
+import { TEXT_BOX_CLOSE, TEXT_BOX_OPEN } from '../TextBox/textBox.constants';
 import { SETTINGS_MENU_ITEMS } from './settingsMenu.constants';
 
 export class SettingsMenu extends GameObject {
@@ -19,6 +21,8 @@ export class SettingsMenu extends GameObject {
   private readonly _settingsListLines: Line[] = [];
   private readonly _optionsTextCache = new Map<string, Line>();
   private _currentIndex = 0;
+  private _isSaving = false;
+  private _pendingInputUnlock = false;
   private readonly _width: number;
   private readonly _longestOptionTextWidth: number;
 
@@ -82,6 +86,15 @@ export class SettingsMenu extends GameObject {
   }
 
   override step(_delta: number): void {
+    if (this._pendingInputUnlock) {
+      this._pendingInputUnlock = false;
+      this._isSaving = false;
+      return;
+    }
+    if (this._isSaving) {
+      return;
+    }
+
     const { key } = this._settingsList[this._currentIndex];
 
     const isCloseAction = userPressExitKeys() || (userPressEnterKeys() && key === 'goBack');
@@ -100,14 +113,14 @@ export class SettingsMenu extends GameObject {
       this._currentIndex = (this._currentIndex + 1) % this._settingsList.length;
     } else if (userPressDirectionKeys('left')) {
       // Set left setting option
-      this._changeOption(-1);
+      void this._changeOption(-1);
     } else if (userPressDirectionKeys('right')) {
       // Set right setting option
-      this._changeOption(1);
+      void this._changeOption(1);
     }
   }
 
-  private _changeOption(direction: -1 | 1): void {
+  private async _changeOption(direction: -1 | 1): Promise<void> {
     const currentSetting = this._settingsList[this._currentIndex];
     const { key, selectedIndex, options } = currentSetting;
 
@@ -115,9 +128,25 @@ export class SettingsMenu extends GameObject {
       return;
     }
 
-    currentSetting.selectedIndex = (selectedIndex + direction + options.length) % options.length;
-    const { value } = options[currentSetting.selectedIndex];
-    Game.updateSetting(key, value);
+    const nextIndex = (selectedIndex + direction + options.length) % options.length;
+    const { value } = options[nextIndex];
+    this._isSaving = true;
+
+    try {
+      await Game.updateSetting(key, value);
+      currentSetting.selectedIndex = nextIndex;
+      this._isSaving = false;
+    } catch (error) {
+      console.error('SettingsMenu: failed to save setting.', error);
+      const textBox = new TextBox({ id: 'settings-save-error', text: ['Could not save setting.'] });
+      const endingSub = Events.on<TextBox>(TEXT_BOX_CLOSE, this, (closedTextBox) => {
+        if (closedTextBox === textBox) {
+          this._pendingInputUnlock = true;
+          Events.off(endingSub);
+        }
+      });
+      Events.emit(TEXT_BOX_OPEN, textBox);
+    }
   }
 
   override drawImage(ctx: CanvasRenderingContext2D, drawPosX: number, drawPosY: number): void {
