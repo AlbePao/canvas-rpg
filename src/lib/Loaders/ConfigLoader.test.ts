@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import '../Game';
 import { BASE_RESOURCE_KEYS } from '../GameRegistry/gameRegistry.constants';
 import { loadAssetResources } from './AssetLoader';
@@ -33,6 +33,10 @@ function createLoader(data: Record<string, unknown>): ConfigLoader {
 }
 
 describe('ConfigLoader', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
   it('rejects out-of-bounds frames before loading assets', async () => {
     const loader = createLoader({
       ...configs,
@@ -47,5 +51,26 @@ describe('ConfigLoader', () => {
     const { levelSchemas } = await createLoader(configs).loadAll();
 
     expect(levelSchemas.assetKeys).toEqual([...BASE_RESOURCE_KEYS, 'npcScout']);
+  });
+
+  it('rejects inconsistent item keys before loading assets', async () => {
+    const loader = createLoader({
+      ...configs,
+      '/json/config/items.json': {
+        potion: { itemKey: 'sword', name: 'Potion', type: 'consumable', frame: 0 },
+        sword: { itemKey: 'sword', name: 'Sword', type: 'equipable', frame: 1 },
+      },
+    });
+
+    await expect(loader.loadAll()).rejects.toMatchObject({
+      issues: [
+        {
+          code: 'custom',
+          path: ['potion', 'itemKey'],
+          message: 'Item key "sword" does not match registry key "potion"',
+        },
+      ],
+    });
+    expect(loadAssetResources).not.toHaveBeenCalled();
   });
 });

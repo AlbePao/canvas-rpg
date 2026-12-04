@@ -3,11 +3,27 @@ import { BASE_RESOURCE_KEYS } from '../GameRegistry/gameRegistry.constants';
 import {
   createAssetsSchema,
   createDecorationsFrameMapSchema,
+  createItemsRegistrySchema,
   createTilesFrameMapSchema,
   validateConfigFrames,
 } from './config.schema';
 
 describe('config schema key extraction', () => {
+  it('rejects item keys that refer to a different registered item', () => {
+    const data = {
+      potion: { itemKey: 'sword', name: 'Potion', type: 'consumable', frame: 0 },
+      sword: { itemKey: 'sword', name: 'Sword', type: 'equipable', frame: 1 },
+    };
+    const schema = createItemsRegistrySchema(data).schema;
+    const result = schema.safeParse(data);
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues[0]?.path).toEqual(['potion', 'itemKey']);
+    }
+    expect(schema.safeParse({ ...data, potion: { ...data.potion, itemKey: 'potion' } }).success).toBe(true);
+  });
+
   it('returns the validated schema and its keys', () => {
     const data = { tree: { baseFrame: 1 }, rock: { baseFrame: 2 } };
     const { schema, keys } = createDecorationsFrameMapSchema(data);

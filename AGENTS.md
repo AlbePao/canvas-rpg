@@ -307,7 +307,7 @@ Events.on(HERO_COLLECTS_ITEM, this, (itemKey: string) => {
 });
 ```
 
-Item definitions themselves (name, type, frame) live in [public/json/config/items.json](public/json/config/items.json) and are loaded into `GameRegistry.items` — there is no `itemsRegistry.ts` file anymore.
+Item definitions themselves (name, type, frame) live in [public/json/config/items.json](public/json/config/items.json) and are loaded into `GameRegistry.items`. Each entry's `itemKey` must match its registry key. There is no `itemsRegistry.ts` file anymore.
 
 ### 4. Adding Animations
 

@@ -133,7 +133,17 @@ export const createItemsRegistrySchema = (data: unknown): SchemaWithKeys<ItemsRe
       frame: z.number().int(),
     })
     .strict() satisfies z.ZodType<ItemData>;
-  const schema = z.record(ItemKeysSchema, ItemDataSchema) satisfies z.ZodType<ItemsRegistry>;
+  const schema = z.record(ItemKeysSchema, ItemDataSchema).superRefine((items, ctx) => {
+    for (const [key, item] of Object.entries(items)) {
+      if (item.itemKey !== key) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [key, 'itemKey'],
+          message: `Item key "${item.itemKey}" does not match registry key "${key}"`,
+        });
+      }
+    }
+  }) satisfies z.ZodType<ItemsRegistry>;
 
   return { schema, keys: itemKeys };
 };
