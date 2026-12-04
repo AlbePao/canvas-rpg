@@ -1,22 +1,22 @@
 import { Events } from '../../lib/Events';
-import { checkDuplicateIds, Game, objectKeys, toGridSize } from '../../lib/Game';
+import { Game } from '../../lib/Game';
+import { checkDuplicateIds, objectKeys, toGridSize } from '../../lib/Game/game.utils';
 import { GameRegistry } from '../../lib/GameRegistry';
 import { Inventory } from '../../lib/Inventory';
 import { LevelStateManager } from '../../lib/LevelStateManager';
-import { GameLoader } from '../../lib/Loaders';
-import { ScreenTransition } from '../../lib/ScreenTransition';
-import { Vector2, type Coords2D } from '../../lib/Vector2';
-import { Chest } from '../Chest';
-import { Decoration } from '../Decoration';
-import type { ExitData } from '../Exit';
-import { Exit } from '../Exit';
-import { Hero, HERO_COLLECTS_ITEM, HERO_EXITS, HERO_OPENS_CHEST } from '../Hero';
-import { CollectibleItem, type CollectibleItemData } from '../Item';
-import { CHANGE_LEVEL, Level } from '../Level';
+import { Vector2 } from '../../lib/Vector2';
+import type { Coords2D } from '../../lib/Vector2/vector2.types';
+import type { Chest } from '../Chest';
+import type { ExitData } from '../Exit/exit.types';
+import { Hero } from '../Hero';
+import { HERO_COLLECTS_ITEM, HERO_EXITS, HERO_OPENS_CHEST } from '../Hero/hero.constants';
+import type { CollectibleItemData } from '../Item/item.types';
+import { Level } from '../Level/Level';
 import { LevelTile } from '../LevelTile';
-import { Npc } from '../Npc';
 import { Sprite } from '../Sprite';
 import type { LevelBuilderConfig } from './levelBuilder.types';
+import { createLevelObject } from './levelObjectFactories';
+import { startLevelTransition } from './levelTransition';
 
 export class LevelBuilder extends Level {
   private _isTransitioning = false;
@@ -84,27 +84,13 @@ export class LevelBuilder extends Level {
 
     // Add game objects
     for (const gameObject of gameObjects) {
-      const { type, id } = gameObject;
-      const objectState = LevelStateManager.getObjectState(this.id, id);
+      const objectState = LevelStateManager.getObjectState(this.id, gameObject.id);
 
       if (objectState?.removed) {
         continue; // Skip this object if it has been removed
       }
 
-      if (type === 'CollectibleItem') {
-        this.addChild(new CollectibleItem(gameObject));
-      } else if (type === 'Chest') {
-        this.addChild(new Chest({ ...gameObject, status: objectState?.status }));
-      } else if (type === 'Npc') {
-        this.addChild(new Npc(gameObject));
-      } else if (type === 'Decoration') {
-        this.addChild(new Decoration(gameObject));
-      } else if (type === 'Exit') {
-        this.addChild(new Exit(gameObject));
-      } else {
-        const exhaustiveCheck: never = type;
-        throw new TypeError(`LevelBuilder: unhandled game object type "${String(exhaustiveCheck)}"`);
-      }
+      this.addChild(createLevelObject(gameObject, objectState));
     }
 
     // Add hero
@@ -146,20 +132,17 @@ export class LevelBuilder extends Level {
   }
 
   private _transitionToLevel(newLevelId: string, newHeroPosition: Coords2D): void {
-    new ScreenTransition(async () => {
-      try {
-        await GameLoader.prepareLevelTransition(this.id, newLevelId);
-        Events.emit<LevelBuilder>(
-          CHANGE_LEVEL,
-          new LevelBuilder({
-            id: newLevelId,
-            heroStartPosition: newHeroPosition,
-          }),
-        );
-      } catch (error) {
+    startLevelTransition({
+      fromLevelId: this.id,
+      toLevelId: newLevelId,
+      createLevel: () =>
+        new LevelBuilder({
+          id: newLevelId,
+          heroStartPosition: newHeroPosition,
+        }),
+      onFailure: () => {
         this._isTransitioning = false;
-        throw error;
-      }
+      },
     });
   }
 }

@@ -1,11 +1,11 @@
-import type { Coords2D } from '../../lib/Vector2';
+import type { Coords2D } from '../../lib/Vector2/vector2.types';
 import type { Directions } from '../../types/directions';
-import type { ChestConfig } from '../Chest';
-import type { DecorationConfig } from '../Decoration';
-import type { ExitConfig } from '../Exit';
-import type { CollectibleItemConfig } from '../Item';
-import type { GridCoords, LevelConfig } from '../Level';
-import type { NpcConfig } from '../Npc';
+import type { ChestConfig } from '../Chest/chest.types';
+import type { DecorationConfig } from '../Decoration/decoration.types';
+import type { ExitConfig } from '../Exit/exit.types';
+import type { CollectibleItemConfig } from '../Item/item.types';
+import type { GridCoords, LevelConfig } from '../Level/level.types';
+import type { NpcConfig } from '../Npc/npc.types';
 
 export type LevelBuilderConfig = LevelConfig & {
   heroFacingDirection?: Directions;
