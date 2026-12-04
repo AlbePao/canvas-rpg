@@ -1,10 +1,10 @@
-import { Game } from './lib/Game';
+import { startGame } from './lib/Game/GameBootstrap';
 import './style.css';
 
 const CONTAINER_ID = 'game-container';
 
 // Initialize and start the game
-Game.initializeGame({ containerId: CONTAINER_ID }).catch((error: unknown) => {
+startGame({ containerId: CONTAINER_ID }).catch((error: unknown) => {
   console.error('Failed to initialize game:', error);
 
   // Make a failed startup visible to the player instead of leaving an empty page

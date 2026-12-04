@@ -3,9 +3,7 @@ export interface GameCanvasSize {
   canvasHeight: number;
 }
 
-export type GameConfig = {
-  containerId?: string;
-} & Partial<GameCanvasSize>;
+export type GameConfig = { containerId: string } & Partial<GameCanvasSize>;
 
 export type GameConfigKey = keyof GameConfig;
 

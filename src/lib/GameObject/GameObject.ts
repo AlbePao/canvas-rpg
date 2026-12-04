@@ -121,7 +121,7 @@ export class GameObject {
 
     Events.unsubscribe(this);
 
-    for (const child of this._children) {
+    for (const child of [...this._children]) {
       child.destroy();
     }
     this._parent?.removeChild(this);

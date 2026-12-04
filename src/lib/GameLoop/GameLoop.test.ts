@@ -18,7 +18,10 @@ describe('GameLoop', () => {
 
   beforeEach(() => {
     frames = [];
-    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => frames.push(callback));
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+      frames.push(callback);
+      return frames.length - 1;
+    });
     vi.stubGlobal('cancelAnimationFrame', vi.fn());
     vi.spyOn(performance, 'now').mockReturnValue(0);
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
@@ -80,6 +83,7 @@ describe('GameLoop', () => {
     loop.start();
     loop.stop();
 
+    expect(cancelAnimationFrame).toHaveBeenCalledWith(0);
     runNextFrame(STEP + 1);
 
     expect(update).not.toHaveBeenCalled();
