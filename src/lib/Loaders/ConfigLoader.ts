@@ -46,7 +46,7 @@ export class ConfigLoader {
     // Validation and schema generation
     const { schema: AnimationsSchema } = createAnimationsSchema(animationsData);
     const { schema: ArrowDirectionSchema } = createArrowDirectionFrameMapSchema(arrowDirectionData);
-    const { schema: AssetsSchema } = createAssetsSchema(assetsData);
+    const { schema: AssetsSchema, keys: assetKeys } = createAssetsSchema(assetsData);
     const { schema: CharsSchema } = createCharsFrameMapSchema(charsData);
     const { schema: ChestStatusSchema } = createChestStatusFrameMapSchema(chestStatusData);
     const { schema: DecorationsSchema, keys: decorationKeys } = createDecorationsFrameMapSchema(decorationsData);
@@ -77,6 +77,7 @@ export class ConfigLoader {
 
     return {
       levelSchemas: {
+        assetKeys,
         decorationKeys,
         itemKeys,
         levelsIds,

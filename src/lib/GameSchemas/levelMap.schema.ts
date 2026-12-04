@@ -8,12 +8,13 @@ import { createLevelObjectsSchema } from './levelObjects.schema';
 export const createLevelMapSchema = (schemas: LevelSchemas): z.ZodType<LevelMap> => {
   const levelsIdsSchema = z.enum(schemas.levelsIds);
   const tileKeysSchema = z.enum(schemas.tileKeys);
+  const assetKeysSchema = z.enum(schemas.assetKeys);
 
   const LevelObjectsSchema = createLevelObjectsSchema(schemas);
 
   const LevelBackgroundSchema = z
     .object({
-      resource: z.string(),
+      resource: assetKeysSchema,
       frameSize: Coords2DSchema,
     })
     .strict() satisfies z.ZodType<LevelBackground>;

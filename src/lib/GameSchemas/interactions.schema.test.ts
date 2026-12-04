@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { createInteractionConfigSchema } from './interactions.schema';
 
 describe('interaction options', () => {
-  const schema = createInteractionConfigSchema(z.enum(['sword']));
+  const schema = createInteractionConfigSchema(z.enum(['sword']), z.enum(['background']));
 
   it('preserves the key, conditions and outcome of a JSON option', () => {
     const result = schema.parse({
@@ -46,7 +46,7 @@ describe('interaction options', () => {
 });
 
 describe('interaction content', () => {
-  const schema = createInteractionConfigSchema(z.enum(['sword']));
+  const schema = createInteractionConfigSchema(z.enum(['sword']), z.enum(['background']));
   const battle = {
     background: 'background',
     addsFlag: 'WON',

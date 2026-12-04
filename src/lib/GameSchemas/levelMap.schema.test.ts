@@ -4,6 +4,7 @@ import { createLevelMapSchema } from './levelMap.schema';
 
 describe('levelMap.schema - Business Logic Validation', () => {
   const levelSchemas: LevelSchemas = {
+    assetKeys: ['background', 'npc'],
     decorationKeys: ['tree', 'rock'],
     itemKeys: ['potion', 'sword'],
     levelsIds: ['level1', 'level2', 'level3'],
@@ -11,6 +12,51 @@ describe('levelMap.schema - Business Logic Validation', () => {
   };
 
   const schema = createLevelMapSchema(levelSchemas);
+  const battle = {
+    background: 'background',
+    addsFlag: 'WON',
+    team: [],
+    rewardsData: { text: [], money: 0, itemKeys: [], experience: 0 },
+  };
+  const npc = {
+    type: 'Npc',
+    id: 'npc1',
+    x: 1,
+    y: 1,
+    npc: 'npc',
+    interactionConfig: { content: [{ text: ['Fight'], battle }] },
+  };
+  const levelWithAssets = {
+    id: 'level1',
+    heroDefaultPosition: { x: 0, y: 0 },
+    background: { resource: 'background', frameSize: { x: 16, y: 16 } },
+    gameObjects: [npc],
+    walls: [],
+    tiles: {},
+  };
+
+  it('accepts registered level, NPC and battle assets', () => {
+    expect(schema.safeParse(levelWithAssets).success).toBe(true);
+  });
+
+  it.each([
+    ['level background', { ...levelWithAssets, background: { ...levelWithAssets.background, resource: 'missing' } }],
+    ['NPC', { ...levelWithAssets, gameObjects: [{ ...npc, npc: 'missing' }] }],
+    [
+      'battle background',
+      {
+        ...levelWithAssets,
+        gameObjects: [
+          {
+            ...npc,
+            interactionConfig: { content: [{ text: ['Fight'], battle: { ...battle, background: 'missing' } }] },
+          },
+        ],
+      },
+    ],
+  ])('rejects an unknown %s asset', (_name, level) => {
+    expect(schema.safeParse(level).success).toBe(false);
+  });
 
   it('should accept valid level map', () => {
     const validLevel = {

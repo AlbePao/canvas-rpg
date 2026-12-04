@@ -9,12 +9,13 @@ import type { LevelSchemas } from './gameSchemas.types';
 import { createInteractionConfigSchema } from './interactions.schema';
 
 export const createLevelObjectsSchema = (schemas: LevelSchemas): z.ZodType<LevelObjects> => {
-  const { decorationKeys, itemKeys, levelsIds } = schemas;
+  const { assetKeys, decorationKeys, itemKeys, levelsIds } = schemas;
+  const assetKeysSchema = z.enum(assetKeys);
   const decorationKeysSchema = z.enum(decorationKeys);
   const itemKeysSchema = z.enum(itemKeys);
   const levelsIdsSchema = z.enum(levelsIds);
 
-  const interactionConfigSchema = createInteractionConfigSchema(itemKeysSchema);
+  const interactionConfigSchema = createInteractionConfigSchema(itemKeysSchema, assetKeysSchema);
 
   const NpcBehaviorSchema = z.discriminatedUnion('type', [
     z.object({ type: z.literal('walk'), direction: z.enum(DIRECTIONS), speed: z.number().optional() }).strict(),
@@ -75,7 +76,7 @@ export const createLevelObjectsSchema = (schemas: LevelSchemas): z.ZodType<Level
         x: z.number().int(),
         y: z.number().int(),
         behaviorConfig: z.array(NpcBehaviorSchema).optional(),
-        npc: z.string(),
+        npc: assetKeysSchema,
         facingDirection: z.enum(DIRECTIONS).optional(),
         interactionConfig: interactionConfigSchema,
       })

@@ -42,7 +42,13 @@ describe('LevelLoader', () => {
     });
 
     loader = new LevelLoader({ fetchJson }, levels);
-    loader.initialize({ decorationKeys: ['tree'], itemKeys: ['potion'], levelsIds: LEVEL_IDS, tileKeys: ['grass'] });
+    loader.initialize({
+      assetKeys: ['npc'],
+      decorationKeys: ['tree'],
+      itemKeys: ['potion'],
+      levelsIds: LEVEL_IDS,
+      tileKeys: ['grass'],
+    });
   });
 
   it('loads the requested level together with the levels reachable from its exits', async () => {
@@ -79,6 +85,19 @@ describe('LevelLoader', () => {
     fetchJson.mockResolvedValueOnce({ id: 'a' });
 
     await expect(loader.loadLevelsFromTitleScreen(['a'])).rejects.toThrow();
+  });
+
+  it('rejects an unknown NPC asset before registering a level', async () => {
+    fetchJson.mockResolvedValueOnce({
+      id: 'a',
+      heroDefaultPosition: { x: 0, y: 0 },
+      walls: [],
+      tiles: {},
+      gameObjects: [{ type: 'Npc', id: 'npc1', x: 0, y: 0, npc: 'missing', interactionConfig: { content: [] } }],
+    });
+
+    await expect(loader.loadLevelsFromTitleScreen(['a'])).rejects.toThrow();
+    expect(levels.has('a')).toBe(false);
   });
 
   it('rejects duplicate object ids before registering a level', async () => {

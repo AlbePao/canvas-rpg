@@ -5,7 +5,10 @@ import type {
 } from '../../objects/InteractiveObject/interactiveObject.types';
 import type { SelectionOption } from '../../objects/SelectionBox/selectionBox.types';
 
-export const createInteractionConfigSchema = (itemKeysSchema: z.ZodType<string>): z.ZodType<InteractionConfig> => {
+export const createInteractionConfigSchema = (
+  itemKeysSchema: z.ZodType<string>,
+  assetKeysSchema: z.ZodType<string>,
+): z.ZodType<InteractionConfig> => {
   const SelectionOptionSchema = z
     .strictObject({
       key: z.string(),
@@ -22,7 +25,7 @@ export const createInteractionConfigSchema = (itemKeysSchema: z.ZodType<string>)
     })) satisfies z.ZodType<SelectionOption>;
 
   const BattleConfigSchema = z.strictObject({
-    background: z.string(),
+    background: assetKeysSchema,
     addsFlag: z.string(),
     team: z.array(
       z

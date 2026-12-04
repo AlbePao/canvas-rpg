@@ -8,6 +8,7 @@ import { Game } from '../../lib/Game';
 import { GameObject } from '../../lib/GameObject';
 import { GameRegistry } from '../../lib/GameRegistry';
 import {
+  createAssetsSchema,
   createDecorationsFrameMapSchema,
   createItemsRegistrySchema,
   createTilesFrameMapSchema,
@@ -52,13 +53,15 @@ describe('NPC dialogue options', () => {
   });
 
   it('preserves and applies the sword choice from the real level JSON', async () => {
-    const [level, items, decorations, tiles] = await Promise.all([
+    const [level, assets, items, decorations, tiles] = await Promise.all([
       readJson('../../../public/json/levels/tilesetLevel.json'),
+      readJson('../../../public/json/config/assets.json'),
       readJson('../../../public/json/config/items.json'),
       readJson('../../../public/json/config/decorationsFrameMap.json'),
       readJson('../../../public/json/config/tilesFrameMap.json'),
     ]);
     const parsedLevel = createLevelMapSchema({
+      assetKeys: createAssetsSchema(assets).keys,
       levelsIds: ['tilesetLevel', 'tilesetLevel2'],
       itemKeys: createItemsRegistrySchema(items).keys,
       decorationKeys: createDecorationsFrameMapSchema(decorations).keys,

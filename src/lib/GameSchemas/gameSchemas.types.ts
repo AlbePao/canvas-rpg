@@ -1,6 +1,7 @@
 import type { z } from 'zod';
 
 export interface LevelSchemas {
+  assetKeys: string[];
   decorationKeys: string[];
   itemKeys: string[];
   levelsIds: string[];
