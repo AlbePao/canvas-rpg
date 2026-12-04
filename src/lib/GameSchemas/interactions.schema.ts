@@ -21,7 +21,7 @@ export const createInteractionConfigSchema = (itemKeysSchema: z.ZodType<string>)
       payload: { response, addsFlag, itemKey },
     })) satisfies z.ZodType<SelectionOption>;
 
-  const BattleConfigSchema = z.object({
+  const BattleConfigSchema = z.strictObject({
     background: z.string(),
     addsFlag: z.string(),
     team: z.array(
@@ -58,18 +58,27 @@ export const createInteractionConfigSchema = (itemKeysSchema: z.ZodType<string>)
       .strict(),
   });
 
-  const InteractionContentConfigSchema = z
-    .object({
-      text: z.array(z.string()),
-      requires: z.array(z.string()).optional(),
-      bypass: z.array(z.string()).optional(),
-      options: z.array(SelectionOptionSchema).optional(),
+  const contentFields = {
+    text: z.array(z.string()),
+    requires: z.array(z.string()).optional(),
+    bypass: z.array(z.string()).optional(),
+  };
+
+  const InteractionContentConfigSchema = z.union([
+    z.strictObject({
+      ...contentFields,
       addsFlag: z.string().optional(),
       itemKey: itemKeysSchema.optional(),
-      response: z.array(z.string()).optional(),
-      battle: BattleConfigSchema.optional(),
-    })
-    .strict() satisfies z.ZodType<InteractionContentConfig>;
+    }),
+    z.strictObject({
+      ...contentFields,
+      options: z.array(SelectionOptionSchema),
+    }),
+    z.strictObject({
+      ...contentFields,
+      battle: BattleConfigSchema,
+    }),
+  ]) satisfies z.ZodType<InteractionContentConfig>;
 
   return z
     .object({

@@ -291,7 +291,7 @@ new Npc({
 });
 ```
 
-**Important**: Always define flags in [storyFlags.constants.ts](src/lib/StoryFlags/storyFlags.constants.ts) first. A content entry can carry `addsFlag`, `itemKey`, `options` (opens a `SelectionBox`), or `battle` (starts a `Battle`) — these are mutually exclusive per the `InteractionContentConfig` union.
+**Important**: Always define flags in [storyFlags.constants.ts](src/lib/StoryFlags/storyFlags.constants.ts) first. A content entry can combine `addsFlag` and `itemKey`, provide `options` (opens a `SelectionBox`), or provide `battle` (starts a `Battle`). These three variants are mutually exclusive. Individual options may combine `response`, `addsFlag`, and `itemKey`.
 
 ### 3. Adding Collectible Items
 

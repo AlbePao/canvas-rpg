@@ -2,7 +2,7 @@ import type { TeamMember } from '../../lib/TeamMembers/teamMembers.types';
 
 export interface BattleConfig {
   background: string;
-  addsFlag?: string; // Adds a flag to the story flags when the battle is won
+  addsFlag: string; // Adds a flag to the story flags when the battle is won
   team: TeamMember[];
   rewardsData: BattleRewardsData;
 }

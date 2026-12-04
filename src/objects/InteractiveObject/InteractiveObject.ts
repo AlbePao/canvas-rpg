@@ -33,9 +33,9 @@ export abstract class InteractiveObject extends GameObject {
       return null;
     }
 
-    const { text, options = [], addsFlag, itemKey, response, battle } = match;
+    const { text, options = [], addsFlag, itemKey, battle } = match;
 
-    const payload: InteractionPayload = { addsFlag, itemKey, response, battle };
+    const payload: InteractionPayload = { addsFlag, itemKey, battle };
 
     return {
       portraitFrame: this._textPortraitFrame,
