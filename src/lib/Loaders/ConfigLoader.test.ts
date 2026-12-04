@@ -48,7 +48,12 @@ describe('ConfigLoader', () => {
 
   it('provides configured asset keys to level validation', async () => {
     vi.mocked(loadAssetResources).mockResolvedValue(new Map());
-    const { levelSchemas } = await createLoader(configs).loadAll();
+    const animations = {
+      npc: {},
+      hero: { standDown: { duration: 100, frames: [{ time: 0, frame: 3 }] } },
+      tiles: { grass: { duration: 100, frames: [{ time: 0, frame: 3 }] } },
+    };
+    const { levelSchemas } = await createLoader({ ...configs, '/json/config/animations.json': animations }).loadAll();
 
     expect(levelSchemas.assetKeys).toEqual([...BASE_RESOURCE_KEYS, 'npcScout']);
   });
@@ -71,6 +76,21 @@ describe('ConfigLoader', () => {
         },
       ],
     });
+    expect(loadAssetResources).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['hero', { npc: {}, hero: { standDown: { duration: 100, frames: [{ time: 0, frame: 4 }] } }, tiles: {} }, 'hero'],
+    ['tile', { npc: {}, hero: {}, tiles: { grass: { duration: 100, frames: [{ time: 0, frame: 4 }] } } }, 'tileset'],
+    [
+      'negative',
+      { npc: {}, hero: {}, tiles: { grass: { duration: 100, frames: [{ time: 0, frame: -1 }] } } },
+      'tileset',
+    ],
+  ])('rejects an out-of-bounds %s animation before loading assets', async (_name, animations, asset) => {
+    const loader = createLoader({ ...configs, '/json/config/animations.json': animations });
+
+    await expect(loader.loadAll()).rejects.toThrow(`out of bounds for asset "${asset}"`);
     expect(loadAssetResources).not.toHaveBeenCalled();
   });
 });

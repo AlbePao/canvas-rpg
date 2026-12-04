@@ -318,6 +318,8 @@ Animations are **data-driven**, not defined per-object in TypeScript files:
 3. GameObjects with a body `Sprite` create an [Animations](src/lib/Animations/Animations.ts) object from `GameRegistry`-provided [FrameIndexPattern](src/lib/FrameIndexPattern/FrameIndexPattern.ts) data
 4. Call `this.body.animations.play('name')` to switch
 
+Hero and tile animation frames are checked against their assets during configuration loading. NPC animation frames are checked against the selected asset when the NPC is created. If `vFrames` is omitted, no upper frame bound is assumed.
+
 **Tips**:
 
 - Frame indices refer to positions in the sprite sheet (top-left = 0)

@@ -34,6 +34,7 @@ describe('NPC dialogue options', () => {
     GameRegistry.assets.load({
       shadow: { resource },
       ow4: { resource },
+      smallNpc: { resource, hFrames: 2, vFrames: 2 },
       backdrop: { resource, hFrames: 3, vFrames: 3 },
       arrows: { resource, hFrames: 4, vFrames: 1 },
       font: { resource },
@@ -50,6 +51,25 @@ describe('NPC dialogue options', () => {
   afterEach(() => {
     Events.clear();
     vi.restoreAllMocks();
+  });
+
+  it('rejects animations outside the NPC sprite sheet when constructed', () => {
+    vi.spyOn(GameRegistry, 'getAnimationConfig').mockReturnValue({
+      walkDown: { duration: 100, frames: [{ time: 0, frame: 4 }] },
+    });
+
+    expect(() => new Npc({ id: 'small-npc', npc: 'smallNpc' })).toThrow(
+      'Animation "walkDown": frame 4 is out of bounds for asset "smallNpc"',
+    );
+  });
+
+  it('accepts an NPC animation at the last frame of its sprite sheet', () => {
+    vi.spyOn(GameRegistry, 'getAnimationConfig').mockReturnValue({
+      walkDown: { duration: 100, frames: [{ time: 0, frame: 3 }] },
+    });
+
+    const npc = new Npc({ id: 'small-npc', npc: 'smallNpc' });
+    npc.destroy();
   });
 
   it('preserves and applies the sword choice from the real level JSON', async () => {

@@ -1,3 +1,4 @@
+import { validateAnimationFrames } from '../Animations/animations.utils';
 import { GameRegistry } from '../GameRegistry';
 import {
   createAnimationsSchema,
@@ -55,15 +56,18 @@ export class ConfigLoader {
     const { schema: TilesSchema, keys: tileKeys } = createTilesFrameMapSchema(tilesData);
 
     const assets = AssetsSchema.parse(assetsData);
+    const animations = AnimationsSchema.parse(animationsData);
     const chars = CharsSchema.parse(charsData);
     const items = ItemsSchema.parse(itemsData);
     const tiles = TilesSchema.parse(tilesData);
     validateConfigFrames(assets, items, tiles, chars);
+    validateAnimationFrames('hero', assets['hero'], animations.hero);
+    validateAnimationFrames('tileset', assets['tileset'], animations.tiles);
 
     const processedAssets = await loadAssetResources(assets);
 
     // Load the validated data into the GameRegistry
-    GameRegistry.loadAnimationsRegistry(AnimationsSchema.parse(animationsData));
+    GameRegistry.loadAnimationsRegistry(animations);
     GameRegistry.loadLevelsIdsRegistry(levelsIds);
 
     // Load the validated data into their respective registries. Note: The levels registry is loaded separately in the LevelLoader, so we don't load it here.

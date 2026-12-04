@@ -1,3 +1,4 @@
+import { validateAnimationFrames } from '../../lib/Animations/animations.utils';
 import { Events } from '../../lib/Events';
 import { Game } from '../../lib/Game';
 import { GRID_SIZE } from '../../lib/Game/game.constants';
@@ -39,10 +40,15 @@ export class Npc extends MovableObject {
     // Opt into being solid
     this.isSolid = true;
 
+    const asset = GameRegistry.assets.get(npc);
+    const animationConfig = GameRegistry.getAnimationConfig('npc');
+    if (animationConfig) {
+      validateAnimationFrames(npc, asset, animationConfig);
+    }
+    const { hFrames, vFrames, frameSize, position, resource } = asset;
+
     // Shadow under feet is separated from body to stay in place when npc is doing some actions, like walking or jumping
     this.addChild(this.createShadowSprite(`${id}-npc-shadow-sprite`));
-
-    const { hFrames, vFrames, frameSize, position, resource } = GameRegistry.assets.get(npc);
 
     // Body sprite
     this.body = new Sprite({
