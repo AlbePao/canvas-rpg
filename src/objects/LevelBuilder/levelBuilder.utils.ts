@@ -42,7 +42,9 @@ export function createLevelObject(config: LevelObjects, state: LevelObjectState 
     case 'Exit':
       return new Exit(config);
 
-    default:
-      throw new TypeError(`LevelBuilder: unhandled game object type "${String(config)}"`);
+    default: {
+      const unhandled: never = config;
+      throw new TypeError(`LevelBuilder: unhandled game object type "${String(unhandled)}"`);
+    }
   }
 }
