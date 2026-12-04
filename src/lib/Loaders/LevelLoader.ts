@@ -22,10 +22,6 @@ export class LevelLoader {
     await Promise.all([...new Set(startLevelIds)].map((levelId) => this._loadLevelNeighborhood(levelId)));
   }
 
-  async prepareLevelTransition(fromLevelId: string, toLevelId: string): Promise<void> {
-    await this.retainLevelNeighborhood(toLevelId, fromLevelId);
-  }
-
   async retainLevelNeighborhood(levelId: string, previousLevelId?: string): Promise<void> {
     await this._loadLevelNeighborhood(levelId);
 

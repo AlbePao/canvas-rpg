@@ -28,6 +28,6 @@ export const GameLoader = {
   },
 
   async prepareLevelTransition(fromLevelId: string, toLevelId: string): Promise<void> {
-    await levelLoader.prepareLevelTransition(fromLevelId, toLevelId);
+    await levelLoader.retainLevelNeighborhood(toLevelId, fromLevelId);
   },
 } as const;

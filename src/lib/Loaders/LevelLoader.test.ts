@@ -1,8 +1,9 @@
 // Loaded first to mirror the app's boot order: `Game` pulls in the whole object graph and resolves its circular imports
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LevelMap } from '../../objects/LevelBuilder/levelBuilder.types';
 import '../Game';
 import { IncrementalRegistry } from '../Registry';
+import { GameLoader } from './GameLoader';
 import type { ResourceFetcher } from './gameLoader.types';
 import { LevelLoader } from './LevelLoader';
 
@@ -39,6 +40,7 @@ describe('LevelLoader', () => {
       const id = /\/([^/]+)\.json$/.exec(url)?.[1] ?? '';
       return Promise.resolve(createLevelJson(id));
     });
+
     loader = new LevelLoader({ fetchJson }, levels);
     loader.initialize({ decorationKeys: ['tree'], itemKeys: ['potion'], levelsIds: LEVEL_IDS, tileKeys: ['grass'] });
   });
@@ -59,10 +61,10 @@ describe('LevelLoader', () => {
   it('retains the current level, its exits and the level just left, dropping the others', async () => {
     await loader.loadLevelsFromTitleScreen(['a']);
 
-    await loader.prepareLevelTransition('a', 'b');
+    await loader.retainLevelNeighborhood('b', 'a');
     expect(levels.keys().sort()).toEqual(['a', 'b', 'c']);
 
-    await loader.prepareLevelTransition('b', 'c');
+    await loader.retainLevelNeighborhood('c', 'b');
     expect(levels.keys().sort()).toEqual(['b', 'c']);
   });
 
@@ -95,5 +97,21 @@ describe('LevelLoader', () => {
       issues: [expect.objectContaining({ message: 'Duplicate object id in level "a": duplicate' })],
     });
     expect(levels.has('a')).toBe(false);
+  });
+});
+
+describe('GameLoader level transitions', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('retains the destination and previous level, and propagates load failures', async () => {
+    const retain = vi.spyOn(LevelLoader.prototype, 'retainLevelNeighborhood').mockResolvedValue(undefined);
+
+    await GameLoader.prepareLevelTransition('a', 'b');
+    expect(retain).toHaveBeenCalledWith('b', 'a');
+
+    retain.mockRejectedValueOnce(new Error('Level load failed'));
+    await expect(GameLoader.prepareLevelTransition('a', 'b')).rejects.toThrow('Level load failed');
   });
 });
