@@ -3,8 +3,24 @@ import type {
   InteractionConfig,
   InteractionContentConfig,
 } from '../../objects/InteractiveObject/interactiveObject.types';
+import type { SelectionOption } from '../../objects/SelectionBox/selectionBox.types';
 
 export const createInteractionConfigSchema = (itemKeysSchema: z.ZodType<string>): z.ZodType<InteractionConfig> => {
+  const SelectionOptionSchema = z
+    .strictObject({
+      key: z.string(),
+      text: z.string(),
+      response: z.array(z.string()).optional(),
+      addsFlag: z.string().optional(),
+      itemKey: itemKeysSchema.optional(),
+      exclude: z.array(z.string()).optional(),
+      include: z.array(z.string()).optional(),
+    })
+    .transform(({ response, addsFlag, itemKey, ...option }): SelectionOption => ({
+      ...option,
+      payload: { response, addsFlag, itemKey },
+    })) satisfies z.ZodType<SelectionOption>;
+
   const BattleConfigSchema = z.object({
     background: z.string(),
     addsFlag: z.string(),
@@ -47,21 +63,13 @@ export const createInteractionConfigSchema = (itemKeysSchema: z.ZodType<string>)
       text: z.array(z.string()),
       requires: z.array(z.string()).optional(),
       bypass: z.array(z.string()).optional(),
-      options: z
-        .array(
-          z.object({
-            text: z.string(),
-            exclude: z.array(z.string()).optional(),
-            include: z.array(z.string()).optional(),
-          }),
-        )
-        .optional(),
+      options: z.array(SelectionOptionSchema).optional(),
       addsFlag: z.string().optional(),
       itemKey: itemKeysSchema.optional(),
       response: z.array(z.string()).optional(),
       battle: BattleConfigSchema.optional(),
     })
-    .strict() as z.ZodType<InteractionContentConfig>;
+    .strict() satisfies z.ZodType<InteractionContentConfig>;
 
   return z
     .object({

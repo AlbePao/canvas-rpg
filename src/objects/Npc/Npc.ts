@@ -127,14 +127,7 @@ export class Npc extends MovableObject {
       }
 
       // After all text is displayed, open possibly selection box if options are available
-      const selectionOptions: SelectionOption[] = options.map((option, index) => ({
-        key: `option_${index}`,
-        text: option.text,
-        exclude: option.exclude,
-        include: option.include,
-      }));
-
-      const availableOptions = getAvailableSelectionOptions(selectionOptions);
+      const availableOptions = getAvailableSelectionOptions(options);
 
       if (availableOptions.length > 0) {
         const textBoxEndSub = Events.on(TEXT_BOX_END, this, () => {
