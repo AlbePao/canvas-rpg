@@ -80,16 +80,16 @@ export class Npc extends MovableObject {
         this.changeFacingDirection('right');
       }
 
-      const { addsFlag, portraitFrame, text, itemKey, options, battle } = content;
+      const { payload, portraitFrame, text, options } = content;
 
       // Potentially add a story flag
-      if (addsFlag) {
-        StoryFlags.add(addsFlag);
+      if (payload.addsFlag) {
+        StoryFlags.add(payload.addsFlag);
       }
 
       // Save locally the item to collect when text box is closed and hero satisfies the story flags
-      if (itemKey) {
-        this._contentItemKey = itemKey;
+      if (payload.itemKey) {
+        this._contentItemKey = payload.itemKey;
       }
 
       // Instantiate and emit the textbox
@@ -97,14 +97,15 @@ export class Npc extends MovableObject {
         id: `text-box-for-${this.id}`,
         portraitFrame,
         text,
-        autoClose: !battle, // If there is a battle, disable auto-close
+        autoClose: !payload.battle, // If there is a battle, disable auto-close
       });
 
       Events.emit<TextBox>(TEXT_BOX_OPEN, textBox);
       this._isAwaitingTextBoxClose = true;
 
       // Start battle
-      if (battle) {
+      if (payload.battle) {
+        const battle = payload.battle;
         const confirmSub = Events.on<TextBox>(TEXT_BOX_CLOSE_REQUESTED, this, (currentTextBox) => {
           if (currentTextBox !== textBox) {
             return;
@@ -126,7 +127,14 @@ export class Npc extends MovableObject {
       }
 
       // After all text is displayed, open possibly selection box if options are available
-      const availableOptions = getAvailableSelectionOptions(options);
+      const selectionOptions: SelectionOption[] = options.map((option, index) => ({
+        key: `option_${index}`,
+        text: option.text,
+        exclude: option.exclude,
+        include: option.include,
+      }));
+
+      const availableOptions = getAvailableSelectionOptions(selectionOptions);
 
       if (availableOptions.length > 0) {
         const textBoxEndSub = Events.on(TEXT_BOX_END, this, () => {
@@ -142,7 +150,13 @@ export class Npc extends MovableObject {
         });
 
         const selectionBoxClosedSub = Events.on<SelectionOption>(SELECTION_BOX_CLOSE, this, (selectedOption) => {
-          const { response, addsFlag, itemKey } = selectedOption;
+          const payload = selectedOption.payload;
+          if (!payload) {
+            Events.off(selectionBoxClosedSub);
+            return;
+          }
+
+          const { response, addsFlag, itemKey } = payload;
 
           // Potentially add a story flag
           if (addsFlag) {

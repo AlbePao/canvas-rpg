@@ -1,11 +1,11 @@
 import { isUnsafeObjectKey } from '../Game/game.utils';
 import type { LevelObjectState, LevelsState, LevelsStateMap, LevelStateMap } from './levelStateManager.types';
 
-function createLevelStateManager(): Readonly<{
+function createLevelStateManager(): {
   state: LevelsState;
-  getObjectState: (levelId: string, objectId: string) => LevelObjectState | null;
-  setObjectState: (levelId: string, objectId: string, objState: LevelObjectState) => void;
-}> {
+  readonly getObjectState: (levelId: string, objectId: string) => LevelObjectState | null;
+  readonly setObjectState: (levelId: string, objectId: string, objState: LevelObjectState) => void;
+} {
   let state: LevelsStateMap = new Map<string, LevelStateMap>();
 
   const getLevel = (levelId: string): LevelStateMap => {

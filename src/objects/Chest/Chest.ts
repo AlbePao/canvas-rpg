@@ -61,19 +61,19 @@ export class Chest extends InteractiveObject {
         return;
       }
 
-      const { addsFlag, portraitFrame, text, itemKey } = content;
+      const { payload, portraitFrame, text } = content;
 
       if (text.length > 0) {
-        let contentItemKey: string | null = null;
+        let contentItemKey: string;
 
         // Potentially add a story flag
-        if (addsFlag) {
-          StoryFlags.add(addsFlag);
+        if (payload.addsFlag) {
+          StoryFlags.add(payload.addsFlag);
         }
 
         // Save the item to collect when text box is closed and hero satisfies the story flags
-        if (itemKey) {
-          contentItemKey = itemKey;
+        if (payload.itemKey) {
+          contentItemKey = payload.itemKey;
           this._openChest();
         }
 
@@ -98,7 +98,7 @@ export class Chest extends InteractiveObject {
 
       // No text box to display, collect the item directly
       this._openChest();
-      this._collectItem(itemKey);
+      this._collectItem(payload.itemKey);
     });
   }
 
@@ -108,7 +108,7 @@ export class Chest extends InteractiveObject {
     this._body.frame = GameRegistry.chestStatuses.get('open');
   }
 
-  private _collectItem(itemKey: string | null): void {
+  private _collectItem(itemKey?: string): void {
     if (!itemKey) {
       return;
     }

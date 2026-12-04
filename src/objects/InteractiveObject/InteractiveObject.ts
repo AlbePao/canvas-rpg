@@ -1,6 +1,11 @@
 import { GameObject } from '../../lib/GameObject';
 import { StoryFlags } from '../../lib/StoryFlags';
-import type { InteractionContent, InteractionContentConfig, InteractiveObjectConfig } from './interactiveObject.types';
+import type {
+  InteractionContent,
+  InteractionContentConfig,
+  InteractionPayload,
+  InteractiveObjectConfig,
+} from './interactiveObject.types';
 
 export abstract class InteractiveObject extends GameObject {
   private readonly _textContent: InteractionContentConfig[];
@@ -28,15 +33,15 @@ export abstract class InteractiveObject extends GameObject {
       return null;
     }
 
-    const { text, addsFlag = null, itemKey = null, options = [], battle = null } = match;
+    const { text, options = [], addsFlag, itemKey, response, battle } = match;
+
+    const payload: InteractionPayload = { addsFlag, itemKey, response, battle };
 
     return {
       portraitFrame: this._textPortraitFrame,
       text,
-      addsFlag,
-      itemKey,
       options,
-      battle,
+      payload,
     };
   }
 }
