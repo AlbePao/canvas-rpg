@@ -69,6 +69,19 @@ During configuration loading, item, tile, and character frame indices are checke
 - Within the same Y-sorted draw layer, children at the same Y are drawn in reverse insertion order. `floor` children are drawn first in insertion order, while `worldTop` children are drawn after Y-sorted children.
 - Example (small tree = 2 tiles tall): base piece at (x,y) `key: treeSmGreenLower`, `isSolid: true`; canopy piece at (x, y-1) `key: treeSmGreenUpper`, `drawLayer: 'worldTop'`, no `isSolid`.
 
+## Indexed Data and Validation
+
+`tsconfig.json` enables `noUncheckedIndexedAccess`, so array indexes and
+record-key lookups must account for a missing value. Guard accesses explicitly
+and report violated invariants rather than assuming an index is valid.
+
+`LevelBuilder` delegates serialized grid-coordinate parsing to
+`parseGridCoordinates()` in `src/objects/LevelBuilder/levelBuilder.utils.ts`.
+It validates both coordinate components as integers before converting them
+from grid cells to pixels. `BoxBackdrop` keeps its fixed 3×3 frame collection
+typed as the `BackdropFrames` tuple in `boxBackdrop.types.ts`, while
+`createBackdropFrames()` in `boxBackdrop.utils.ts` constructs that tuple.
+
 ## Key Design Principles
 
 - **Composition over inheritance**: Use GameObject nesting (`addChild()`)

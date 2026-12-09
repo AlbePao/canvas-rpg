@@ -9,6 +9,7 @@ You are an expert in TypeScript, game development, and 2D Canvas graphics. Write
 ## TypeScript Fundamentals
 
 - **Strict mode**: All code must pass `strict: true` TypeScript checking
+- **Checked indexed access**: `noUncheckedIndexedAccess` is enabled; treat array and record lookups as potentially `undefined` and narrow them with explicit guards before use
 - **No `any` type**: Use `unknown` for uncertain types, let inference work otherwise
 - **Explicit returns**: All functions must have explicit return type annotations
 - **No unused code**: Remove unused variables, parameters, and imports (enforced by linter)
@@ -36,7 +37,7 @@ Key principles:
 - **Classes**: PascalCase file names matching class name (`Hero.ts`)
 - **Types/Interfaces**: Separate `.types.ts` file with lowercase prefix (`hero.types.ts`)
 - **Constants**: UPPER_SNAKE_CASE in constants files (`GRID_SIZE`, `HERO_WALK_SPEED`)
-- **Helpers/Utilities**: camelCase file names (`createItemSprite.ts`, `moveTowards.ts`)
+- **Helpers/Utilities**: Put reusable feature helpers in a corresponding `.utils.ts` file (`levelBuilder.utils.ts`); keep class-specific behavior in the class
 - **Private members**: `_underscorePrefix` (required — enforced by ESLint `@typescript-eslint/naming-convention`)
 
 ### Directory Structure
@@ -97,6 +98,7 @@ Before committing code:
 - ✅ ESLint checks pass (`npm run lint`)
 - ✅ No unused variables or imports
 - ✅ All functions have explicit return types
+- ✅ Guard array and record lookups to satisfy `noUncheckedIndexedAccess`
 - ✅ Pass `this` as the `Events.on()` caller for automatic cleanup when the GameObject is destroyed
 - ✅ No hardcoded pixel values (use `toGridSize(n)` from `src/lib/Game`)
 - ✅ All types extracted to `.types.ts` file

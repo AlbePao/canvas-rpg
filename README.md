@@ -87,6 +87,9 @@ Key systems include:
 - **Shared state:** Inventory, story flags, level state, and team members are
   managed by dedicated library singletons.
 
+TypeScript's strict checks include `noUncheckedIndexedAccess`, so array and
+record lookups are treated as potentially missing and must be guarded.
+
 For deeper architectural details, see
 [`ARCHITECTURE.md`](ARCHITECTURE.md) and [`AGENTS.md`](AGENTS.md).
 

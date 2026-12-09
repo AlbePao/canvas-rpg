@@ -127,7 +127,8 @@ const distance = moveTowards(this, this.destinationPosition, this.walkingSpeed);
 
 1. **One class per file**: `MyClass.ts`
 2. **Types separate**: `myClass.types.ts` (TypeScript interfaces/types)
-3. **Index exports**: `index.ts` re-exports for cleaner imports
+3. **Helpers separate**: `myClass.utils.ts` for feature-level helper functions
+4. **Index exports**: `index.ts` re-exports for cleaner imports
 
 **Example**:
 
@@ -136,6 +137,7 @@ Npc/
   ├── index.ts              # Exports Npc and types
   ├── Npc.ts                # Main class
   ├── npc.types.ts          # NpcConfig, NpcScenario, etc.
+  ├── npc.utils.ts          # Reusable NPC-related helper functions, when needed
 ```
 
 Animation frame data is configured in `public/json/config/animations.json`, not in per-object TypeScript animation files.
@@ -671,6 +673,7 @@ describe('StoryFlags', () => {
 ### Strict Settings Enforced
 
 - `strict: true` / `strictNullChecks` - All null/undefined safety
+- `noUncheckedIndexedAccess` - Array and record lookups may be `undefined`; guard the value before using it instead of assuming the index exists
 - `noUnusedLocals` / `noUnusedParameters` - Dead code detection
 - `noImplicitReturns` - All code paths must return
 - `noImplicitOverride` - Methods must explicitly use `override`
@@ -790,6 +793,8 @@ Events and constants are **scoped to their feature directory** — not centraliz
 
 - [src/lib/Game/game.utils.ts](src/lib/Game/game.utils.ts) - `toGridSize`/`fromGridSize`/`objectKeys`/`checkDuplicateIds` (no more `src/helpers/` directory)
 - [src/lib/Text/text.utils.ts](src/lib/Text/text.utils.ts) - Sprite-text width calculation and line/word wrapping
+- [src/objects/LevelBuilder/levelBuilder.utils.ts](src/objects/LevelBuilder/levelBuilder.utils.ts) - `parseGridCoordinates()` validates grid-coordinate strings; `createLevelObject()` builds objects from validated level data
+- [src/objects/BoxBackdrop/boxBackdrop.utils.ts](src/objects/BoxBackdrop/boxBackdrop.utils.ts) - `createBackdropFrames()` constructs the typed 3×3 backdrop sprite tuple
 
 ### Singletons
 
