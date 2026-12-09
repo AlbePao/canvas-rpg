@@ -10,7 +10,7 @@ A TypeScript-based 2D RPG game built with HTML5 Canvas and Vite. This document h
 
 - `npm run dev` - Start dev server (http://localhost:5173)
 - `npm run build` - TypeScript check + Vite build
-- `npm run lint` - Run ESLint type checking
+- `npm run lint` - Run ESLint checks on `src/` (TypeScript checking is part of `npm run build`)
 - `npm run lint:fix` - Auto-fix linting issues
 - `npm test` - Run the Vitest suite
 
@@ -41,7 +41,7 @@ The game uses a **fixed timestep (16.67ms/frame)** update/render cycle:
 
 1. **main.ts**: Entry point — calls `Game.initializeGame({ containerId })` (async)
 2. **[Game.ts](src/lib/Game/Game.ts)**: High-level singleton — awaits [GameLoader](src/lib/Loaders/GameLoader.ts) (which loads+validates global config and preloads only the starting maps and their exits into [GameRegistry](src/lib/GameRegistry/GameRegistry.ts)), then creates the canvas, sets up `Main`, starts `GameLoop`
-3. **[GameLoop.ts](src/lib/GameLoop.ts)**: Low-level frame scheduler — drives fixed-timestep updates and render
+3. **[GameLoop.ts](src/lib/GameLoop/GameLoop.ts)**: Low-level frame scheduler — drives fixed-timestep updates and render
 4. **[Main.ts](src/objects/Main/Main.ts)**: Root scene — manages levels, camera, HUD, pause, dialogue, title screen
 
 **Flow**: `main.ts → Game.initializeGame() → GameLoader (async config and on-demand map load) → GameLoop → Main.stepEntry()` each frame.
@@ -55,7 +55,7 @@ All game objects extend [GameObject](src/lib/GameObject/GameObject.ts):
 ```typescript
 class GameObject {
   readonly id: string;
-  position: Vector2; // 16px grid cells
+  position: Vector2; // Pixel coordinates; config x/y values are grid cells
   children: GameObject[] = []; // Composition > inheritance
   parent: GameObject | null = null;
   isSolid = false; // Affects collision
@@ -74,7 +74,7 @@ class GameObject {
 
 ### Event System (Singleton)
 
-Global event bus at [Events.ts](src/lib/Events.ts). Subscribe with:
+Global event bus at [Events.ts](src/lib/Events/Events.ts). Subscribe with:
 
 ```typescript
 // Requires caller (GameObject) for automatic cleanup on destroy()
@@ -86,12 +86,12 @@ Events.emit(HERO_POSITION, { x, y });
 
 **Important**: `Events.on()` requires `this` (the calling GameObject) as the second argument. This enables automatic cleanup when the object is destroyed. `Events.on()` returns a listener `id` you can pass to `Events.off(id)` to unsubscribe a single listener manually (rarely needed — `destroy()` handles the common case).
 
-Events live in [src/lib/Events/Events.ts](src/lib/Events/Events.ts) (a directory, not a single file).
+Events live in [src/lib/Events/Events.ts](src/lib/Events/Events.ts).
 
 Common events (each defined in the relevant feature's `*.constants.ts` file):
 
 - `HERO_POSITION` ([hero.constants.ts](src/objects/Hero/hero.constants.ts)) - Hero moved (emits {x, y})
-- `HERO_REQUESTS_ACTION` ([hero.constants.ts](src/objects/Hero/hero.constants.ts)) - Hero pressed Space
+- `HERO_REQUESTS_ACTION` ([hero.constants.ts](src/objects/Hero/hero.constants.ts)) - Hero pressed Space or Enter
 - `HERO_COLLECTS_ITEM` ([hero.constants.ts](src/objects/Hero/hero.constants.ts)) - Item collected
 - `HERO_EXITS` ([hero.constants.ts](src/objects/Hero/hero.constants.ts)) - Level transition trigger
 - `HERO_OPENS_CHEST` ([hero.constants.ts](src/objects/Hero/hero.constants.ts)) - Chest opened
@@ -109,7 +109,7 @@ Grid/movement utilities are **plain exported functions**, not methods on a `Game
 
 - `toGridSize(n)` / `fromGridSize(n)` - [src/lib/Game/game.utils.ts](src/lib/Game/game.utils.ts) — convert grid cells ⇄ pixels
 - `isSpaceFree(x, y, walls)` - [src/objects/Level/level.utils.ts](src/objects/Level/level.utils.ts) — collision detection against a `Walls` (`Set<string>`) set
-- `Level.isWalkable(x, y)` - [src/objects/Level/Level.ts](src/objects/Level/Level.ts) — walls **and** solid objects; the single check used by `Hero` and `Npc` before moving into a cell
+- `Level.isWalkable(x, y)` - [src/objects/Level/Level.ts](src/objects/Level/Level.ts) — walls **and** solid objects; the single check used by `Hero` and `Npc` before moving. Its coordinates are pixel positions aligned to the 16px grid.
 - `moveTowards(gameObject, destinationPosition, speed)` - [src/objects/MovableObject/movableObject.utils.ts](src/objects/MovableObject/movableObject.utils.ts) — smooth lerp toward destination, returns remaining distance
 - [Vector2.ts](src/lib/Vector2/Vector2.ts) - Position math and neighbor coordinate helpers
 
@@ -136,8 +136,9 @@ Npc/
   ├── index.ts              # Exports Npc and types
   ├── Npc.ts                # Main class
   ├── npc.types.ts          # NpcConfig, NpcScenario, etc.
-  └── npcAnimations.ts      # Animation frame data
 ```
+
+Animation frame data is configured in `public/json/config/animations.json`, not in per-object TypeScript animation files.
 
 ## GameObject Lifecycle
 
@@ -161,7 +162,7 @@ Complete walkthrough of adding a `Trap` object that damages the hero:
 **Step 1: Create type definitions** (`src/objects/Trap/trap.types.ts`):
 
 ```typescript
-import type { GameObjectConfig } from 'src/lib/GameObject';
+import type { GameObjectConfig } from '../../lib/GameObject';
 
 export interface TrapConfig extends GameObjectConfig {
   spriteId: string; // Key in GameRegistry.assets (see public/json/config/assets.json)
@@ -172,9 +173,9 @@ export interface TrapConfig extends GameObjectConfig {
 **Step 2: Create the class** (`src/objects/Trap/Trap.ts`):
 
 ```typescript
-import { Events } from 'src/lib/Events';
-import { GameObject } from 'src/lib/GameObject';
-import { GameRegistry } from 'src/lib/GameRegistry';
+import { Events } from '../../lib/Events';
+import { GameObject } from '../../lib/GameObject';
+import { GameRegistry } from '../../lib/GameRegistry';
 import { HERO_POSITION } from '../Hero/hero.constants';
 import { HERO_DAMAGED } from './trap.constants';
 import type { TrapConfig } from './trap.types';
@@ -282,7 +283,7 @@ new Npc({
     content: [
       {
         text: ['Hello there!'],
-        requires: [], // Only show if these flags are set
+        requires: ['flag_prerequisite'], // Only show after this flag is set
         bypass: ['flag_talked_npc'], // Skip if this flag is set
         addsFlag: 'flag_talked_npc', // Set this flag when the dialogue starts
       },
@@ -459,7 +460,7 @@ When no chest status is saved, the status configured in the level is used.
 
 Start-up menu shown before gameplay begins. Extends `SelectionBox`.
 
-- **Options**: Load Game (only when a saved game exists), New Game, Options (TODO)
+- **Options**: Load Game (only when a saved game exists) and New Game. Settings are available from the in-game pause menu.
 - **Started by**: `Main.startTitleScreen()`
 - **Transition**: Emits a `ScreenTransition` then switches to gameplay
 
@@ -470,7 +471,7 @@ Start-up menu shown before gameplay begins. Extends `SelectionBox`.
 In-game pause overlay. Extends `SelectionBox`.
 
 - **Toggle**: `PAUSE_ON` / `PAUSE_OFF` events (Escape key)
-- **Options**: Inventory, Team, Save, Options, Exit
+- **Options**: Inventory, Team, Save, Settings, Exit
 - **Save flow**: `PAUSE_SAVE_GAME` → `Progress.save()` → confirmation or error TextBox
 - **Sub-menu**: `PAUSE_SUB_MENU_OPEN` / `PAUSE_SUB_MENU_CLOSE` prevents closing while sub-menu is open
 
@@ -484,16 +485,16 @@ In-game pause overlay. Extends `SelectionBox`.
 
 ### Battle, Combatant & TeamMembers (work in progress)
 
-- **[Battle](src/objects/Battle/Battle.ts)**: Turn-based battle scene — background sprite, opponent/player `Combatant[]` teams, `ArrowIndicator` for selection. Started via an `InteractionContentConfig.battle` entry in NPC/Chest dialogue.
+- **[Battle](src/objects/Battle/Battle.ts)**: Battle prototype — background sprite, opponent/player `Combatant[]` teams, `ArrowIndicator`, and an initial action selection box. Started via an `InteractionContentConfig.battle` entry in NPC/Chest dialogue. Attack and item-use actions are placeholders; the current flow is not a complete combat loop.
 - **[Combatant](src/objects/Combatant/Combatant.ts)**: A single battle participant (hp/maxHp/xp/maxXp, `side: 'player' | 'opponent'`). Does **not** yet render on the battlefield — see [Known TODOs](#known-todos--blockers).
-- **[TeamMembers](src/lib/TeamMembers/TeamMembers.ts)** (lib singleton): Tracks party member order/positions for battle team initialization; has no backing registry yet (TODO).
+- **[TeamMembers](src/lib/TeamMembers/TeamMembers.ts)** (lib singleton): Placeholder API for party ordering; it has no backing registry, and `add()` does not yet create complete member data.
 - **[TeamScreen](src/objects/TeamScreen/TeamScreen.ts)**: Pause sub-menu for viewing party composition; extends `MenuScreen`.
 
 ### Menu System
 
-- **[MenuScreen](src/objects/MenuScreen/MenuScreen.ts)** (abstract base): Generic menu shell with `SelectionBox` navigation, item list, and close-transition animation. `PauseMenu`, `InventoryScreen`, `TeamScreen`, and `SettingsMenu` all extend it.
+- **[MenuScreen](src/objects/MenuScreen/MenuScreen.ts)** (abstract base): Generic menu shell with `SelectionBox` navigation, item list, and close-transition animation. `PauseMenu`, `InventoryScreen`, and `TeamScreen` extend it.
 - **[SelectionBox](src/objects/SelectionBox/SelectionBox.ts)** (abstract base): Arrow-indicator-driven menu selection UI (up/down/left/right navigation, open/close/selection events). Used directly by `TitleScreen`/`PauseMenu` and indirectly via `MenuScreen`.
-- **[SettingsMenu](src/objects/SettingsMenu/SettingsMenu.ts)**: Options sub-menu (fills the old "Options menu not implemented" gap — see [Known TODOs](#known-todos--blockers) for what's still missing).
+- **[SettingsMenu](src/objects/SettingsMenu/SettingsMenu.ts)**: Pause-menu sub-screen that persists battle-animation and text-speed settings through `Game.updateSetting()`; it extends `GameObject` directly, not `MenuScreen`.
 - **[BoxBackdrop](src/objects/BoxBackdrop/BoxBackdrop.ts)**: Procedural 3×3 sprite compositor for UI box borders + tiled center, used by menus/dialogue boxes.
 - **[ArrowIndicator](src/objects/ArrowIndicator/ArrowIndicator.ts)**: Directional pointer sprite, used for menu selection and Battle team targeting.
 
@@ -511,7 +512,7 @@ When should you use events vs direct function calls?
 | Scenario                        | Use                                       | Reason                                                     |
 | ------------------------------- | ----------------------------------------- | ---------------------------------------------------------- |
 | Hero position changes           | Events: `HERO_POSITION`                   | Multiple objects need to know (Camera, NPC triggers, etc.) |
-| Item pickup                     | Events: `HERO_PICKS_UP_ITEM`              | Inventory and UI both listen                               |
+| Item pickup                     | Events: `HERO_COLLECTS_ITEM`               | LevelBuilder updates inventory/state; Hero handles the collection animation |
 | Button click in local component | Direct call                               | Only affects that component                                |
 | Level transition                | Events: `HERO_EXITS`                      | Multiple systems coordinate cleanup                        |
 | Sprite animation frame change   | Direct call to `sprite.animations.play()` | Local to that GameObject                                   |
@@ -624,8 +625,8 @@ These are documented TODOs in the codebase that may affect development:
 
 | File                                                                 | Issue                                                             | Impact                                        | Status         |
 | -------------------------------------------------------------------- | ----------------------------------------------------------------- | --------------------------------------------- | -------------- |
-| [TeamMembers.ts](src/lib/TeamMembers/TeamMembers.ts)                 | Needs a backing registry of team members                          | Party members are effectively hardcoded/empty | 📋 Enhancement |
-| [Battle.ts](src/objects/Battle/Battle.ts)                            | Selection box doesn't auto-open when battle/turn starts (2 TODOs) | Combat can't be driven through to completion  | 🚧 WIP         |
+| [TeamMembers.ts](src/lib/TeamMembers/TeamMembers.ts)                 | Needs a registry of complete team member data                     | Party members are effectively hardcoded/empty | 📋 Enhancement |
+| [Battle.ts](src/objects/Battle/Battle.ts)                            | Combatant movement, attack/item actions, and turn progression remain incomplete | Combat can't be driven through to completion  | 🚧 WIP         |
 | [Combatant.ts](src/objects/Combatant/Combatant.ts)                   | Should carry full combat state and render on the battlefield      | Combatants are invisible during battle        | 🚧 WIP         |
 | [InventoryScreen.ts](src/objects/InventoryScreen/InventoryScreen.ts) | Should draw item icon/quantity next to text                       | Inventory list is text-only                   | 📋 Enhancement |
 
@@ -837,7 +838,7 @@ Events.on('*', this, (eventName: string) => {
 2. **Wrong Events API**: Use `Events.on(event, this, cb)` with `this` as caller — not `Events.instance.on(event, cb)`
 3. **Wrong events import**: Import event constants from the feature's `*.constants.ts`, not a central `events.ts`
 4. **Hardcoded pixel positions**: Use `toGridSize(n)` (from [src/lib/Game](src/lib/Game/game.utils.ts)) for grid-to-pixel conversion
-5. **Missing grid coordinates**: Store positions as grid cells (0-indexed), render as pixels
+5. **Mixing coordinate units**: Level JSON and save positions use grid cells; `GameObject.position`, movement destinations, walls, and spatial-grid lookups use pixel coordinates aligned to the grid. Convert cell coordinates with `toGridSize()` and back with `fromGridSize()`.
 6. **Forgetting `.types.ts`**: Always extract types to separate file
 7. **Non-deterministic logic**: Fixed timestep expects reproducible behavior; use fixed deltas
 8. **Memory leaks**: Event auto-cleanup requires `caller` (pass `this`), but also ensure `destroy()` is called on removed children

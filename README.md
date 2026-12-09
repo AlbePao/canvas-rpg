@@ -9,10 +9,12 @@ cells, and is driven by JSON configuration and level data.
 - Fixed-timestep game loop with Canvas 2D rendering
 - Grid-based exploration, collision detection, and camera follow
 - Hero and NPC movement with interactions, dialogue, and story flags
-- Collectible items, inventory, chests, menus, and save data
+- Collectible items, inventory, chests, menus, settings, and save data
 - Data-driven assets, animations, items, tiles, and levels
 - Zod validation for configuration and level JSON files
 - On-demand level loading and screen transitions
+- A turn-based battle prototype (combat actions and combatant rendering are
+  still in progress)
 
 ## Requirements
 
@@ -77,8 +79,11 @@ Key systems include:
 - **Events:** The shared event bus coordinates movement, interactions, level
   changes, dialogue, menus, and transitions.
 - **Movement:** Hero and NPCs move on the grid, check walls and solid objects,
-  and interpolate toward destination cells.
-- **Persistence:** `Progress` stores save data in browser `localStorage`.
+  and interpolate pixel positions between destination cells.
+- **Persistence:** `Progress` uses the asynchronous `Storage` API. It defaults
+  to browser `localStorage` and also supports `sessionStorage` and `indexedDB`;
+  choose the backend in `src/lib/Storage/storage.constants.ts`. Switching
+  backends does not migrate existing data.
 - **Shared state:** Inventory, story flags, level state, and team members are
   managed by dedicated library singletons.
 

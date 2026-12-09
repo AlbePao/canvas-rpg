@@ -53,12 +53,20 @@ During configuration loading, item, tile, and character frame indices are checke
 3. Listener destroys the current `LevelBuilder` instance and creates `new LevelBuilder({ id: newLevelId })`
 4. `Camera` resets position on `CHANGE_LEVEL`
 
+### Battle Start and Return
+
+1. An interaction with a configured `battle` starts a screen transition and creates a `Battle`.
+2. `Main` saves the current level ID and the hero's grid position and facing direction, then destroys the current level instance.
+3. `Battle.ready()` opens the initial action selection box. Selecting `Flee` or pressing `Q` ends the battle; `Main` rebuilds the saved level state after `BATTLE_END`.
+4. Attack and item-use actions are placeholders, and `Combatant` objects are not yet rendered. The current battle flow is a prototype, not a complete combat loop.
+
 ## Decorations bigger than 16x16 (GRID_SIZE)
 
 - `Sprite`/`Decoration` frame math assumes every frame in a tileset frame map is a 16x16 cell. Changing `frameSize` on `Decoration`'s body Sprite to anything other than 16x16 breaks the frame offset math (it misreads the sheet) — do NOT do this.
 - Instead, tall/wide decorations are pre-split in the tileset into 16x16 pieces named with `Upper`/`Middle`/`Lower` and `Left`/`Right` suffixes (e.g. `treeSmGreenUpper` + `treeSmGreenLower`, `spruceGreenUpperLeft/Right` + `MiddleLeft/Right` + `LowerLeft/Right`). Compose a bigger decoration by placing one `Decoration` JSON entry PER 16x16 piece, at adjacent grid coords.
 - Collision only checks direct children of `Level` (top-level siblings) for `isSolid` + exact position match — nested children inside a `Decoration` are invisible to collision. So each piece that should block movement must be its own top-level `Decoration` (e.g. base/trunk tile: `isSolid: true`, default drawLayer).
 - The `worldTop` draw layer bucket only guarantees "always drawn above Hero" when the item is a top-level sibling of Hero in `Level`'s children (Level buckets `floor` → Y-sorted default → `worldTop`, drawn in that order). Nesting a `worldTop` child inside a `Decoration` only affects draw order within that Decoration's own subtree, NOT relative to Hero — so canopy/upper pieces must ALSO be separate top-level `Decoration` entries with `drawLayer: 'worldTop'` (non-solid, purely visual), not nested Sprite children.
+- Within the same Y-sorted draw layer, children at the same Y are drawn in reverse insertion order. `floor` children are drawn first in insertion order, while `worldTop` children are drawn after Y-sorted children.
 - Example (small tree = 2 tiles tall): base piece at (x,y) `key: treeSmGreenLower`, `isSolid: true`; canopy piece at (x, y-1) `key: treeSmGreenUpper`, `drawLayer: 'worldTop'`, no `isSolid`.
 
 ## Key Design Principles

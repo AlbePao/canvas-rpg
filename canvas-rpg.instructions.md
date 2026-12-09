@@ -25,7 +25,7 @@ Key principles:
 
 - Composition over inheritance: nest GameObjects via `addChild()`
 - Deterministic gameplay: same inputs = same outputs
-- Grid-based movement: store positions as grid cells (integers), render as pixels via `toGridSize(n)` (plain function from `src/lib/Game`)
+- Grid-based movement: level JSON and save positions use grid cells; `GameObject.position` and movement destinations use pixel coordinates aligned to the grid. Convert between them with `toGridSize(n)` and `fromGridSize(n)` (plain functions from `src/lib/Game`)
 - Event-driven communication: use `Events.on(eventName, this, callback)` — requires `this` as caller for auto-cleanup
 - Data-driven config: assets/animations/items/levels live in `public/json/config/` and `public/json/levels/`, validated by Zod schemas in `src/lib/GameSchemas/` and loaded into `GameRegistry`
 
@@ -46,7 +46,7 @@ src/objects/MyObject/
   ├── index.ts                 # Re-exports MyObject and types
   ├── MyObject.ts              # Main class definition
   ├── myObject.types.ts        # MyObjectConfig, MyObjectState, etc.
-  └── myObjectAnimations.ts    # Frame patterns and animation data (if applicable)
+  └── myObject.constants.ts    # Feature-scoped constants/events, when needed
 ```
 
 ### Import Organization
@@ -57,9 +57,10 @@ Follow the repository's existing relative-import conventions and use `import typ
 import { Events } from '../../lib/Events';
 import { GameObject } from '../../lib/GameObject';
 import { HERO_POSITION } from '../Hero/hero.constants';
-import { HeroAnimations } from './heroAnimations';
 import type { HeroConfig } from './hero.types';
 ```
+
+Animation patterns belong in `public/json/config/animations.json` and are accessed through `GameRegistry`; do not add per-object TypeScript animation files.
 
 ## GameObject Implementation
 
@@ -70,11 +71,11 @@ See [AGENTS.md - Adding Game Content](AGENTS.md#adding-game-content) for compreh
 1. ✅ Define config type in `.types.ts` extending `GameObjectConfig`
 2. ✅ Implement `ready()`, `step(delta)`, and `drawImage(ctx, x, y)`
 3. ✅ Unsubscribe from events in cleanup to prevent memory leaks
-4. ✅ Store positions as grid cells (integers), not pixels
+4. ✅ Keep level/config coordinates in grid cells; convert to pixel coordinates for `GameObject.position` and movement destinations
 5. ✅ Set `isSolid = true` only if object blocks movement
 
-See [AGENTS.md - State Management](AGENTS.md#state-management) for position, movement, and state patterns.
-See [AGENTS.md - Drawing & Rendering](AGENTS.md#drawing--rendering) for rendering rules and camera optimization.
+See [AGENTS.md - Grid System](AGENTS.md#grid-system) for position and movement patterns.
+See [ARCHITECTURE.md](ARCHITECTURE.md) for draw-layer and decoration-rendering constraints.
 
 ## Performance & Optimization
 
@@ -82,7 +83,7 @@ See [AGENTS.md - Troubleshooting Guide](AGENTS.md#troubleshooting-guide) for det
 
 **Key principles**:
 
-- Minimize redraws: only draw within camera viewport
+- Keep per-frame work cheap; general viewport culling is not currently implemented
 - Batch collision checks: check once per step, cache results
 - Lazy load assets: assets are preloaded once at startup via `GameLoader`/`AssetLoader` into `GameRegistry.assets` — read them with `GameRegistry.assets.get(id)`, don't re-fetch
 - Profile rendering: monitor `Main.ts` draw performance
@@ -92,10 +93,11 @@ See [AGENTS.md - Troubleshooting Guide](AGENTS.md#troubleshooting-guide) for det
 
 Before committing code:
 
-- ✅ All TypeScript strict checks pass (`npm run lint`)
+- ✅ TypeScript checks and production build pass (`npm run build`)
+- ✅ ESLint checks pass (`npm run lint`)
 - ✅ No unused variables or imports
 - ✅ All functions have explicit return types
-- ✅ Events are unsubscribed in cleanup
+- ✅ Pass `this` as the `Events.on()` caller for automatic cleanup when the GameObject is destroyed
 - ✅ No hardcoded pixel values (use `toGridSize(n)` from `src/lib/Game`)
 - ✅ All types extracted to `.types.ts` file
 - ✅ Deterministic gameplay (no time-dependent logic)
