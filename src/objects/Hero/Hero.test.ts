@@ -9,8 +9,8 @@ import { HOLD_THRESHOLD } from '../../lib/Input/input.constants';
 import { CollectibleItem } from '../Item';
 import type { CollectibleItemData } from '../Item/item.types';
 import { Level } from '../Level/Level';
-import { HERO_COLLECTS_ITEM } from './hero.constants';
 import { Hero } from './Hero';
+import { HERO_COLLECTS_ITEM } from './hero.constants';
 
 describe('Hero movement', () => {
   let level: Level | null = null;
