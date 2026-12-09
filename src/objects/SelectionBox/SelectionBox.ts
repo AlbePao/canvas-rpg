@@ -132,7 +132,17 @@ export class SelectionBox<K extends string = string> extends GameObject {
   }
 
   protected onOptionSelect(): void {
-    Events.emit<SelectionOption<K>>(SELECTION_BOX_CLOSE, this.options[this.currentOptionIndex]);
+    Events.emit<SelectionOption<K>>(SELECTION_BOX_CLOSE, this.getSelectedOption());
+  }
+
+  protected getSelectedOption(): SelectionOption<K> {
+    const option = this.options[this.currentOptionIndex];
+
+    if (!option) {
+      throw new RangeError(`SelectionBox: no option exists at index ${this.currentOptionIndex}`);
+    }
+
+    return option;
   }
 
   protected lockIndicator(): void {

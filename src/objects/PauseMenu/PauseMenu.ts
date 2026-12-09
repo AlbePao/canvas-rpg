@@ -132,7 +132,7 @@ export class PauseMenu extends SelectionBox<PauseMenuItemValue> {
   }
 
   protected override onOptionSelect(): void {
-    const { key } = this.options[this.currentOptionIndex];
+    const { key } = this.getSelectedOption();
 
     // Emit pause off to close pause menu
     if (key === 'exit') {

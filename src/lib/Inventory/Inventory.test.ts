@@ -3,7 +3,7 @@ import { GameRegistry } from '../GameRegistry';
 import { Inventory } from './Inventory';
 
 describe('Inventory', () => {
-  const itemKeys = ['inventory-test-z', 'inventory-test-a'];
+  const itemKeys = ['inventory-test-z', 'inventory-test-a'] as const;
 
   beforeAll(() => {
     GameRegistry.items.load({

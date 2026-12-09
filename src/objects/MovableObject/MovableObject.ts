@@ -139,7 +139,13 @@ export abstract class MovableObject extends InteractiveObject {
     }
 
     this._retryTimeout = null;
-    this.startBehavior(this.behaviorConfig[this.behaviorIndex]);
+    const behavior = this.behaviorConfig[this.behaviorIndex];
+
+    if (!behavior) {
+      throw new RangeError(`MovableObject: no behavior exists at index ${this.behaviorIndex}`);
+    }
+
+    this.startBehavior(behavior);
   }
 
   protected changeFacingDirection(direction: Directions): void {

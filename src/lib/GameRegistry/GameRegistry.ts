@@ -59,7 +59,13 @@ function createGameRegistry(): Readonly<{
         throw new DOMException('No levels have been loaded into the registry.', 'NotFoundError');
       }
 
-      return Array.from(levelsIdsRegistry)[0];
+      const [firstLevelId] = levelsIdsRegistry;
+
+      if (firstLevelId === undefined) {
+        throw new DOMException('No levels have been loaded into the registry.', 'NotFoundError');
+      }
+
+      return firstLevelId;
     },
 
     getLevelIds(): string[] {

@@ -18,7 +18,7 @@ import { CHANGE_LEVEL } from '../Level/level.constants';
 import { LevelTile } from '../LevelTile';
 import { Sprite } from '../Sprite';
 import type { LevelBuilderConfig } from './levelBuilder.types';
-import { createLevelObject } from './levelBuilder.utils';
+import { createLevelObject, parseGridCoordinates } from './levelBuilder.utils';
 
 export class LevelBuilder extends Level {
   private _isTransitioning = false;
@@ -55,8 +55,12 @@ export class LevelBuilder extends Level {
 
     // Add tiles
     for (const coords of objectKeys(tiles)) {
-      const [x, y] = coords.split(',').map(Number);
+      const [x, y] = parseGridCoordinates(coords);
       const tileName = tiles[coords];
+
+      if (tileName === undefined) {
+        throw new TypeError(`LevelBuilder: missing tile data for coordinates "${coords}"`);
+      }
 
       if (tileName === null) {
         continue;
@@ -74,7 +78,7 @@ export class LevelBuilder extends Level {
 
     // Add walls
     for (const wallCoords of walls) {
-      const [x, y] = wallCoords.split(',').map(Number);
+      const [x, y] = parseGridCoordinates(wallCoords);
       this.walls.add(`${toGridSize(x)},${toGridSize(y)}`);
     }
 

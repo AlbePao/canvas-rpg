@@ -51,7 +51,7 @@ export class TeamScreen extends MenuScreen<TeamMember> {
   }
 
   protected override onItemSelect(): void {
-    const { key } = this.itemsList[this.currentIndex];
+    const { key } = this.getSelectedItem();
 
     // Close screen if player selects Go Back option
     if (key === MENU_SCREEN_GO_BACK_KEY) {

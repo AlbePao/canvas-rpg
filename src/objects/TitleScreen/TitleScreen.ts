@@ -43,7 +43,7 @@ export class TitleScreen extends SelectionBox<TitleScreenOptionValue> {
   }
 
   protected override onOptionSelect(): void {
-    const { key } = this.options[this.currentOptionIndex];
+    const { key } = this.getSelectedOption();
 
     if (key === 'loadGame') {
       this._loadGame();

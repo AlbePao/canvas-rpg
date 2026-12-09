@@ -129,7 +129,7 @@ export class TextBox extends GameObject {
       return;
     }
 
-    const { finalCharIndex } = this._lines[this._currentLineIndex];
+    const { finalCharIndex } = this._getCurrentLine();
 
     // Listen for input
     if (userPressEnterKeys()) {
@@ -195,7 +195,7 @@ export class TextBox extends GameObject {
     let cursorY = drawPosY + TEXT_BOX_PADDING_TOP;
     let currentShowingIndex = 0;
 
-    const currentLineWords = this._lines[this._currentLineIndex].words;
+    const currentLineWords = this._getCurrentLine().words;
 
     currentLineWords.forEach(({ wordWidth, chars }, wordIndex) => {
       // Decide if we can fit this next word on this next line
@@ -244,5 +244,15 @@ export class TextBox extends GameObject {
       // Move the cursor over
       cursorX += 3;
     });
+  }
+
+  private _getCurrentLine(): Line {
+    const line = this._lines[this._currentLineIndex];
+
+    if (!line) {
+      throw new RangeError(`TextBox: no line exists at index ${this._currentLineIndex}`);
+    }
+
+    return line;
   }
 }

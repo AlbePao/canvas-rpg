@@ -54,8 +54,15 @@ export class ConfigLoader {
     const levelsIds = LevelsIdsSchema.parse(levelsIdsData);
     const { data: tiles, keys: tileKeys } = parseTilesFrameMap(tilesData);
     validateConfigFrames(assets, items, tiles, chars);
-    validateAnimationFrames('hero', assets['hero'], animations.hero);
-    validateAnimationFrames('tileset', assets['tileset'], animations.tiles);
+    const heroAsset = assets['hero'];
+    const tilesetAsset = assets['tileset'];
+
+    if (!heroAsset || !tilesetAsset) {
+      throw new TypeError('ConfigLoader: missing required hero or tileset asset.');
+    }
+
+    validateAnimationFrames('hero', heroAsset, animations.hero);
+    validateAnimationFrames('tileset', tilesetAsset, animations.tiles);
 
     const processedAssets = await loadAssetResources(assets);
 

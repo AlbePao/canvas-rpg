@@ -7,6 +7,11 @@ export class Animations {
 
   constructor(private readonly _patterns: AnimationsPatterns) {
     const [firstKey] = this._patterns.keys();
+
+    if (firstKey === undefined) {
+      throw new DOMException('Animations: no frame patterns are available', 'NotFoundError');
+    }
+
     this._activeKey = firstKey;
   }
 

@@ -13,7 +13,13 @@ export class FrameIndexPattern {
 
   get frame(): number {
     for (let i = this._frames.length - 1; i >= 0; i--) {
-      const { time, frame } = this._frames[i];
+      const frameData = this._frames[i];
+
+      if (!frameData) {
+        throw new RangeError(`FrameIndexPattern: missing keyframe at index ${i}`);
+      }
+
+      const { time, frame } = frameData;
       if (this.currentTime >= time) {
         return frame;
       }

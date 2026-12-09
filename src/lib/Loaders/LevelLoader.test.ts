@@ -13,12 +13,18 @@ const LEVEL_IDS = ['a', 'b', 'c', 'd'];
 const EXITS: Record<string, string[]> = { a: ['b'], b: ['c', 'a'], c: [], d: [] };
 
 function createLevelJson(id: string): unknown {
+  const exits = EXITS[id];
+
+  if (!exits) {
+    throw new Error(`No test exits configured for level "${id}"`);
+  }
+
   return {
     id,
     heroDefaultPosition: { x: 0, y: 0 },
     walls: [],
     tiles: {},
-    gameObjects: EXITS[id].map((newLevelId) => ({
+    gameObjects: exits.map((newLevelId) => ({
       type: 'Exit',
       id: `${id}-to-${newLevelId}`,
       newLevelId,

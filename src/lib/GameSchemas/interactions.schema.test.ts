@@ -25,7 +25,7 @@ describe('interaction options', () => {
       ],
     });
 
-    expect(result.content[0].options?.[0]).toEqual({
+    expect(result.content[0]?.options?.[0]).toEqual({
       key: 'take_sword',
       text: 'Take',
       include: ['MET_NPC'],

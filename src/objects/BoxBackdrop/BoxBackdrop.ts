@@ -1,29 +1,7 @@
 import { toGridSize } from '../../lib/Game/game.utils';
 import { GameObject } from '../../lib/GameObject';
-import { GameRegistry } from '../../lib/GameRegistry';
-import { Sprite } from '../Sprite';
 import type { BoxBackdropConfig } from './boxBackdrop.types';
-
-function createBackdropFrames(): Sprite[] {
-  // Create the 9 frames from the backdrop sheet (3x3 grid, each frame is GRID_SIZE x GRID_SIZE)
-  const frameArray: Sprite[] = [];
-
-  const { hFrames, vFrames, frameSize, position, resource } = GameRegistry.assets.get('backdrop');
-
-  for (let i = 0; i < 9; i++) {
-    frameArray[i] = new Sprite({
-      id: `backdrop-frame-${i}`,
-      resource,
-      hFrames,
-      vFrames,
-      frameSize,
-      position,
-      frame: i,
-    });
-  }
-
-  return frameArray;
-}
+import { createBackdropFrames } from './boxBackdrop.utils';
 
 /**
  * BoxBackdrop generates a composited textured box using a 3x3 grid sprite.

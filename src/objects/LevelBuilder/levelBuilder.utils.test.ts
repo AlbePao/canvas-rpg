@@ -7,7 +7,7 @@ import { Exit } from '../Exit';
 import { CollectibleItem } from '../Item';
 import { Npc } from '../Npc';
 import type { LevelObjects } from './levelBuilder.types';
-import { createLevelObject } from './levelBuilder.utils';
+import { createLevelObject, parseGridCoordinates } from './levelBuilder.utils';
 
 describe('createLevelObject', () => {
   beforeAll(() => {
@@ -59,5 +59,15 @@ describe('createLevelObject', () => {
     }
     expect(chest.status).toBe('open');
     chest.destroy();
+  });
+});
+
+describe('parseGridCoordinates', () => {
+  it('parses valid grid coordinates', () => {
+    expect(parseGridCoordinates('12,-3')).toEqual([12, -3]);
+  });
+
+  it.each(['1', 'x,2', '1,2.5'])('rejects invalid grid coordinates: %s', (coords) => {
+    expect(() => parseGridCoordinates(coords)).toThrow(TypeError);
   });
 });

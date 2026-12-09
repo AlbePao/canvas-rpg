@@ -105,6 +105,16 @@ export abstract class MenuScreen<T extends BaseOption = BaseOption> extends Game
     // To be implemented by subclasses
   }
 
+  protected getSelectedItem(): T {
+    const item = this.itemsList[this.currentIndex];
+
+    if (!item) {
+      throw new RangeError(`MenuScreen: no item exists at index ${this.currentIndex}`);
+    }
+
+    return item;
+  }
+
   protected lockIndicator(): void {
     this.isIndicatorLocked = true;
   }

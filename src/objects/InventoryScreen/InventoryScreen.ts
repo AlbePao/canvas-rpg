@@ -38,7 +38,7 @@ export class InventoryScreen extends MenuScreen<InventoryItem> {
         if (key === 'useItem') {
           console.log('use item...');
         } else if (key === 'throwItem') {
-          Inventory.remove(this.itemsList[this.currentIndex].key);
+          Inventory.remove(this.getSelectedItem().key);
 
           // Regenerate synced items list and lines with the new inventory state
           this._generateItemsList();
@@ -118,7 +118,7 @@ export class InventoryScreen extends MenuScreen<InventoryItem> {
   }
 
   protected override onItemSelect(): void {
-    const { key } = this.itemsList[this.currentIndex];
+    const { key } = this.getSelectedItem();
 
     // Close screen if player selects Go Back option
     if (key === MENU_SCREEN_GO_BACK_KEY) {

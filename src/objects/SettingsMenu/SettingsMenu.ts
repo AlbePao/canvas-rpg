@@ -65,7 +65,13 @@ export class SettingsMenu extends GameObject {
     for (const { key, options } of this._settingsList.filter(({ key }) => key !== 'goBack')) {
       options.forEach(({ text }, index) => {
         const lines = createSpriteTextLines([text], key);
-        this._optionsTextCache.set(`${key}_${index}`, lines[0]);
+        const line = lines[0];
+
+        if (!line) {
+          throw new RangeError(`SettingsMenu: no text line was created for "${key}" option ${index}`);
+        }
+
+        this._optionsTextCache.set(`${key}_${index}`, line);
       });
 
       const longestForSetting = options.reduce((max, { text }) => Math.max(max, calculateTextWidth(text)), 0) + 5;
@@ -95,7 +101,7 @@ export class SettingsMenu extends GameObject {
       return;
     }
 
-    const { key } = this._settingsList[this._currentIndex];
+    const { key } = this._getCurrentSetting();
 
     const isCloseAction = userPressExitKeys() || (userPressEnterKeys() && key === 'goBack');
 
@@ -121,7 +127,7 @@ export class SettingsMenu extends GameObject {
   }
 
   private async _changeOption(direction: -1 | 1): Promise<void> {
-    const currentSetting = this._settingsList[this._currentIndex];
+    const currentSetting = this._getCurrentSetting();
     const { key, selectedIndex, options } = currentSetting;
 
     if (key === 'goBack') {
@@ -129,7 +135,13 @@ export class SettingsMenu extends GameObject {
     }
 
     const nextIndex = (selectedIndex + direction + options.length) % options.length;
-    const { value } = options[nextIndex];
+    const nextOption = options[nextIndex];
+
+    if (!nextOption) {
+      throw new RangeError(`SettingsMenu: no option exists at index ${nextIndex} for "${key}"`);
+    }
+
+    const { value } = nextOption;
     this._isSaving = true;
 
     try {
@@ -166,7 +178,13 @@ export class SettingsMenu extends GameObject {
 
       drawTextLine(ctx, line.words, drawPosX + SELECTION_INDICATOR_X_OFFSET, cursorY);
 
-      const { key, selectedIndex } = this._settingsList[index];
+      const setting = this._settingsList[index];
+
+      if (!setting) {
+        throw new RangeError(`SettingsMenu: no setting exists at index ${index}`);
+      }
+
+      const { key, selectedIndex } = setting;
 
       if (key === 'goBack') {
         return;
@@ -200,5 +218,15 @@ export class SettingsMenu extends GameObject {
         this._rightArrow.drawImage(ctx, rightArrowX, cursorY);
       }
     });
+  }
+
+  private _getCurrentSetting(): (typeof this._settingsList)[number] {
+    const setting = this._settingsList[this._currentIndex];
+
+    if (!setting) {
+      throw new RangeError(`SettingsMenu: no setting exists at index ${this._currentIndex}`);
+    }
+
+    return setting;
   }
 }
