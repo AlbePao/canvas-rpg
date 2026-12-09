@@ -1,11 +1,10 @@
 import type { DecorationFrames } from '../../objects/Decoration/decoration.types';
-import type { LevelMap } from '../../objects/LevelBuilder/levelBuilder.types';
 import type { ReadonlyRecord } from '../../types/readonlyRecord';
 import type { AnimationFrame } from '../Animations/animations.types';
 import type { AnimationConfig } from '../FrameIndexPattern/frameIndexPattern.types';
 import type { Vector2 } from '../Vector2';
 import type { Coords2D } from '../Vector2/vector2.types';
-import type { BASE_RESOURCE_KEYS, ITEM_TYPES } from './gameRegistry.constants';
+import type { ITEM_TYPES } from './gameRegistry.constants';
 
 export type ItemType = (typeof ITEM_TYPES)[number];
 
@@ -45,9 +44,6 @@ export interface CharFrameData {
   width: number;
 }
 
-export type BaseResourceKey = (typeof BASE_RESOURCE_KEYS)[number];
-
-export type LevelsRegistry = Record<string, LevelMap>;
 export type ItemsRegistry = ReadonlyRecord<string, ItemData>;
 export type DecorationFramesMapRegistry = ReadonlyRecord<string, DecorationFrames>;
 

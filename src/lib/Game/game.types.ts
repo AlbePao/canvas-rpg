@@ -1,11 +1,18 @@
+export interface GameCanvas {
+  canvas: HTMLCanvasElement;
+  context: CanvasRenderingContext2D;
+}
+
 export interface GameCanvasSize {
   canvasWidth: number;
   canvasHeight: number;
 }
 
-export type GameConfig = { containerId: string } & Partial<GameCanvasSize>;
+export interface GameRuntime {
+  stop: () => void;
+}
 
-export type GameConfigKey = keyof GameConfig;
+export type GameConfig = { containerId: string } & Partial<GameCanvasSize>;
 
 export interface GameSettings {
   battleAnimations: boolean;

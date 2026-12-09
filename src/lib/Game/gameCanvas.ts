@@ -1,10 +1,5 @@
 import type { Main } from '../../objects/Main';
-import type { GameCanvasSize } from './game.types';
-
-export interface GameCanvas {
-  canvas: HTMLCanvasElement;
-  context: CanvasRenderingContext2D;
-}
+import type { GameCanvas, GameCanvasSize } from './game.types';
 
 export function createGameCanvas(container: HTMLElement, size: GameCanvasSize): GameCanvas {
   const { canvasWidth, canvasHeight } = size;

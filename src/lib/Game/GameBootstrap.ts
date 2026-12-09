@@ -6,12 +6,8 @@ import { Progress } from '../Progress';
 import type { ProgressData } from '../Progress/progress.types';
 import { Game } from './Game';
 import { GameSettingsStore } from './GameSettingsStore';
-import type { GameConfig } from './game.types';
+import type { GameConfig, GameRuntime } from './game.types';
 import { createGameCanvas, drawGameFrame } from './gameCanvas';
-
-export interface GameRuntime {
-  stop: () => void;
-}
 
 let isStarting = false;
 let hasStarted = false;
