@@ -11,6 +11,10 @@ export const BEHAVIOR_END = 'BEHAVIOR_END';
 export const CUTSCENE_START = 'CUTSCENE_START';
 export const CUTSCENE_END = 'CUTSCENE_END';
 
+export const BEHAVIOR_SCHEDULE_DELAY = 10;
+export const BEHAVIOR_RETRY_DELAY = 250;
+export const CUTSCENE_BEHAVIOR_RETRY_DELAY = 1000;
+
 // Locking events
 export const MOVABLE_OBJECT_LOCK_SOURCES: MovableObjectLockSource[] = [
   [BATTLE_START, 'battle'],

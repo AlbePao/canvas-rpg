@@ -168,7 +168,7 @@ export class Hero extends MovableObject {
     this.facingDirection = direction;
 
     // The destination must be free of walls and solid objects (the floor isn't solid)
-    if (level?.isWalkable(nextX, nextY) ?? true) {
+    if (level?.isWalkable(nextX, nextY) ?? false) {
       this.setNewDestination(nextX, nextY); // O(1) automatic grid update
     }
   }

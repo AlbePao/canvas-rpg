@@ -5,7 +5,13 @@ import type { Vector2 } from '../../lib/Vector2';
 import type { Directions } from '../../types/directions';
 import { InteractiveObject } from '../InteractiveObject';
 import { Sprite } from '../Sprite';
-import { BEHAVIOR_END, MOVABLE_OBJECT_LOCK_SOURCES, MOVABLE_OBJECT_UNLOCK_SOURCES } from './movableObject.constants';
+import {
+  BEHAVIOR_END,
+  BEHAVIOR_SCHEDULE_DELAY,
+  CUTSCENE_BEHAVIOR_RETRY_DELAY,
+  MOVABLE_OBJECT_LOCK_SOURCES,
+  MOVABLE_OBJECT_UNLOCK_SOURCES,
+} from './movableObject.constants';
 import type { MovableObjectBehavior, MovableObjectConfig, MovableObjectLockReason } from './movableObject.types';
 import { getStandingFrame } from './movableObject.utils';
 
@@ -103,7 +109,7 @@ export abstract class MovableObject extends InteractiveObject {
     // If we have a behavior, kick off after a short delay - track this timeout
     this.scheduleTimeout(() => {
       this._doBehaviorEvent();
-    }, 10);
+    }, BEHAVIOR_SCHEDULE_DELAY);
 
     Events.on<string>(BEHAVIOR_END, this, (id) => {
       if (id !== this.id) {
@@ -133,7 +139,7 @@ export abstract class MovableObject extends InteractiveObject {
       this._retryTimeout ??= this.scheduleTimeout(() => {
         this._retryTimeout = null;
         this._doBehaviorEvent();
-      }, 1000);
+      }, CUTSCENE_BEHAVIOR_RETRY_DELAY);
 
       return;
     }

@@ -85,7 +85,7 @@ export class HeroSnappedMovement extends Hero {
     this.facingDirection = direction;
 
     // The destination must be free of walls and solid objects (the floor isn't solid)
-    if (level?.isWalkable(nextGridX, nextGridY) ?? true) {
+    if (level?.isWalkable(nextGridX, nextGridY) ?? false) {
       this.setNewDestination(nextCharacterX, nextCharacterY); // O(1) automatic grid update
     }
   }
