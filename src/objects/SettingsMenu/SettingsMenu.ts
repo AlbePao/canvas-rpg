@@ -6,6 +6,7 @@ import { userPressDirectionKeys, userPressEnterKeys, userPressExitKeys } from '.
 import { calculateTextWidth, createSpriteTextLines, drawTextLine, type Line } from '../../lib/Text';
 import { ArrowIndicator } from '../ArrowIndicator';
 import { BoxBackdrop } from '../BoxBackdrop';
+import { MENU_SCREEN_GO_BACK_KEY } from '../MenuScreen/menuScreen.constants';
 import { PAUSE_SUB_MENU_CLOSE } from '../PauseMenu/pauseMenu.constants';
 import {
   SELECTION_INDICATOR_OFFSET,
@@ -14,7 +15,14 @@ import {
 } from '../SelectionBox/selectionBox.constants';
 import { TextBox } from '../TextBox';
 import { TEXT_BOX_CLOSE, TEXT_BOX_OPEN } from '../TextBox/textBox.constants';
-import { SETTINGS_MENU_ITEMS } from './settingsMenu.constants';
+import {
+  SETTINGS_MENU_ARROW_OFFSET_X,
+  SETTINGS_MENU_EXTRA_BACKDROP_ROWS,
+  SETTINGS_MENU_ITEMS,
+  SETTINGS_MENU_OPTION_WIDTH_PADDING,
+  SETTINGS_MENU_POSITION,
+  SETTINGS_MENU_WIDTH_PADDING,
+} from './settingsMenu.constants';
 
 export class SettingsMenu extends GameObject {
   private readonly _settingsList = SETTINGS_MENU_ITEMS;
@@ -48,8 +56,8 @@ export class SettingsMenu extends GameObject {
     // The x and y position are related to PauseMenu position
     super({
       id: 'settings-box',
-      x: 1,
-      y: 1,
+      x: SETTINGS_MENU_POSITION.x,
+      y: SETTINGS_MENU_POSITION.y,
     });
 
     // Draw on top layer
@@ -62,7 +70,7 @@ export class SettingsMenu extends GameObject {
 
     let maxOptionWidth = 0;
 
-    for (const { key, options } of this._settingsList.filter(({ key }) => key !== 'goBack')) {
+    for (const { key, options } of this._settingsList.filter(({ key }) => key !== MENU_SCREEN_GO_BACK_KEY)) {
       options.forEach(({ text }, index) => {
         const lines = createSpriteTextLines([text], key);
         const line = lines[0];
@@ -74,7 +82,9 @@ export class SettingsMenu extends GameObject {
         this._optionsTextCache.set(`${key}_${index}`, line);
       });
 
-      const longestForSetting = options.reduce((max, { text }) => Math.max(max, calculateTextWidth(text)), 0) + 5;
+      const longestForSetting =
+        options.reduce((max, { text }) => Math.max(max, calculateTextWidth(text)), 0) +
+        SETTINGS_MENU_OPTION_WIDTH_PADDING;
 
       maxOptionWidth = Math.max(maxOptionWidth, longestForSetting);
     }
@@ -83,9 +93,11 @@ export class SettingsMenu extends GameObject {
 
     // Calculate menu width and add padding for the indicator, the longest option text, and some spacing
     this._width =
-      Math.max(...this._settingsList.map(({ text }) => calculateTextWidth(text))) + this._longestOptionTextWidth + 128;
+      Math.max(...this._settingsList.map(({ text }) => calculateTextWidth(text))) +
+      this._longestOptionTextWidth +
+      SETTINGS_MENU_WIDTH_PADDING;
 
-    const height = toGridSize(this._settingsList.length + 1); // Each option is 16px tall + some padding
+    const height = toGridSize(this._settingsList.length + SETTINGS_MENU_EXTRA_BACKDROP_ROWS);
 
     // Set backdrop size according to its item text size
     this._backdrop.updateSize(fromGridSize(this._width), fromGridSize(height));
@@ -103,7 +115,7 @@ export class SettingsMenu extends GameObject {
 
     const { key } = this._getCurrentSetting();
 
-    const isCloseAction = userPressExitKeys() || (userPressEnterKeys() && key === 'goBack');
+    const isCloseAction = userPressExitKeys() || (userPressEnterKeys() && key === MENU_SCREEN_GO_BACK_KEY);
 
     // Close menu if player presses Q key or selects "go back" while it's open
     if (isCloseAction) {
@@ -130,7 +142,7 @@ export class SettingsMenu extends GameObject {
     const currentSetting = this._getCurrentSetting();
     const { key, selectedIndex, options } = currentSetting;
 
-    if (key === 'goBack') {
+    if (key === MENU_SCREEN_GO_BACK_KEY) {
       return;
     }
 
@@ -186,12 +198,12 @@ export class SettingsMenu extends GameObject {
 
       const { key, selectedIndex } = setting;
 
-      if (key === 'goBack') {
+      if (key === MENU_SCREEN_GO_BACK_KEY) {
         return;
       }
 
       // Where to draw the left arrow for the current option
-      let optionX = drawPosX + this._width - this._longestOptionTextWidth - 64;
+      let optionX = drawPosX + this._width - this._longestOptionTextWidth - SETTINGS_MENU_ARROW_OFFSET_X;
 
       if (index === this._currentIndex) {
         // Draw left arrow for the current selected option
