@@ -5,6 +5,7 @@ import { GameRegistry } from '../../lib/GameRegistry';
 import { userPressEnterKeys } from '../../lib/Input/input.utils';
 import type { Line } from '../../lib/Text';
 import { createSpriteTextLines } from '../../lib/Text';
+import { CHAR_SPACING, WORD_SPACING } from '../../lib/Text/text.constants';
 import { ArrowIndicator } from '../ArrowIndicator';
 import { BoxBackdrop } from '../BoxBackdrop';
 import { SELECTION_BOX_CLOSE, SELECTION_BOX_OPEN } from '../SelectionBox/selectionBox.constants';
@@ -218,8 +219,8 @@ export class TextBox extends GameObject {
         const widthCharOffset = cursorX - TEXT_BOX_CHARACTER_OFFSET_X;
         sprite.draw(ctx, widthCharOffset, cursorY);
 
-        // Add width of the character we just printed to cursor pos, plus 1px between character
-        cursorX += width + 1;
+        // Add the configured spacing after the character.
+        cursorX += width + CHAR_SPACING;
 
         // Uptick the index we are counting
         currentShowingIndex += 1;
@@ -242,7 +243,7 @@ export class TextBox extends GameObject {
       });
 
       // Move the cursor over
-      cursorX += 3;
+      cursorX += WORD_SPACING;
     });
   }
 

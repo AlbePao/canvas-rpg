@@ -1,9 +1,8 @@
 import { Sprite } from '../../objects/Sprite';
+import { TEXT_BOX_CHARACTER_OFFSET_X } from '../../objects/TextBox/textBox.constants';
 import { GameRegistry } from '../GameRegistry';
+import { CHAR_SPACING, WORD_SPACING } from './text.constants';
 import type { Line, Word } from './text.types';
-
-const CHAR_SPACING = 1;
-const WORD_SPACING = 3;
 
 // Shared by any UI that needs to size a box around rendered sprite-text
 export const calculateTextWidth = (text: string): number =>
@@ -75,9 +74,9 @@ export function drawTextLine(
   for (const word of words) {
     // Draw this whole segment of text
     for (const { sprite, width } of word.chars) {
-      sprite.draw(ctx, currentX - 5, drawPositionY);
+      sprite.draw(ctx, currentX - TEXT_BOX_CHARACTER_OFFSET_X, drawPositionY);
 
-      // Add width of the character we just printed to cursor pos, plus 1px between character
+      // Add the configured spacing after the character.
       currentX += width + CHAR_SPACING;
     }
 
