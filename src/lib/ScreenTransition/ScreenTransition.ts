@@ -14,6 +14,12 @@ export class ScreenTransition {
   private readonly _element: HTMLDivElement;
 
   constructor(callback: ScreenTransitionCallback, config: ScreenTransitionConfig = { transition: 'fadeWhite' }) {
+    const gameContainer = document.getElementById(Game.containerId);
+
+    if (!gameContainer) {
+      throw new DOMException('ScreenTransition: game container not found.', 'NotFoundError');
+    }
+
     const { transition } = config;
 
     // Remove existing style if present (from previous incomplete transition)
@@ -28,7 +34,7 @@ export class ScreenTransition {
     this._element = document.createElement('div');
     this._element.classList.add(SCREEN_TRANSITION_CLASSNAME, 'fade-in');
 
-    document.getElementById(Game.containerId)?.appendChild(this._element);
+    gameContainer.appendChild(this._element);
     Events.emit(SCREEN_TRANSITION_START);
 
     this._element.addEventListener(
@@ -51,12 +57,12 @@ export class ScreenTransition {
   }
 
   private _stop(): void {
-    this._element?.classList.add('fade-out');
-    this._element?.addEventListener(
+    this._element.classList.add('fade-out');
+    this._element.addEventListener(
       'animationend',
       () => {
         // Remove element and styles
-        this._element?.remove();
+        this._element.remove();
         document.querySelector(`#${SCREEN_TRANSITION_STYLES_ID}`)?.remove();
         Events.emit(SCREEN_TRANSITION_END);
       },
