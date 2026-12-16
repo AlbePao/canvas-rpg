@@ -13,7 +13,7 @@ import type { LevelBuilderConfig } from '../LevelBuilder/levelBuilder.types';
 import type { MenuScreen } from '../MenuScreen';
 import { MENU_SCREEN_CLOSE, MENU_SCREEN_OPEN } from '../MenuScreen/menuScreen.constants';
 import { CUTSCENE_END, CUTSCENE_START } from '../MovableObject/movableObject.constants';
-import { PauseMenu } from '../PauseMenu';
+import type { PauseMenu } from '../PauseMenu';
 import { PAUSE_OFF, PAUSE_ON } from '../PauseMenu/pauseMenu.constants';
 import type { SelectionBox } from '../SelectionBox';
 import { SELECTION_BOX_CLOSE, SELECTION_BOX_OPEN } from '../SelectionBox/selectionBox.constants';
@@ -154,6 +154,14 @@ export class Main extends GameObject {
     // Launch pause menu handler
     Events.on(PAUSE_ON, this, () => {
       this._isPaused = true;
+      void this._loadPauseMenu();
+    });
+  }
+
+  private async _loadPauseMenu(): Promise<void> {
+    try {
+      const { PauseMenu } = await import('../PauseMenu');
+
       const pauseMenu = new PauseMenu();
       this._activePauseMenu = pauseMenu;
       this.addChild(pauseMenu);
@@ -165,7 +173,10 @@ export class Main extends GameObject {
         this._isPaused = false;
         Events.off(endingSub);
       });
-    });
+    } catch (error) {
+      console.error('Main: failed to load pause menu.', error);
+      this._isPaused = false;
+    }
   }
 
   private _handleMenuScreen(): void {
@@ -197,7 +208,7 @@ export class Main extends GameObject {
       this._isCutscenePlaying ||
       this._isTextBoxOpened ||
       this._isBattlePlaying ||
-      (this._isPaused && this._activePauseMenu && !this._activePauseMenu.canDismiss)
+      (this._isPaused && !this._activePauseMenu?.canDismiss)
     ) {
       return false;
     }

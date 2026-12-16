@@ -55,10 +55,14 @@ During configuration loading, item, tile, and character frame indices are checke
 
 ### Battle Start and Return
 
-1. An interaction with a configured `battle` starts a screen transition and creates a `Battle`.
+1. An interaction with a configured `battle` starts a screen transition and dynamically imports the `Battle` module before creating the battle.
 2. `Main` saves the current level ID and the hero's grid position and facing direction, then destroys the current level instance.
 3. `Battle.ready()` opens the initial action selection box. Selecting `Flee` or pressing `Q` ends the battle; `Main` rebuilds the saved level state after `BATTLE_END`.
 4. Attack and item-use actions are placeholders, and `Combatant` objects are not yet rendered. The current battle flow is a prototype, not a complete combat loop.
+
+### Pause Menu
+
+`Main` dynamically imports `PauseMenu` when `PAUSE_ON` is emitted, keeping the pause menu and its sub-screens out of the initial JavaScript chunk until the player opens the menu.
 
 ## Decorations bigger than 16x16 (GRID_SIZE)
 

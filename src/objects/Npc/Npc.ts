@@ -6,12 +6,12 @@ import type { GameObject } from '../../lib/GameObject';
 import { GameRegistry } from '../../lib/GameRegistry';
 import { ScreenTransition } from '../../lib/ScreenTransition';
 import { StoryFlags } from '../../lib/StoryFlags';
-import { Battle } from '../Battle';
+import type { Battle } from '../Battle';
 import { BATTLE_START } from '../Battle/battle.constants';
 import { HERO_REQUESTS_ACTION } from '../Hero/hero.constants';
 import { emitHeroItemCollect } from '../Hero/hero.utils';
 import { MovableObject } from '../MovableObject';
-import { BEHAVIOR_END } from '../MovableObject/movableObject.constants';
+import { BEHAVIOR_END, BEHAVIOR_RETRY_DELAY } from '../MovableObject/movableObject.constants';
 import { moveTowards } from '../MovableObject/movableObject.utils';
 import { SelectionBox } from '../SelectionBox';
 import { SELECTION_BOX_CLOSE, SELECTION_BOX_OPEN } from '../SelectionBox/selectionBox.constants';
@@ -120,10 +120,20 @@ export class Npc extends MovableObject {
           // Lock text box to prevent further interaction until the battle is started
           textBox.lock();
 
-          new ScreenTransition(() => {
+          new ScreenTransition(async () => {
+            let battleInstance: Battle;
+
+            try {
+              const { Battle } = await import('../Battle');
+              battleInstance = new Battle(battle, this);
+            } catch (error) {
+              textBox.unlock();
+              throw error;
+            }
+
             // Transition is done, now we can close the text box and start the battle
             Events.emit<TextBox>(TEXT_BOX_CLOSE, textBox);
-            Events.emit<Battle>(BATTLE_START, new Battle(battle, this));
+            Events.emit<Battle>(BATTLE_START, battleInstance);
           });
 
           Events.off(confirmSub);
@@ -244,7 +254,7 @@ export class Npc extends MovableObject {
       if (this.isLocked) {
         this.scheduleTimeout(() => {
           this.startBehavior(behavior);
-        }, 10);
+        }, BEHAVIOR_RETRY_DELAY);
 
         return;
       }
@@ -273,13 +283,13 @@ export class Npc extends MovableObject {
       this.facingDirection = direction;
 
       // Validate the walk target is free of walls and solid objects
-      const isBlocked = !(Game.level?.isWalkable(nextX, nextY) ?? true);
+      const isBlocked = !(Game.level?.isWalkable(nextX, nextY) ?? false);
 
       if (isBlocked) {
         this.changeFacingDirection(direction);
         this.scheduleTimeout(() => {
           this.startBehavior(behavior);
-        }, 10);
+        }, BEHAVIOR_RETRY_DELAY);
         return;
       }
 
