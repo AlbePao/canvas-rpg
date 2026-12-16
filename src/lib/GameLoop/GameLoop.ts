@@ -1,9 +1,10 @@
+import { FRAME_RATE } from './gameLoop.constants';
 import type { RenderCallback, UpdateCallback } from './gameLoop.types';
 
 export class GameLoop {
   private _lastFrameTime = 0;
   private _accumulatedTime = 0;
-  private readonly _timeStep = 1000 / 60; // 60 frame per second
+  private readonly _timeStep = 1000 / FRAME_RATE;
   private _rafId: number | null = null;
   private _isRunning = false;
 
