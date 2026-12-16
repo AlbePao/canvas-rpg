@@ -1,5 +1,6 @@
 import { Events } from '../../lib/Events';
 import { Game } from '../../lib/Game';
+import { GRID_SIZE } from '../../lib/Game/game.constants';
 import { GameObject } from '../../lib/GameObject';
 import type { Vector2 } from '../../lib/Vector2';
 import type { Coords2D } from '../../lib/Vector2/vector2.types';
@@ -26,7 +27,7 @@ export class Camera extends GameObject {
 
   private _centerPositionOnTarget(position: Coords2D): void {
     // Create a new position based on the incoming position
-    const personHalf = 8;
+    const personHalf = GRID_SIZE / 2;
     const { canvasWidth, canvasHeight } = Game.containerSizes;
     const halfWidth = -personHalf + canvasWidth / 2;
     const halfHeight = -personHalf + canvasHeight / 2;
