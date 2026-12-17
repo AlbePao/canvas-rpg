@@ -457,6 +457,7 @@ When no chest status is saved, the status configured in the level is used.
 - **Set**: `LevelStateManager.setObjectState(levelId, objectId, state)`
 - **Get**: `LevelStateManager.getObjectState(levelId, objectId): LevelObjectState | null`
 - **Shape**: `LevelsState = Record<levelId, Record<objectId, LevelObjectState>>`
+- **Object state**: `type` discriminates `Chest` (optional `status`), `CollectibleItem`, and `Npc`; all support `removed`. NPC visibility changes take effect when the level is rebuilt. Saves without `type` are incompatible.
 
 ### TitleScreen
 

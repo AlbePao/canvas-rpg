@@ -20,7 +20,12 @@ import { CHANGE_LEVEL } from '../Level/level.constants';
 import { LevelTile } from '../LevelTile';
 import { Sprite } from '../Sprite';
 import type { LevelBuilderConfig, LevelObjects } from './levelBuilder.types';
-import { createLevelObject, parseGridCoordinates, resolveNpcSpawnPosition } from './levelBuilder.utils';
+import {
+  createLevelObject,
+  parseGridCoordinates,
+  prepareLevelObject,
+  resolveNpcSpawnPosition,
+} from './levelBuilder.utils';
 
 export class LevelBuilder extends Level {
   private _isTransitioning = false;
@@ -89,12 +94,11 @@ export class LevelBuilder extends Level {
     // Add game objects
     for (const gameObject of gameObjects) {
       const objectState = LevelStateManager.getObjectState(this.id, gameObject.id);
+      const object = this._createLevelObject(gameObject, objectState, heroStartPosition);
 
-      if (objectState?.removed) {
-        continue; // Skip this object if it has been removed
+      if (object) {
+        this.addChild(object);
       }
-
-      this.addChild(this._createLevelObject(gameObject, objectState, heroStartPosition));
     }
 
     // Add hero
@@ -111,12 +115,13 @@ export class LevelBuilder extends Level {
       // Add collected item to inventory list
       Inventory.add(itemKey);
       // Update level item status
-      LevelStateManager.setObjectState(this.id, id, { removed: true });
+      LevelStateManager.setObjectState(this.id, id, { type: 'CollectibleItem', removed: true });
     });
 
     Events.on<Chest>(HERO_OPENS_CHEST, this, ({ id, removeAfterLoot, status }) => {
       // Update level chest status
       LevelStateManager.setObjectState(this.id, id, {
+        type: 'Chest',
         removed: removeAfterLoot,
         status,
       });
@@ -154,12 +159,18 @@ export class LevelBuilder extends Level {
     gameObject: LevelObjects,
     objectState: LevelObjectState | null,
     heroStartPosition: GridUnits2D,
-  ): GameObject {
-    if (gameObject.type !== 'Npc') {
-      return createLevelObject(gameObject, objectState);
+  ): GameObject | null {
+    const prepared = prepareLevelObject(gameObject, objectState);
+
+    if (!prepared) {
+      return null;
     }
 
-    const resolvedNpc = resolveNpcSpawnPosition(gameObject, heroStartPosition, (cell) => this.isWalkable(cell));
-    return createLevelObject(resolvedNpc, objectState);
+    if (prepared.type === 'Npc') {
+      const resolvedNpc = resolveNpcSpawnPosition(prepared, heroStartPosition, (cell) => this.isWalkable(cell));
+      return createLevelObject(resolvedNpc);
+    }
+
+    return createLevelObject(prepared);
   }
 }

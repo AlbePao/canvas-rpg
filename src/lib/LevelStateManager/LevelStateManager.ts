@@ -50,6 +50,10 @@ function createLevelStateManager(): {
       const level = getLevel(levelId);
       const current = level.get(objectId);
 
+      if (current && current.type !== objState.type) {
+        throw new TypeError(`LevelStateManager: incompatible state type for "${levelId}/${objectId}"`);
+      }
+
       level.set(objectId, {
         ...current,
         ...objState,

@@ -3,6 +3,7 @@ import { Events } from '../../lib/Events';
 import '../../lib/Game';
 import { GameObject } from '../../lib/GameObject';
 import { GameRegistry } from '../../lib/GameRegistry';
+import type { LevelObjectState } from '../../lib/LevelStateManager/levelStateManager.types';
 import { Chest } from '../Chest';
 import { Decoration } from '../Decoration';
 import { Exit } from '../Exit';
@@ -11,7 +12,12 @@ import { HERO_ENTERS_CELL, HERO_EXITS } from '../Hero/hero.constants';
 import { CollectibleItem } from '../Item';
 import { Npc } from '../Npc';
 import type { LevelNpc, LevelObjects } from './levelBuilder.types';
-import { createLevelObject, parseGridCoordinates, resolveNpcSpawnPosition } from './levelBuilder.utils';
+import {
+  createLevelObject,
+  parseGridCoordinates,
+  prepareLevelObject,
+  resolveNpcSpawnPosition,
+} from './levelBuilder.utils';
 
 describe('createLevelObject', () => {
   beforeAll(() => {
@@ -38,7 +44,7 @@ describe('createLevelObject', () => {
   ] satisfies [LevelObjects, typeof CollectibleItem | typeof Chest | typeof Npc | typeof Decoration | typeof Exit][])(
     'constructs the correct object for $0.type',
     (config, expectedClass) => {
-      const object = createLevelObject(config, null);
+      const object = createLevelObject(config);
       expect(object).toBeInstanceOf(expectedClass);
       expect(object.id).toBe(config.id);
       expect(object.position).toMatchObject({ x: -32, y: 48 });
@@ -47,19 +53,50 @@ describe('createLevelObject', () => {
   );
 
   it('uses the saved chest status when present', () => {
-    const chest = createLevelObject({ type: 'Chest', id: 'chest', x: 0, y: 0, status: 'closed' }, { status: 'open' });
-    expect(chest).toBeInstanceOf(Chest);
-    if (!(chest instanceof Chest)) {
-      throw new Error('Expected a chest');
-    }
-    expect(chest.status).toBe('open');
-    chest.destroy();
+    const config = prepareLevelObject(
+      { type: 'Chest', id: 'chest', x: 0, y: 0, status: 'closed' },
+      { type: 'Chest', status: 'open' },
+    );
+    expect(config).toMatchObject({ type: 'Chest', status: 'open' });
+  });
+
+  it.each([
+    [{ type: 'Chest', id: 'chest', x: 0, y: 0 }, { type: 'CollectibleItem' }],
+    [
+      { type: 'CollectibleItem', id: 'item', x: 0, y: 0, itemKey: 'potion' },
+      { type: 'Chest', status: 'open' },
+    ],
+    [{ type: 'Decoration', id: 'tree', x: 0, y: 0, key: 'tree' }, { type: 'Chest' }],
+  ] satisfies [LevelObjects, LevelObjectState][])(
+    'rejects a saved state whose type differs from $0.type',
+    (config, state) => {
+      expect(() => prepareLevelObject(config, state)).toThrow('incompatible state type');
+    },
+  );
+
+  it.each([
+    [
+      { type: 'Chest', id: 'chest', x: 0, y: 0 },
+      { type: 'Chest', removed: true },
+    ],
+    [
+      { type: 'CollectibleItem', id: 'item', x: 0, y: 0, itemKey: 'potion' },
+      { type: 'CollectibleItem', removed: true },
+    ],
+  ] satisfies [LevelObjects, LevelObjectState][])('does not prepare a removed $0.type', (config, state) => {
+    expect(prepareLevelObject(config, state)).toBeNull();
+  });
+
+  it('rejects a mismatched state even when marked removed', () => {
+    expect(() =>
+      prepareLevelObject({ type: 'Chest', id: 'chest', x: 0, y: 0 }, { type: 'CollectibleItem', removed: true }),
+    ).toThrow('incompatible state type');
   });
 
   it('uses decoration size in cells for sprite dimensions and its vertical anchor', () => {
     const resource = GameRegistry.assets.get('tileset').resource;
     resource.isLoaded = true;
-    const decoration = createLevelObject({ type: 'Decoration', id: 'tree', x: -2, y: 3, key: 'tree' }, null);
+    const decoration = createLevelObject({ type: 'Decoration', id: 'tree', x: -2, y: 3, key: 'tree' });
     const drawImage = vi.fn();
 
     decoration.draw({ drawImage } as unknown as CanvasRenderingContext2D, 0, 0);
@@ -70,10 +107,14 @@ describe('createLevelObject', () => {
   });
 
   it('converts the exit position and keeps its destination in grid cells', () => {
-    const exit = createLevelObject(
-      { type: 'Exit', id: 'exit', x: -2, y: 3, newLevelId: 'other', newHeroPosition: { x: 1, y: -1 } },
-      null,
-    );
+    const exit = createLevelObject({
+      type: 'Exit',
+      id: 'exit',
+      x: -2,
+      y: 3,
+      newLevelId: 'other',
+      newHeroPosition: { x: 1, y: -1 },
+    });
     const listener = new GameObject({ id: 'listener' });
     const emitted: ExitData[] = [];
     Events.on<ExitData>(HERO_EXITS, listener, (data) => {
@@ -89,15 +130,13 @@ describe('createLevelObject', () => {
     listener.destroy();
   });
 
-  it.each([null, { removed: false }])('preserves the configured chest status without a saved status: %j', (state) => {
-    const chest = createLevelObject({ type: 'Chest', id: 'chest', x: 0, y: 0, status: 'open' }, state);
-    expect(chest).toBeInstanceOf(Chest);
-    if (!(chest instanceof Chest)) {
-      throw new Error('Expected a chest');
-    }
-    expect(chest.status).toBe('open');
-    chest.destroy();
-  });
+  it.each([null, { type: 'Chest' as const, removed: false }])(
+    'preserves the configured chest status without a saved status: %j',
+    (state) => {
+      const config = prepareLevelObject({ type: 'Chest', id: 'chest', x: 0, y: 0, status: 'open' }, state);
+      expect(config).toMatchObject({ type: 'Chest', status: 'open' });
+    },
+  );
 });
 
 describe('parseGridCoordinates', () => {

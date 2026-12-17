@@ -7,16 +7,29 @@ describe('LevelStateManager', () => {
   });
 
   it('merges updates for one object without changing other levels or objects', () => {
-    LevelStateManager.setObjectState('forest', 'chest', { status: 'open' });
-    LevelStateManager.setObjectState('forest', 'chest', { removed: true });
-    LevelStateManager.setObjectState('cave', 'chest', { removed: false });
+    LevelStateManager.setObjectState('forest', 'chest', { type: 'Chest', status: 'open' });
+    LevelStateManager.setObjectState('forest', 'chest', { type: 'Chest', removed: true });
+    LevelStateManager.setObjectState('cave', 'item', { type: 'CollectibleItem', removed: false });
 
-    expect(LevelStateManager.getObjectState('forest', 'chest')).toEqual({ status: 'open', removed: true });
-    expect(LevelStateManager.getObjectState('cave', 'chest')).toEqual({ removed: false });
-    expect(LevelStateManager.state).toEqual({
-      forest: { chest: { status: 'open', removed: true } },
-      cave: { chest: { removed: false } },
+    expect(LevelStateManager.getObjectState('forest', 'chest')).toEqual({
+      type: 'Chest',
+      status: 'open',
+      removed: true,
     });
+    expect(LevelStateManager.getObjectState('cave', 'item')).toEqual({ type: 'CollectibleItem', removed: false });
+    expect(LevelStateManager.state).toEqual({
+      forest: { chest: { type: 'Chest', status: 'open', removed: true } },
+      cave: { item: { type: 'CollectibleItem', removed: false } },
+    });
+  });
+
+  it('rejects updates with a different object type without changing the state', () => {
+    LevelStateManager.setObjectState('forest', 'chest', { type: 'Chest', status: 'open' });
+
+    expect(() => {
+      LevelStateManager.setObjectState('forest', 'chest', { type: 'CollectibleItem', removed: true });
+    }).toThrow('incompatible state type');
+    expect(LevelStateManager.getObjectState('forest', 'chest')).toEqual({ type: 'Chest', status: 'open' });
   });
 
   it('returns null for objects without saved state', () => {
@@ -25,11 +38,11 @@ describe('LevelStateManager', () => {
 
   it('restores serialized state and excludes unsafe level keys', () => {
     LevelStateManager.state = JSON.parse(
-      '{"safe-level":{"chest":{"status":"open"}},"__proto__":{"polluted":true}}',
+      '{"safe-level":{"chest":{"type":"Chest","status":"open"}},"__proto__":{"polluted":true}}',
     ) as typeof LevelStateManager.state;
 
-    expect(LevelStateManager.getObjectState('safe-level', 'chest')).toEqual({ status: 'open' });
-    expect(LevelStateManager.state).toEqual({ 'safe-level': { chest: { status: 'open' } } });
+    expect(LevelStateManager.getObjectState('safe-level', 'chest')).toEqual({ type: 'Chest', status: 'open' });
+    expect(LevelStateManager.state).toEqual({ 'safe-level': { chest: { type: 'Chest', status: 'open' } } });
     expect(({} as { polluted?: boolean }).polluted).toBeUndefined();
   });
 });

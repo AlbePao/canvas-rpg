@@ -103,8 +103,12 @@ describe('LevelBuilder state restoration', () => {
     Events.emit(HERO_ENTERS_CELL, { x: 2, y: 0 });
 
     expect(chest.status).toBe('open');
-    expect(LevelStateManager.getObjectState('alpha', 'chest')).toEqual({ status: 'open', removed: false });
-    expect(LevelStateManager.getObjectState('alpha', 'item')).toEqual({ removed: true });
+    expect(LevelStateManager.getObjectState('alpha', 'chest')).toEqual({
+      type: 'Chest',
+      status: 'open',
+      removed: false,
+    });
+    expect(LevelStateManager.getObjectState('alpha', 'item')).toEqual({ type: 'CollectibleItem', removed: true });
 
     const savedState = LevelStateManager.state;
     firstVisit.destroy();
@@ -131,6 +135,40 @@ describe('LevelBuilder state restoration', () => {
 
     restored.destroy();
     otherLevel.destroy();
+  });
+
+  it('rejects mismatched saved object types before applying removal', () => {
+    LevelStateManager.setObjectState('alpha', 'chest', { type: 'CollectibleItem', removed: true });
+
+    expect(() => new LevelBuilder({ id: 'alpha' })).toThrow('incompatible state type for object "chest"');
+  });
+
+  it('rejects mismatched saved object types when constructing an object', () => {
+    LevelStateManager.setObjectState('alpha', 'chest', { type: 'CollectibleItem', removed: false });
+
+    expect(() => new LevelBuilder({ id: 'alpha' })).toThrow('incompatible state type for object "chest"');
+  });
+
+  it('rejects a mismatched NPC state before resolving its spawn position', () => {
+    LevelStateManager.setObjectState('npc-conflict', 'patroller', { type: 'Chest', removed: true });
+
+    expect(() => new LevelBuilder({ id: 'npc-conflict' })).toThrow('incompatible state type for object "patroller"');
+  });
+
+  it('restores a removed NPC and allows it to appear again on a later visit', () => {
+    LevelStateManager.setObjectState('npc-conflict', 'patroller', { type: 'Npc', removed: true });
+    const savedState = LevelStateManager.state;
+    LevelStateManager.state = {};
+    LevelStateManager.state = savedState;
+
+    const withoutNpc = new LevelBuilder({ id: 'npc-conflict' });
+    expect(withoutNpc.getFirstObjectAt({ x: 2, y: 0 })).toBeNull();
+    withoutNpc.destroy();
+
+    LevelStateManager.setObjectState('npc-conflict', 'patroller', { type: 'Npc', removed: false });
+    const withNpc = new LevelBuilder({ id: 'npc-conflict' });
+    expect(withNpc.getFirstObjectAt({ x: 2, y: 0 })).toBeInstanceOf(Npc);
+    withNpc.destroy();
   });
 
   it('indexes objects and walls in cells without letting floor tiles hide interactions', () => {

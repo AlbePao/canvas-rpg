@@ -4,6 +4,7 @@ import { DIRECTIONS } from '../../types/directions';
 import { ITEM_TYPES } from '../GameRegistry/gameRegistry.constants';
 import { GridCellSchema } from '../GameSchemas';
 import type { InventoryItem } from '../Inventory/inventory.types';
+import type { LevelObjectState } from '../LevelStateManager/levelStateManager.types';
 import type { ProgressData } from './progress.types';
 
 const InventoryItemSchema = z
@@ -16,12 +17,27 @@ const InventoryItemSchema = z
   })
   .strict() satisfies z.ZodType<InventoryItem>;
 
-const LevelObjectStateSchema = z
-  .object({
-    status: z.enum(CHEST_STATUSES).optional(),
-    removed: z.boolean().optional(),
-  })
-  .strict();
+const LevelObjectStateSchema = z.discriminatedUnion('type', [
+  z
+    .object({
+      type: z.literal('Chest'),
+      status: z.enum(CHEST_STATUSES).optional(),
+      removed: z.boolean().optional(),
+    })
+    .strict() satisfies z.ZodType<Extract<LevelObjectState, { type: 'Chest' }>>,
+  z
+    .object({
+      type: z.literal('CollectibleItem'),
+      removed: z.boolean().optional(),
+    })
+    .strict() satisfies z.ZodType<Extract<LevelObjectState, { type: 'CollectibleItem' }>>,
+  z
+    .object({
+      type: z.literal('Npc'),
+      removed: z.boolean().optional(),
+    })
+    .strict() satisfies z.ZodType<Extract<LevelObjectState, { type: 'Npc' }>>,
+]) satisfies z.ZodType<LevelObjectState>;
 
 export const ProgressDataSchema = z
   .object({

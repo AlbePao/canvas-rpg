@@ -1,9 +1,8 @@
 import type { ChestStatus } from '../../objects/Chest/chest.types';
 
-export type LevelObjectState = Partial<{
-  status?: ChestStatus;
+export type LevelObjectState = {
   removed?: boolean;
-}>;
+} & ({ type: 'Chest'; status?: ChestStatus } | { type: 'CollectibleItem' } | { type: 'Npc' });
 
 export type LevelsState = Record<string, Record<string, LevelObjectState>>;
 

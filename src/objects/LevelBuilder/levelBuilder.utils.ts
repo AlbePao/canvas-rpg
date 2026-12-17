@@ -68,13 +68,29 @@ export function resolveNpcSpawnPosition(
   };
 }
 
-export function createLevelObject(config: LevelObjects, state: LevelObjectState | null): GameObject {
+export function prepareLevelObject(config: LevelObjects, state: LevelObjectState | null): LevelObjects | null {
+  if (state && state.type !== config.type) {
+    throw new TypeError(`LevelBuilder: incompatible state type for object "${config.id}"`);
+  }
+
+  if (state?.removed) {
+    return null;
+  }
+
+  if (config.type === 'Chest' && state?.type === 'Chest') {
+    return { ...config, status: state.status ?? config.status };
+  }
+
+  return config;
+}
+
+export function createLevelObject(config: LevelObjects): GameObject {
   switch (config.type) {
     case 'CollectibleItem':
       return new CollectibleItem(config);
 
     case 'Chest':
-      return new Chest({ ...config, status: state?.status ?? config.status });
+      return new Chest(config);
 
     case 'Npc':
       return new Npc(config);

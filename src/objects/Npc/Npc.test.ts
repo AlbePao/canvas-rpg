@@ -93,7 +93,7 @@ describe('NPC dialogue options', () => {
       throw new Error('NPC npc4 is missing from the level');
     }
 
-    const npc = createLevelObject(config, null);
+    const npc = createLevelObject(config);
     expect(npc).toBeInstanceOf(Npc);
     const observer = new GameObject({ id: 'observer' });
     const onTextBox = vi.fn<(box: TextBox) => void>();
