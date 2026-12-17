@@ -48,4 +48,24 @@ describe('Level.isWalkable', () => {
 
     expect(level.isWalkable({ x: 2, y: 0 })).toBe(true);
   });
+
+  it('removes an object from its previous cell when re-registering it elsewhere', () => {
+    const level = createLevel();
+    const rock = level.getFirstObjectAt({ x: 2, y: 0 });
+
+    if (!rock) {
+      throw new Error('Expected a rock at 32,0');
+    }
+
+    level.registerPosition({ x: 4, y: 0 }, rock);
+
+    expect(level.getFirstObjectAt({ x: 2, y: 0 })).toBeNull();
+    expect(level.getFirstObjectAt({ x: 4, y: 0 })).toBe(rock);
+    expect(level.isWalkable({ x: 2, y: 0 })).toBe(true);
+    expect(level.isWalkable({ x: 4, y: 0 })).toBe(false);
+
+    rock.destroy();
+    expect(level.getFirstObjectAt({ x: 4, y: 0 })).toBeNull();
+    level.destroy();
+  });
 });

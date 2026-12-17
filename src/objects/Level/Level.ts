@@ -39,18 +39,18 @@ export class Level extends GameObject {
   override removeChild(gameObject: GameObject): void {
     super.removeChild(gameObject);
     const key = this._registeredCells.get(gameObject);
-    if (key) {
-      const cell = this._spatialGrid.get(key);
-      cell?.delete(gameObject);
-      if (cell?.size === 0) {
-        this._spatialGrid.delete(key);
-      }
-      this._registeredCells.delete(gameObject);
+    if (key !== undefined) {
+      this._removePositionFromCell(key, gameObject);
     }
   }
 
   registerPosition(cell: GridUnits2D, gameObject: GameObject): void {
     const key: GridCoords = `${cell.x},${cell.y}`;
+    const previousKey = this._registeredCells.get(gameObject);
+    if (previousKey !== undefined && previousKey !== key) {
+      this._removePositionFromCell(previousKey, gameObject);
+    }
+
     if (!this._spatialGrid.has(key)) {
       this._spatialGrid.set(key, new Set());
     }
@@ -60,6 +60,10 @@ export class Level extends GameObject {
 
   unregisterPosition(position: GridUnits2D, gameObject: GameObject): void {
     const key: GridCoords = `${position.x},${position.y}`;
+    this._removePositionFromCell(key, gameObject);
+  }
+
+  private _removePositionFromCell(key: GridCoords, gameObject: GameObject): void {
     const cell = this._spatialGrid.get(key);
     if (cell) {
       cell.delete(gameObject);
