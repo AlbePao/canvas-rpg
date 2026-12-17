@@ -1,4 +1,6 @@
+import type { Directions } from '../../types/directions';
 import type { GameObjectConfig } from '../GameObject/gameObject.types';
+import type { GridUnits2D, PixelUnits2D } from '../Vector2/vector2.types';
 import { GRID_SIZE } from './game.constants';
 
 // Keys that must never be used in `obj[key] = value` assignments built from external/JSON-sourced
@@ -21,12 +23,38 @@ export function objectKeys<T extends object>(obj: T): (keyof T)[] {
   return Object.keys(obj) as (keyof T)[];
 }
 
-export function toGridSize(value: number): number {
+export function gridUnitsToPixels(value: number): number {
   return value * GRID_SIZE;
 }
 
-export function fromGridSize(value: number): number {
+export function pixelsToGridUnits(value: number): number {
   return value / GRID_SIZE;
+}
+
+export function pixelsToContainingCell(position: PixelUnits2D): GridUnits2D {
+  return { x: Math.floor(pixelsToGridUnits(position.x)), y: Math.floor(pixelsToGridUnits(position.y)) };
+}
+
+export function pixelsToGridCellExact(position: PixelUnits2D): GridUnits2D {
+  const x = pixelsToGridUnits(position.x);
+  const y = pixelsToGridUnits(position.y);
+  if (!Number.isInteger(x) || !Number.isInteger(y)) {
+    throw new RangeError(`Position (${position.x}, ${position.y}) is not aligned to the grid`);
+  }
+  return { x, y };
+}
+
+export function neighborCell(cell: GridUnits2D, direction: Directions): GridUnits2D {
+  switch (direction) {
+    case 'left':
+      return { x: cell.x - 1, y: cell.y };
+    case 'right':
+      return { x: cell.x + 1, y: cell.y };
+    case 'up':
+      return { x: cell.x, y: cell.y - 1 };
+    case 'down':
+      return { x: cell.x, y: cell.y + 1 };
+  }
 }
 
 export function checkDuplicateIds(gameObjects: GameObjectConfig[]): boolean {

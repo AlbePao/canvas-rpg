@@ -79,11 +79,14 @@ Key systems include:
 - **Events:** The shared event bus coordinates movement, interactions, level
   changes, dialogue, menus, and transitions.
 - **Movement:** Hero and NPCs move on the grid, check walls and solid objects,
-  and interpolate pixel positions between destination cells.
+  and interpolate pixel positions between destination cells. Level JSON and
+  spatial lookups use grid cells. `GameObject` constructor `x/y` use grid units;
+  runtime positions and sprite asset sizes and offsets use logical pixels.
 - **Persistence:** `Progress` uses the asynchronous `Storage` API. It defaults
   to browser `localStorage` and also supports `sessionStorage` and `indexedDB`;
   choose the backend in `src/lib/Storage/storage.constants.ts`. Switching
-  backends does not migrate existing data.
+  backends does not migrate existing data. Saving during a step records the
+  last cell reached, not a fractional position or the reserved destination.
 - **Shared state:** Inventory, story flags, level state, and team members are
   managed by dedicated library singletons.
 
@@ -106,7 +109,12 @@ The project keeps game content separate from TypeScript code:
 `ConfigLoader` and `LevelLoader` fetch and validate JSON data with the schemas
 in [`src/lib/GameSchemas/`](src/lib/GameSchemas/). Validated data is exposed
 through `GameRegistry`. Levels are loaded on demand, including levels connected
-through exits.
+through exits. Level positions, tile and wall keys, and exit destinations are
+integer grid cells, including negative cells. NPC walk `speed` is a multiplier
+of the default speed. Pixel-based sprite frame sizes and offsets belong to
+asset configuration, not level JSON. Asset frame sizes and decoration sizes
+must be positive; decoration sizes are whole grid units. Sprite offsets may
+be negative or zero.
 
 ### Adding a level
 

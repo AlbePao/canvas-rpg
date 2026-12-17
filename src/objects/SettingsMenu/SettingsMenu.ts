@@ -1,6 +1,5 @@
 import { Events } from '../../lib/Events';
 import { Game } from '../../lib/Game';
-import { fromGridSize, toGridSize } from '../../lib/Game/game.utils';
 import { GameObject } from '../../lib/GameObject';
 import { userPressDirectionKeys, userPressEnterKeys, userPressExitKeys } from '../../lib/Input/input.utils';
 import { calculateTextWidth, createSpriteTextLines, drawTextLine, type Line } from '../../lib/Text';
@@ -12,6 +11,7 @@ import {
   SELECTION_INDICATOR_OFFSET,
   SELECTION_INDICATOR_X_OFFSET,
   SELECTION_INDICATOR_Y_OFFSET,
+  SELECTION_OPTION_HEIGHT,
 } from '../SelectionBox/selectionBox.constants';
 import { TextBox } from '../TextBox';
 import { TEXT_BOX_CLOSE, TEXT_BOX_OPEN } from '../TextBox/textBox.constants';
@@ -97,10 +97,10 @@ export class SettingsMenu extends GameObject {
       this._longestOptionTextWidth +
       SETTINGS_MENU_WIDTH_PADDING;
 
-    const height = toGridSize(this._settingsList.length + SETTINGS_MENU_EXTRA_BACKDROP_ROWS);
+    const height = (this._settingsList.length + SETTINGS_MENU_EXTRA_BACKDROP_ROWS) * SELECTION_OPTION_HEIGHT;
 
     // Set backdrop size according to its item text size
-    this._backdrop.updateSize(fromGridSize(this._width), fromGridSize(height));
+    this._backdrop.updateSize(this._width, height);
   }
 
   override step(_delta: number): void {
@@ -181,12 +181,12 @@ export class SettingsMenu extends GameObject {
     this._indicator.drawImage(
       ctx,
       drawPosX + SELECTION_INDICATOR_OFFSET,
-      drawPosY + SELECTION_INDICATOR_Y_OFFSET + toGridSize(this._currentIndex),
+      drawPosY + SELECTION_INDICATOR_Y_OFFSET + SELECTION_OPTION_HEIGHT * this._currentIndex,
     );
 
     // Draw options text lines
     this._settingsListLines.forEach((line, index) => {
-      const cursorY = drawPosY + toGridSize(index) + SELECTION_INDICATOR_Y_OFFSET;
+      const cursorY = drawPosY + SELECTION_OPTION_HEIGHT * index + SELECTION_INDICATOR_Y_OFFSET;
 
       drawTextLine(ctx, line.words, drawPosX + SELECTION_INDICATOR_X_OFFSET, cursorY);
 

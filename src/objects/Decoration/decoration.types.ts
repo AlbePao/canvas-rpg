@@ -1,5 +1,5 @@
 import type { GameObjectConfig, GameObjectDrawLayer } from '../../lib/GameObject/gameObject.types';
-import type { Coords2D } from '../../lib/Vector2/vector2.types';
+import type { GridUnits2D } from '../../lib/Vector2/vector2.types';
 
 export type DecorationConfig = GameObjectConfig & {
   key: string;
@@ -14,5 +14,5 @@ export interface DecorationFrames {
    * 16px wide and 32px tall). Defaults to `{ x: 1, y: 1 }` (16x16). `key` must point at the
    * decoration's top-left cell, and the full region must be contiguous in the tileset image.
    */
-  size?: Coords2D;
+  size?: GridUnits2D;
 }

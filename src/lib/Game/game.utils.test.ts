@@ -1,17 +1,35 @@
 import { describe, expect, it } from 'vitest';
 import {
   checkDuplicateIds,
-  fromGridSize,
+  gridUnitsToPixels,
   isUnsafeObjectKey,
+  neighborCell,
   objectKeys,
+  pixelsToContainingCell,
+  pixelsToGridCellExact,
+  pixelsToGridUnits,
   safeJsonParse,
-  toGridSize,
 } from './game.utils';
 
 describe('game utilities', () => {
   it('converts grid units to pixels and back', () => {
-    expect(toGridSize(3)).toBe(48);
-    expect(fromGridSize(48)).toBe(3);
+    expect(gridUnitsToPixels(3)).toBe(48);
+    expect(pixelsToGridUnits(48)).toBe(3);
+  });
+
+  it('distinguishes aligned cells from positions inside negative cells', () => {
+    expect(pixelsToGridCellExact({ x: -32, y: 48 })).toEqual({ x: -2, y: 3 });
+    expect(pixelsToContainingCell({ x: -1, y: 17 })).toEqual({ x: -1, y: 1 });
+    expect(() => pixelsToGridCellExact({ x: -1, y: 17 })).toThrow(RangeError);
+  });
+
+  it.each([
+    ['left', { x: -2, y: 2 }],
+    ['right', { x: 0, y: 2 }],
+    ['up', { x: -1, y: 1 }],
+    ['down', { x: -1, y: 3 }],
+  ] as const)('finds the %s cell', (direction, expected) => {
+    expect(neighborCell({ x: -1, y: 2 }, direction)).toEqual(expected);
   });
 
   it('returns the own keys of a record', () => {

@@ -55,7 +55,7 @@ All game objects extend [GameObject](src/lib/GameObject/GameObject.ts):
 ```typescript
 class GameObject {
   readonly id: string;
-  position: Vector2; // Pixel coordinates; config x/y values are grid cells
+  position: Vector2; // Logical pixels; config x/y are grid units relative to the parent
   children: GameObject[] = []; // Composition > inheritance
   parent: GameObject | null = null;
   isSolid = false; // Affects collision
@@ -90,7 +90,8 @@ Events live in [src/lib/Events/Events.ts](src/lib/Events/Events.ts).
 
 Common events (each defined in the relevant feature's `*.constants.ts` file):
 
-- `HERO_POSITION` ([hero.constants.ts](src/objects/Hero/hero.constants.ts)) - Hero moved (emits {x, y})
+- `HERO_POSITION` ([hero.constants.ts](src/objects/Hero/hero.constants.ts)) - Hero moved (world pixels)
+- `HERO_ENTERS_CELL` ([hero.constants.ts](src/objects/Hero/hero.constants.ts)) - Hero reached a grid cell
 - `HERO_REQUESTS_ACTION` ([hero.constants.ts](src/objects/Hero/hero.constants.ts)) - Hero pressed Space or Enter
 - `HERO_COLLECTS_ITEM` ([hero.constants.ts](src/objects/Hero/hero.constants.ts)) - Item collected
 - `HERO_EXITS` ([hero.constants.ts](src/objects/Hero/hero.constants.ts)) - Level transition trigger
@@ -107,11 +108,12 @@ Events auto-cleanup when `GameObject.destroy()` is called.
 
 Grid/movement utilities are **plain exported functions**, not methods on a `Game` instance — import them from where they're defined:
 
-- `toGridSize(n)` / `fromGridSize(n)` - [src/lib/Game/game.utils.ts](src/lib/Game/game.utils.ts) — convert grid cells ⇄ pixels
-- `isSpaceFree(x, y, walls)` - [src/objects/Level/level.utils.ts](src/objects/Level/level.utils.ts) — collision detection against a `Walls` (`Set<string>`) set
-- `Level.isWalkable(x, y)` - [src/objects/Level/Level.ts](src/objects/Level/Level.ts) — walls **and** solid objects; the single check used by `Hero` and `Npc` before moving. Its coordinates are pixel positions aligned to the 16px grid.
+- `gridUnitsToPixels(n)` / `pixelsToGridUnits(n)` - [src/lib/Game/game.utils.ts](src/lib/Game/game.utils.ts) — convert scalar grid units ⇄ pixels
+- `worldPixelsToGridCellExact`, `worldPixelsToContainingCell`, `neighborCell` — pixel-to-cell conversions and cell neighbors
+- `isSpaceFree(cell, walls)` - [src/objects/Level/level.utils.ts](src/objects/Level/level.utils.ts) — collision detection against a `Walls` (`Set<string>`) set
+- `Level.isWalkable(cell)` - [src/objects/Level/Level.ts](src/objects/Level/Level.ts) — checks walls and solid objects using grid cell coordinates.
 - `moveTowards(gameObject, destinationPosition, speed)` - [src/objects/MovableObject/movableObject.utils.ts](src/objects/MovableObject/movableObject.utils.ts) — smooth lerp toward destination, returns remaining distance
-- [Vector2.ts](src/lib/Vector2/Vector2.ts) - Position math and neighbor coordinate helpers
+- [Vector2.ts](src/lib/Vector2/Vector2.ts) - Runtime pixel positions
 
 Movement uses **destination-based interpolation** (not frame-by-frame):
 
@@ -152,7 +154,7 @@ Frame 1 → ready() [once] → step(delta) → drawImage(ctx, x, y) → Frame 2 
 
 - **`ready()`**: Called once on first frame. Subscribe to events, initialize animations, set initial state.
 - **`step(delta)`**: Called every frame (delta=16.67ms). Update position and state; shared state is accessed through the existing singletons.
-- **`drawImage(ctx, x, y)`**: Called every frame for rendering. Draw sprite at (x + position.x, y + position.y).
+- **`drawImage(ctx, x, y)`**: Called every frame with the object's already-translated pixel position.
 - **`destroy()`**: Called on cleanup. Auto-unsubscribes from all events, removes from parent.
 
 ## Adding Game Content
@@ -203,7 +205,7 @@ export class Trap extends GameObject {
   override drawImage(ctx: CanvasRenderingContext2D, x: number, y: number): void {
     const { resource } = GameRegistry.assets.get(this._spriteId);
     if (resource.isLoaded) {
-      ctx.drawImage(resource.image, x + this.position.x, y + this.position.y, 16, 16);
+      ctx.drawImage(resource.image, x, y, 16, 16);
     }
   }
 
@@ -367,7 +369,7 @@ Levels are loaded on demand — there is no `LevelsMapper` class anymore:
 }
 ```
 
-Note: `tiles` values are plain tile-registry key strings (looked up in `GameRegistry.tiles`), not `{ spriteId, collider }` objects; exits are `gameObjects` entries of `"type": "Exit"`, not a separate top-level `exits` array.
+Note: `tiles` values are plain tile-registry key strings (looked up in `GameRegistry.tiles`), not `{ spriteId, collider }` objects; exits are `gameObjects` entries of `"type": "Exit"`, not a separate top-level `exits` array. Spatial values in level JSON are grid cells; asset frame sizes and offsets are configured separately in image pixels. NPC walk `speed` is a multiplier of the default speed.
 
 ## Data-Driven Architecture (Config/Levels)
 
@@ -791,7 +793,7 @@ Events and constants are **scoped to their feature directory** — not centraliz
 
 ### Helpers
 
-- [src/lib/Game/game.utils.ts](src/lib/Game/game.utils.ts) - `toGridSize`/`fromGridSize`/`objectKeys`/`checkDuplicateIds` (no more `src/helpers/` directory)
+- [src/lib/Game/game.utils.ts](src/lib/Game/game.utils.ts) - grid/pixel conversions, `objectKeys`, and `checkDuplicateIds`
 - [src/lib/Text/text.utils.ts](src/lib/Text/text.utils.ts) - Sprite-text width calculation and line/word wrapping
 - [src/objects/LevelBuilder/levelBuilder.utils.ts](src/objects/LevelBuilder/levelBuilder.utils.ts) - `parseGridCoordinates()` validates grid-coordinate strings; `createLevelObject()` builds objects from validated level data
 - [src/objects/BoxBackdrop/boxBackdrop.utils.ts](src/objects/BoxBackdrop/boxBackdrop.utils.ts) - `createBackdropFrames()` constructs the typed 3×3 backdrop sprite tuple
@@ -842,8 +844,8 @@ Events.on('*', this, (eventName: string) => {
 1. **Forgot `type` keyword**: Always use `import type { ... }` for types
 2. **Wrong Events API**: Use `Events.on(event, this, cb)` with `this` as caller — not `Events.instance.on(event, cb)`
 3. **Wrong events import**: Import event constants from the feature's `*.constants.ts`, not a central `events.ts`
-4. **Hardcoded pixel positions**: Use `toGridSize(n)` (from [src/lib/Game](src/lib/Game/game.utils.ts)) for grid-to-pixel conversion
-5. **Mixing coordinate units**: Level JSON and save positions use grid cells; `GameObject.position`, movement destinations, walls, and spatial-grid lookups use pixel coordinates aligned to the grid. Convert cell coordinates with `toGridSize()` and back with `fromGridSize()`.
+4. **Hardcoded pixel positions**: Pass grid units as `GameObject` constructor `x/y`; use pixels for sprite offsets and frame sizes.
+5. **Mixing coordinate units**: Level JSON, constructor `x/y`, save positions, walls, and spatial lookups use grid units; runtime positions use pixels. Use exact or containing-cell conversion as appropriate.
 6. **Forgetting `.types.ts`**: Always extract types to separate file
 7. **Non-deterministic logic**: Fixed timestep expects reproducible behavior; use fixed deltas
 8. **Memory leaks**: Event auto-cleanup requires `caller` (pass `this`), but also ensure `destroy()` is called on removed children

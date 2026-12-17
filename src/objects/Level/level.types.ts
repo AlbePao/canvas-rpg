@@ -1,8 +1,8 @@
-import type { Coords2D } from '../../lib/Vector2/vector2.types';
+import type { GridUnits2D } from '../../lib/Vector2/vector2.types';
 
 export interface LevelConfig {
   id: string;
-  heroStartPosition?: Coords2D;
+  heroStartPosition?: GridUnits2D;
 }
 
 export type GridCoords = `${number},${number}`;

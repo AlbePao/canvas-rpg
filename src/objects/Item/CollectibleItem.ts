@@ -1,8 +1,8 @@
 import { Events } from '../../lib/Events';
+import { pixelsToGridCellExact } from '../../lib/Game/game.utils';
 import { GameRegistry } from '../../lib/GameRegistry';
-import type { Vector2 } from '../../lib/Vector2';
-import { HERO_COLLECTS_ITEM, HERO_POSITION } from '../Hero/hero.constants';
-import { isHeroOverlapping } from '../Hero/hero.utils';
+import type { GridUnits2D } from '../../lib/Vector2/vector2.types';
+import { HERO_COLLECTS_ITEM, HERO_ENTERS_CELL } from '../Hero/hero.constants';
 import { Item } from './Item';
 import type { CollectibleItemConfig, CollectibleItemData } from './item.types';
 
@@ -25,8 +25,9 @@ export class CollectibleItem extends Item {
   }
 
   override ready(): void {
-    Events.on<Vector2>(HERO_POSITION, this, (position) => {
-      if (isHeroOverlapping(position, this.position)) {
+    const itemCell = pixelsToGridCellExact(this.position);
+    Events.on<GridUnits2D>(HERO_ENTERS_CELL, this, (cell) => {
+      if (cell.x === itemCell.x && cell.y === itemCell.y) {
         this.onCollideWithHero();
       }
     });

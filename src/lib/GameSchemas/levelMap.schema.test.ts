@@ -29,7 +29,7 @@ describe('levelMap.schema - Business Logic Validation', () => {
   const levelWithAssets = {
     id: 'level1',
     heroDefaultPosition: { x: 0, y: 0 },
-    background: { resource: 'background', frameSize: { x: 16, y: 16 } },
+    background: { resource: 'background' },
     gameObjects: [npc],
     walls: [],
     tiles: {},
@@ -37,6 +37,13 @@ describe('levelMap.schema - Business Logic Validation', () => {
 
   it('accepts registered level, NPC and battle assets', () => {
     expect(schema.safeParse(levelWithAssets).success).toBe(true);
+  });
+
+  it('rejects pixel frame sizes in a level background', () => {
+    expect(
+      schema.safeParse({ ...levelWithAssets, background: { resource: 'background', frameSize: { x: 320, y: 180 } } })
+        .success,
+    ).toBe(false);
   });
 
   it.each([

@@ -7,7 +7,7 @@ import { Level } from './Level';
 function createLevel(): Level {
   const level = new Level({ id: 'test-level' });
 
-  level.walls.add('16,0');
+  level.walls.add('1,0');
 
   const rock = new GameObject({ id: 'rock', x: 2, y: 0 });
   rock.isSolid = true;
@@ -21,24 +21,24 @@ function createLevel(): Level {
 
 describe('Level.isWalkable', () => {
   it('allows empty cells', () => {
-    expect(createLevel().isWalkable(0, 0)).toBe(true);
+    expect(createLevel().isWalkable({ x: 0, y: 0 })).toBe(true);
   });
 
   it('blocks walls', () => {
-    expect(createLevel().isWalkable(16, 0)).toBe(false);
+    expect(createLevel().isWalkable({ x: 1, y: 0 })).toBe(false);
   });
 
   it('blocks cells occupied by solid objects', () => {
-    expect(createLevel().isWalkable(32, 0)).toBe(false);
+    expect(createLevel().isWalkable({ x: 2, y: 0 })).toBe(false);
   });
 
   it('allows cells occupied only by non-solid objects', () => {
-    expect(createLevel().isWalkable(48, 0)).toBe(true);
+    expect(createLevel().isWalkable({ x: 3, y: 0 })).toBe(true);
   });
 
   it('allows a cell again once its solid object is removed', () => {
     const level = createLevel();
-    const rock = level.getFirstObjectAt(32, 0);
+    const rock = level.getFirstObjectAt({ x: 2, y: 0 });
 
     if (!rock) {
       throw new Error('Expected a rock at 32,0');
@@ -46,6 +46,6 @@ describe('Level.isWalkable', () => {
 
     rock.destroy();
 
-    expect(level.isWalkable(32, 0)).toBe(true);
+    expect(level.isWalkable({ x: 2, y: 0 })).toBe(true);
   });
 });

@@ -26,7 +26,7 @@ Key principles:
 
 - Composition over inheritance: nest GameObjects via `addChild()`
 - Deterministic gameplay: same inputs = same outputs
-- Grid-based movement: level JSON and save positions use grid cells; `GameObject.position` and movement destinations use pixel coordinates aligned to the grid. Convert between them with `toGridSize(n)` and `fromGridSize(n)` (plain functions from `src/lib/Game`)
+- Grid-based movement: level JSON, `GameObject` constructor `x/y`, saved positions, walls and spatial lookups use grid units; runtime positions use logical pixels. `GameObject` converts constructor coordinates once. Use `worldPixelsToGridCellExact` or `worldPixelsToContainingCell` from `game.utils` as appropriate.
 - Event-driven communication: use `Events.on(eventName, this, callback)` — requires `this` as caller for auto-cleanup
 - Data-driven config: assets/animations/items/levels live in `public/json/config/` and `public/json/levels/`, validated by Zod schemas in `src/lib/GameSchemas/` and loaded into `GameRegistry`
 
@@ -72,7 +72,7 @@ See [AGENTS.md - Adding Game Content](AGENTS.md#adding-game-content) for compreh
 1. ✅ Define config type in `.types.ts` extending `GameObjectConfig`
 2. ✅ Implement `ready()`, `step(delta)`, and `drawImage(ctx, x, y)`
 3. ✅ Unsubscribe from events in cleanup to prevent memory leaks
-4. ✅ Keep level/config coordinates in grid cells; convert to pixel coordinates for `GameObject.position` and movement destinations
+4. ✅ Keep level and constructor coordinates in grid units; `GameObject` converts them to pixels. Asset frame sizes and offsets use image pixels.
 5. ✅ Set `isSolid = true` only if object blocks movement
 
 See [AGENTS.md - Grid System](AGENTS.md#grid-system) for position and movement patterns.
@@ -100,7 +100,7 @@ Before committing code:
 - ✅ All functions have explicit return types
 - ✅ Guard array and record lookups to satisfy `noUncheckedIndexedAccess`
 - ✅ Pass `this` as the `Events.on()` caller for automatic cleanup when the GameObject is destroyed
-- ✅ No hardcoded pixel values (use `toGridSize(n)` from `src/lib/Game`)
+- ✅ Use explicit units: `gridUnitsToPixels(n)` for grid dimensions; UI and sprite offsets may use logical/image pixels
 - ✅ All types extracted to `.types.ts` file
 - ✅ Deterministic gameplay (no time-dependent logic)
 - ✅ Memory leaks addressed (event cleanup, child disposal)

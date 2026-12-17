@@ -1,10 +1,8 @@
 import { Events } from '../../lib/Events';
 import { Game } from '../../lib/Game';
-import { fromGridSize, toGridSize } from '../../lib/Game/game.utils';
 import { GameObject } from '../../lib/GameObject';
 import { userPressDirectionKeys, userPressEnterKeys } from '../../lib/Input/input.utils';
 import { type Line, calculateTextWidth, createSpriteTextLines, drawTextLine } from '../../lib/Text';
-import { Vector2 } from '../../lib/Vector2';
 import { ArrowIndicator } from '../ArrowIndicator';
 import { BoxBackdrop } from '../BoxBackdrop';
 import { TEXT_BOX_BACKDROP_HEIGHT } from '../TextBox/textBox.constants';
@@ -14,6 +12,7 @@ import {
   SELECTION_INDICATOR_OFFSET,
   SELECTION_INDICATOR_X_OFFSET,
   SELECTION_INDICATOR_Y_OFFSET,
+  SELECTION_OPTION_HEIGHT,
 } from './selectionBox.constants';
 import type { SelectionBoxConfig, SelectionOption } from './selectionBox.types';
 import { getAvailableSelectionOptions, getScrollOffset } from './selectionBox.utils';
@@ -21,6 +20,8 @@ import { getAvailableSelectionOptions, getScrollOffset } from './selectionBox.ut
 export class SelectionBox<K extends string = string> extends GameObject {
   protected readonly options: SelectionOption<K>[];
   protected currentOptionIndex = 0;
+  protected readonly boxWidth: number;
+  protected readonly boxHeight: number;
   private readonly _optionsLines: Line[];
   private readonly _visibleOptionsCount: number;
   // Handles the index of the first visible element in the viewport
@@ -43,6 +44,8 @@ export class SelectionBox<K extends string = string> extends GameObject {
 
     super({
       id,
+      x,
+      y,
     });
 
     const { containerSizes } = Game;
@@ -69,20 +72,24 @@ export class SelectionBox<K extends string = string> extends GameObject {
 
     this._visibleOptionsCount = Math.min(this.options.length, SELECTION_BOX_MAX_VISIBLE_OPTIONS);
 
-    const height = toGridSize(this._visibleOptionsCount + 1); // Each option is 16px tall + some padding
+    const height = (this._visibleOptionsCount + 1) * SELECTION_OPTION_HEIGHT;
+    this.boxWidth = width;
+    this.boxHeight = height;
 
     // Set backdrop size according to its options' size
-    this._backdrop.updateSize(fromGridSize(width), fromGridSize(height));
+    this._backdrop.updateSize(width, height);
 
     /**
      * If position x and y are set from config, use that params, otherwise
      * set the position according to options size in relation to canvas width and text box height
      */
     const { canvasWidth, canvasHeight } = containerSizes;
-    const newX = typeof x === 'number' ? toGridSize(x) : canvasWidth - width - 32;
-    const newY =
-      typeof y === 'number' ? toGridSize(y) : canvasHeight - height - toGridSize(TEXT_BOX_BACKDROP_HEIGHT) - 4;
-    this.position = new Vector2(newX, newY);
+    if (x === undefined) {
+      this.position.x = canvasWidth - width - 32;
+    }
+    if (y === undefined) {
+      this.position.y = canvasHeight - height - TEXT_BOX_BACKDROP_HEIGHT - 4;
+    }
   }
 
   override step(_delta: number): void {
@@ -117,7 +124,9 @@ export class SelectionBox<K extends string = string> extends GameObject {
     this._indicator.drawImage(
       ctx,
       drawPosX + SELECTION_INDICATOR_OFFSET,
-      drawPosY + SELECTION_INDICATOR_Y_OFFSET + toGridSize(this.currentOptionIndex - this._scrollOffset),
+      drawPosY +
+        SELECTION_INDICATOR_Y_OFFSET +
+        SELECTION_OPTION_HEIGHT * (this.currentOptionIndex - this._scrollOffset),
     );
 
     // Draw only the options inside the visible window
@@ -125,7 +134,7 @@ export class SelectionBox<K extends string = string> extends GameObject {
 
     visibleLines.forEach(({ words }, index) => {
       const cursorX = drawPosX + SELECTION_INDICATOR_X_OFFSET;
-      const cursorY = drawPosY + toGridSize(index) + SELECTION_INDICATOR_Y_OFFSET;
+      const cursorY = drawPosY + SELECTION_OPTION_HEIGHT * index + SELECTION_INDICATOR_Y_OFFSET;
 
       drawTextLine(ctx, words, cursorX, cursorY);
     });

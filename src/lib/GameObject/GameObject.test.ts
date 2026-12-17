@@ -63,6 +63,14 @@ describe('GameObject draw order', () => {
   });
 });
 
+describe('GameObject position', () => {
+  it('converts grid coordinates to pixels, including negative and fractional values', () => {
+    const object = new GameObject({ id: 'position', x: -2, y: 0.5 });
+
+    expect(object.position).toMatchObject({ x: -32, y: 8 });
+  });
+});
+
 describe('GameObject.destroy', () => {
   it('destroys every child and detaches itself from its parent', () => {
     const drawn: string[] = [];

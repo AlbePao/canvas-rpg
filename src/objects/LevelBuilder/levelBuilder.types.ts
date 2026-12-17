@@ -1,4 +1,4 @@
-import type { Coords2D } from '../../lib/Vector2/vector2.types';
+import type { GridUnits2D } from '../../lib/Vector2/vector2.types';
 import type { Directions } from '../../types/directions';
 import type { ChestConfig } from '../Chest/chest.types';
 import type { DecorationConfig } from '../Decoration/decoration.types';
@@ -11,23 +11,25 @@ export type LevelBuilderConfig = LevelConfig & {
   heroFacingDirection?: Directions;
 };
 
-export type LevelCollectibleItem = CollectibleItemConfig & {
+type GridLevelObject<T> = Omit<T, 'x' | 'y'> & GridUnits2D;
+
+export type LevelCollectibleItem = GridLevelObject<CollectibleItemConfig> & {
   type: 'CollectibleItem';
 };
 
-export type LevelChestItem = ChestConfig & {
+export type LevelChestItem = GridLevelObject<ChestConfig> & {
   type: 'Chest';
 };
 
-export type LevelNpc = NpcConfig & {
+export type LevelNpc = GridLevelObject<NpcConfig> & {
   type: 'Npc';
 };
 
-export type LevelDecoration = DecorationConfig & {
+export type LevelDecoration = GridLevelObject<DecorationConfig> & {
   type: 'Decoration';
 };
 
-export type LevelExit = ExitConfig & {
+export type LevelExit = GridLevelObject<ExitConfig> & {
   type: 'Exit';
 };
 
@@ -35,13 +37,12 @@ export type LevelObjects = LevelCollectibleItem | LevelChestItem | LevelNpc | Le
 
 export interface LevelBackground {
   resource: string;
-  frameSize: Coords2D;
 }
 
 export interface LevelMap {
   id: string;
   background?: LevelBackground;
-  heroDefaultPosition: Coords2D;
+  heroDefaultPosition: GridUnits2D;
   gameObjects: LevelObjects[];
   walls: GridCoords[];
   tiles: Record<GridCoords, string | null>;

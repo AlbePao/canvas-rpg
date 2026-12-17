@@ -6,11 +6,21 @@ import { GRID_SIZE } from '../../lib/Game/game.constants';
 import { GameObject } from '../../lib/GameObject';
 import { GameRegistry } from '../../lib/GameRegistry';
 import { HOLD_THRESHOLD } from '../../lib/Input/input.constants';
+import { Progress } from '../../lib/Progress';
+import { Storage } from '../../lib/Storage';
+import type { GridUnits2D } from '../../lib/Vector2/vector2.types';
 import { CollectibleItem } from '../Item';
 import type { CollectibleItemData } from '../Item/item.types';
 import { Level } from '../Level/Level';
+import { LevelBuilder } from '../LevelBuilder';
+import { PauseMenu } from '../PauseMenu';
+import { PAUSE_OFF, PAUSE_ON, PAUSE_SAVE_GAME } from '../PauseMenu/pauseMenu.constants';
+import { SelectionBox } from '../SelectionBox';
+import { SettingsMenu } from '../SettingsMenu';
+import { TextBox } from '../TextBox';
+import { TEXT_BOX_OPEN } from '../TextBox/textBox.constants';
 import { Hero } from './Hero';
-import { HERO_COLLECTS_ITEM } from './hero.constants';
+import { HERO_COLLECTS_ITEM, HERO_ENTERS_CELL } from './hero.constants';
 
 describe('Hero movement', () => {
   let level: Level | null = null;
@@ -21,9 +31,28 @@ describe('Hero movement', () => {
       hero: { resource },
       items: { resource },
       shadow: { resource },
+      backdrop: { resource },
+      arrows: { resource },
+      font: { resource },
     });
+    GameRegistry.arrowDirections.load({ up: 0, down: 0, left: 0, right: 0 });
+    GameRegistry.chars.load(
+      Object.fromEntries(
+        Array.from({ length: 95 }, (_, index) => [String.fromCharCode(index + 32), { frame: 0, width: 5 }]),
+      ),
+    );
     GameRegistry.items.load({
       potion: { itemKey: 'potion', name: 'Potion', type: 'consumable', frame: 0 },
+    });
+    GameRegistry.loadLevelsIdsRegistry(['hero-movement']);
+    GameRegistry.levels.load({
+      'hero-movement': {
+        id: 'hero-movement',
+        heroDefaultPosition: { x: 0, y: 0 },
+        gameObjects: [],
+        walls: [],
+        tiles: {},
+      },
     });
   });
 
@@ -31,6 +60,7 @@ describe('Hero movement', () => {
     for (const code of ['ArrowRight', 'ArrowUp']) {
       document.dispatchEvent(new KeyboardEvent('keyup', { code }));
     }
+    Game.input.update();
 
     level?.destroy();
     level = null;
@@ -57,6 +87,7 @@ describe('Hero movement', () => {
       itemKey: 'potion',
       skipCollectAnimation: true,
     });
+
     const observer = new GameObject({ id: 'observer' });
     const onCollected = vi.fn<(data: CollectibleItemData) => void>();
 
@@ -86,5 +117,139 @@ describe('Hero movement', () => {
     expect(hero.position.y).toBe(0);
     expect(onCollected).toHaveBeenCalledOnce();
     expect(onCollected.mock.calls[0]?.[0]).toMatchObject({ itemKey: 'potion', id: 'potion' });
+  });
+
+  it.each([
+    [
+      { x: 1, y: 2 },
+      { x: 32, y: 32 },
+      { x: 1, y: 2 },
+      { x: 2, y: 2 },
+    ],
+    [
+      { x: -1, y: 2 },
+      { x: -32, y: 32 },
+      { x: -1, y: 2 },
+      { x: -2, y: 2 },
+    ],
+    [
+      { x: 0, y: 0 },
+      { x: 0, y: -16 },
+      { x: 0, y: 0 },
+      { x: 0, y: -1 },
+    ],
+  ])('persists the previous cell while moving from %j to %j', async (start, destination, previous, arrived) => {
+    level = new Level({ id: 'hero-movement' });
+    Game.setLevel(level);
+    const hero = new Hero({ id: 'hero', ...start });
+    const initialPixels = hero.position.duplicate();
+    level.addChild(hero);
+    hero.ready();
+    hero.setNewDestination(destination.x, destination.y);
+    for (let step = 0; step < GRID_SIZE - 1; step += 1) {
+      hero.step(16.67);
+    }
+
+    Events.emit(PAUSE_ON);
+    await Progress.save({
+      levelId: level.id,
+      storyFlags: [],
+      levelsState: {},
+      hero: { position: hero.gridCoords, facingDirection: hero.facingDirection, inventory: [] },
+    });
+    const saved = await Storage.getItem('saveData');
+    expect(saved).not.toBeNull();
+    expect(JSON.parse(saved ?? '')).toMatchObject({ hero: { position: previous } });
+    const loaded = await Progress.getSaveFile();
+    expect(loaded).not.toBeNull();
+    if (!loaded) {
+      throw new Error('Expected saved progress');
+    }
+    const restored = new LevelBuilder({ id: loaded.levelId, heroStartPosition: loaded.hero.position });
+    expect(restored.hero?.position).toMatchObject(initialPixels);
+    restored.destroy();
+    await Storage.removeItem('saveData');
+
+    Events.emit(PAUSE_OFF);
+    hero.step(16.67);
+    expect(hero.gridCoords).toEqual(arrived);
+  });
+
+  it('passes the previous cell to the pause menu save flow', async () => {
+    level = new Level({ id: 'hero-movement' });
+    Game.setLevel(level);
+    const hero = new Hero({ id: 'hero', x: -1, y: 2 });
+    level.addChild(hero);
+    hero.ready();
+    hero.setNewDestination(-32, 32);
+    hero.step(16.67);
+
+    const save = vi.spyOn(Progress, 'save').mockResolvedValue();
+    const observer = new GameObject({ id: 'observer' });
+    const onTextBox = vi.fn();
+    Events.on(TEXT_BOX_OPEN, observer, onTextBox);
+    const pause = new PauseMenu();
+    pause.ready();
+    Events.emit(PAUSE_ON);
+    Events.emit(PAUSE_SAVE_GAME);
+
+    await vi.waitFor(() => {
+      expect(onTextBox).toHaveBeenCalledOnce();
+    });
+    expect(save.mock.calls[0]?.[0].hero.position).toEqual({ x: -1, y: 2 });
+    pause.destroy();
+    observer.destroy();
+  });
+
+  it('emits cell arrivals only on reaching cells and releases reserved cells on destruction', () => {
+    level = new Level({ id: 'hero-movement' });
+    Game.setLevel(level);
+    const hero = new Hero({ id: 'hero' });
+    const observer = new GameObject({ id: 'observer' });
+    const onCell = vi.fn<(cell: GridUnits2D) => void>();
+    Events.on(HERO_ENTERS_CELL, observer, onCell);
+    level.addChild(hero);
+    hero.ready();
+    hero.step(16.67);
+
+    hero.setNewDestination(GRID_SIZE, 0);
+    expect(level.isWalkable({ x: 1, y: 0 })).toBe(false);
+    for (let step = 0; step < GRID_SIZE - 1; step += 1) {
+      hero.step(16.67);
+    }
+    expect(onCell.mock.calls.map(([cell]) => cell)).toEqual([{ x: 0, y: 0 }]);
+    hero.step(16.67);
+    expect(onCell.mock.calls.map(([cell]) => cell)).toEqual([
+      { x: 0, y: 0 },
+      { x: 1, y: 0 },
+    ]);
+
+    hero.setNewDestination(2 * GRID_SIZE, 0);
+    hero.step(16.67);
+    hero.destroy();
+    expect(level.isWalkable({ x: 2, y: 0 })).toBe(true);
+    observer.destroy();
+  });
+
+  it('uses grid coordinates for UI constructors while preserving their default pixel layout', () => {
+    Game.configure({ containerId: 'game', canvasWidth: 320, canvasHeight: 180 });
+    const pause = new PauseMenu();
+    const settings = new SettingsMenu();
+    const text = new TextBox({ id: 'text', text: ['Hello'] });
+    const positionedText = new TextBox({ id: 'positioned-text', x: 4, y: 1, text: ['Hello'] });
+    const selection = new SelectionBox({ id: 'selection', x: -1, y: 0.5, options: [{ key: 'ok', text: 'OK' }] });
+    const automatic = new SelectionBox({ id: 'automatic', options: [{ key: 'ok', text: 'OK' }] });
+    const partlyPositioned = new SelectionBox({ id: 'partial', x: 1, options: [{ key: 'ok', text: 'OK' }] });
+
+    expect(pause.position).toMatchObject({ x: 8, y: 8 });
+    expect(settings.position).toMatchObject({ x: 16, y: 16 });
+    expect(text.position).toMatchObject({ x: 32, y: 128 });
+    expect(positionedText.position).toMatchObject({ x: 64, y: 16 });
+    expect(selection.position).toMatchObject({ x: -16, y: 8 });
+    expect(partlyPositioned.position).toMatchObject({ x: 16, y: automatic.position.y });
+
+    for (const object of [pause, settings, text, positionedText, selection, automatic, partlyPositioned]) {
+      object.destroy();
+    }
   });
 });

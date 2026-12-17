@@ -21,7 +21,7 @@ import type {
   ItemData,
   ItemsRegistry,
 } from '../GameRegistry/gameRegistry.types';
-import { Coords2DSchema } from './common.schema';
+import { GridCellSchema, PixelPositionSchema, SizeSchema } from './common.schema';
 import type { ParsedConfigWithKeys } from './gameSchemas.types';
 import { parseConfigWithKeys } from './schema.utils';
 
@@ -74,8 +74,8 @@ export const parseAssets = (data: unknown): ParsedConfigWithKeys<AssetsToLoad> =
   const AssetDataSchema = z
     .object({
       src: z.string(),
-      frameSize: Coords2DSchema.optional(),
-      position: Coords2DSchema.optional(),
+      frameSize: SizeSchema.optional(),
+      position: PixelPositionSchema.optional(),
       hFrames: z.number().int().positive().optional(),
       vFrames: z.number().int().positive().optional(),
     })
@@ -107,7 +107,7 @@ export const parseDecorationsFrameMap = (data: unknown): ParsedConfigWithKeys<De
   const DecorationSchema = z
     .object({
       baseFrame: z.number().int(),
-      size: Coords2DSchema.optional(),
+      size: SizeSchema.and(GridCellSchema).optional(),
     })
     .strict() satisfies z.ZodType<DecorationFrames>;
 

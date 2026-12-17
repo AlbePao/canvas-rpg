@@ -39,6 +39,28 @@ describe('config schema key extraction', () => {
     expect(result.data).toEqual(data);
   });
 
+  it('validates positive asset dimensions without rejecting negative offsets', () => {
+    const assets = Object.fromEntries(BASE_RESOURCE_KEYS.map((key) => [key, { src: `${key}.png` }]));
+    const hero = { src: 'hero.png', frameSize: { x: 32, y: 32 }, position: { x: -8, y: -20 } };
+
+    expect(() => parseAssets({ ...assets, hero })).not.toThrow();
+    expect(() => parseAssets({ ...assets, hero: { ...hero, frameSize: { x: 1.5, y: 32 } } })).not.toThrow();
+    expect(() => parseAssets({ ...assets, hero: { ...hero, frameSize: { x: 0, y: 32 } } })).toThrow();
+    expect(() => parseAssets({ ...assets, hero: { ...hero, frameSize: { x: 32, y: -1 } } })).toThrow();
+  });
+
+  it('requires decoration dimensions to be positive whole grid units', () => {
+    expect(() => parseDecorationsFrameMap({ tree: { baseFrame: 0, size: { x: 2, y: 3 } } })).not.toThrow();
+    for (const size of [
+      { x: 0, y: 1 },
+      { x: 1, y: -1 },
+      { x: 1.5, y: 1 },
+      { x: 1, y: 1.5 },
+    ]) {
+      expect(() => parseDecorationsFrameMap({ tree: { baseFrame: 0, size } })).toThrow();
+    }
+  });
+
   describe('config frame references', () => {
     const assets = {
       items: { src: 'items.png', hFrames: 2, vFrames: 2 },

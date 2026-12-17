@@ -1,6 +1,6 @@
 import { Events } from '../../lib/Events';
 import { Game } from '../../lib/Game';
-import { checkDuplicateIds, fromGridSize, toGridSize } from '../../lib/Game/game.utils';
+import { checkDuplicateIds } from '../../lib/Game/game.utils';
 import { GameObject } from '../../lib/GameObject';
 import { GameRegistry } from '../../lib/GameRegistry';
 import { userPressExitKeys } from '../../lib/Input/input.utils';
@@ -8,7 +8,7 @@ import { ScreenTransition } from '../../lib/ScreenTransition';
 import { StoryFlags } from '../../lib/StoryFlags';
 import { TeamMembers } from '../../lib/TeamMembers';
 import { Vector2 } from '../../lib/Vector2';
-import type { Coords2D } from '../../lib/Vector2/vector2.types';
+import type { PixelUnits2D } from '../../lib/Vector2/vector2.types';
 import { ArrowIndicator } from '../ArrowIndicator';
 import { Combatant } from '../Combatant';
 import type { InteractiveObject } from '../InteractiveObject';
@@ -123,29 +123,25 @@ export class Battle extends GameObject {
   private _generateBattlefield(): void {
     const { canvasWidth } = Game.containerSizes;
 
-    const startingPositions: Coords2D[] = [
+    const startingPositions: PixelUnits2D[] = [
       // Player team starting positions
-      { x: 1, y: 2 },
-      { x: 1, y: 4.5 },
-      { x: 1, y: 7 },
+      { x: 16, y: 32 },
+      { x: 16, y: 72 },
+      { x: 16, y: 112 },
       // Opponent team starting positions
-      { x: fromGridSize(canvasWidth - toGridSize(2)), y: 2 },
-      { x: fromGridSize(canvasWidth - toGridSize(2)), y: 4.5 },
-      { x: fromGridSize(canvasWidth - toGridSize(2)), y: 7 },
+      { x: canvasWidth - 32, y: 32 },
+      { x: canvasWidth - 32, y: 72 },
+      { x: canvasWidth - 32, y: 112 },
     ];
 
     for (const { x, y } of startingPositions) {
-      this.addChild(createStartingPosition(`${this.id}-starting-position-${x}-${y}`, x, y));
+      this.addChild(createStartingPosition(`${this.id}-starting-position-${x}-${y}`, { x, y }));
     }
 
     for (const y of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
-      this.addChild(
-        new LevelTile({
-          id: `${this.id}-battle-tile`,
-          tileName: 'ice',
-          position: new Vector2(toGridSize(canvasWidth / 2), toGridSize(y)),
-        }),
-      );
+      const tile = new LevelTile({ id: `${this.id}-battle-tile`, tileName: 'ice', y });
+      tile.position.x = canvasWidth / 2;
+      this.addChild(tile);
     }
   }
 

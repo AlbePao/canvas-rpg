@@ -1,13 +1,15 @@
 import { Events } from '../../lib/Events';
 import { Game } from '../../lib/Game';
-import { objectKeys, toGridSize } from '../../lib/Game/game.utils';
+import { objectKeys } from '../../lib/Game/game.utils';
+import type { GameObject } from '../../lib/GameObject';
 import { GameRegistry } from '../../lib/GameRegistry';
 import { Inventory } from '../../lib/Inventory';
 import { LevelStateManager } from '../../lib/LevelStateManager';
+import type { LevelObjectState } from '../../lib/LevelStateManager/levelStateManager.types';
 import { GameLoader } from '../../lib/Loaders';
 import { ScreenTransition } from '../../lib/ScreenTransition';
 import { Vector2 } from '../../lib/Vector2';
-import type { Coords2D } from '../../lib/Vector2/vector2.types';
+import type { GridUnits2D } from '../../lib/Vector2/vector2.types';
 import type { Chest } from '../Chest';
 import type { ExitData } from '../Exit/exit.types';
 import { Hero } from '../Hero';
@@ -17,8 +19,8 @@ import { Level } from '../Level/Level';
 import { CHANGE_LEVEL } from '../Level/level.constants';
 import { LevelTile } from '../LevelTile';
 import { Sprite } from '../Sprite';
-import type { LevelBuilderConfig } from './levelBuilder.types';
-import { createLevelObject, parseGridCoordinates } from './levelBuilder.utils';
+import type { LevelBuilderConfig, LevelObjects } from './levelBuilder.types';
+import { createLevelObject, parseGridCoordinates, resolveNpcSpawnPosition } from './levelBuilder.utils';
 
 export class LevelBuilder extends Level {
   private _isTransitioning = false;
@@ -55,7 +57,6 @@ export class LevelBuilder extends Level {
 
     // Add tiles
     for (const coords of objectKeys(tiles)) {
-      const [x, y] = parseGridCoordinates(coords);
       const tileName = tiles[coords];
 
       if (tileName === undefined) {
@@ -69,7 +70,7 @@ export class LevelBuilder extends Level {
       const worldTileSprite = new LevelTile({
         id: `${id}-world-tile-${coords}`,
         tileName,
-        position: new Vector2(toGridSize(x), toGridSize(y)),
+        ...parseGridCoordinates(coords),
       });
 
       worldTileSprite.drawLayer = 'floor';
@@ -78,9 +79,12 @@ export class LevelBuilder extends Level {
 
     // Add walls
     for (const wallCoords of walls) {
-      const [x, y] = parseGridCoordinates(wallCoords);
-      this.walls.add(`${toGridSize(x)},${toGridSize(y)}`);
+      const { x, y } = parseGridCoordinates(wallCoords);
+      this.walls.add(`${x},${y}`);
     }
+
+    const { heroStartPosition = heroDefaultPosition, heroFacingDirection } = config;
+    this.heroStartPosition = heroStartPosition;
 
     // Add game objects
     for (const gameObject of gameObjects) {
@@ -90,16 +94,13 @@ export class LevelBuilder extends Level {
         continue; // Skip this object if it has been removed
       }
 
-      this.addChild(createLevelObject(gameObject, objectState));
+      this.addChild(this._createLevelObject(gameObject, objectState, heroStartPosition));
     }
 
     // Add hero
-    const { heroStartPosition = heroDefaultPosition, heroFacingDirection } = config;
-    this.heroStartPosition = heroStartPosition;
     const hero = new Hero({
       id: `${id}-hero`,
-      x: this.heroStartPosition.x,
-      y: this.heroStartPosition.y,
+      ...this.heroStartPosition,
       facingDirection: heroFacingDirection,
     });
     this.addChild(hero);
@@ -131,7 +132,7 @@ export class LevelBuilder extends Level {
     });
   }
 
-  private _transitionToLevel(newLevelId: string, newHeroPosition: Coords2D): void {
+  private _transitionToLevel(newLevelId: string, newHeroPosition: GridUnits2D): void {
     new ScreenTransition(async () => {
       try {
         await GameLoader.prepareLevelTransition(this.id, newLevelId);
@@ -147,5 +148,18 @@ export class LevelBuilder extends Level {
         throw error;
       }
     });
+  }
+
+  private _createLevelObject(
+    gameObject: LevelObjects,
+    objectState: LevelObjectState | null,
+    heroStartPosition: GridUnits2D,
+  ): GameObject {
+    if (gameObject.type !== 'Npc') {
+      return createLevelObject(gameObject, objectState);
+    }
+
+    const resolvedNpc = resolveNpcSpawnPosition(gameObject, heroStartPosition, (cell) => this.isWalkable(cell));
+    return createLevelObject(resolvedNpc, objectState);
   }
 }

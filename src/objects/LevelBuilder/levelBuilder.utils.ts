@@ -1,14 +1,15 @@
+import { neighborCell } from '../../lib/Game/game.utils';
 import type { GameObject } from '../../lib/GameObject';
 import type { LevelObjectState } from '../../lib/LevelStateManager/levelStateManager.types';
-import type { TileCoords } from '../../lib/Vector2/vector2.types';
+import type { GridUnits2D } from '../../lib/Vector2/vector2.types';
 import { Chest } from '../Chest';
 import { Decoration } from '../Decoration';
 import { Exit } from '../Exit';
 import { CollectibleItem } from '../Item';
 import { Npc } from '../Npc';
-import type { LevelObjects } from './levelBuilder.types';
+import type { LevelNpc, LevelObjects } from './levelBuilder.types';
 
-export function parseGridCoordinates(coords: string): TileCoords {
+export function parseGridCoordinates(coords: string): GridUnits2D {
   const [xValue, yValue] = coords.split(',');
 
   if (xValue === undefined || yValue === undefined) {
@@ -22,7 +23,49 @@ export function parseGridCoordinates(coords: string): TileCoords {
     throw new TypeError(`LevelBuilder: invalid grid coordinates "${coords}"`);
   }
 
-  return [x, y];
+  return { x, y };
+}
+
+export function resolveNpcSpawnPosition(
+  config: LevelNpc,
+  heroPosition: GridUnits2D,
+  isWalkable: (cell: GridUnits2D) => boolean,
+): LevelNpc {
+  if (config.x !== heroPosition.x || config.y !== heroPosition.y) {
+    return config;
+  }
+
+  const behaviorConfig = config.behaviorConfig;
+  const nextWalkIndex = behaviorConfig?.findIndex(({ type }) => type === 'walk') ?? -1;
+
+  if (!behaviorConfig || nextWalkIndex < 0) {
+    throw new RangeError(`LevelBuilder: NPC "${config.id}" shares the hero's spawn cell and has no walk path`);
+  }
+
+  const nextBehavior = behaviorConfig[nextWalkIndex];
+  if (nextBehavior?.type !== 'walk') {
+    throw new RangeError(`LevelBuilder: NPC "${config.id}" has no next walk behavior`);
+  }
+
+  const nextPosition = neighborCell({ x: config.x, y: config.y }, nextBehavior.direction);
+  if (!isWalkable(nextPosition)) {
+    throw new RangeError(
+      `LevelBuilder: NPC "${config.id}" cannot move from the hero's spawn cell to its next path cell (${nextPosition.x},${nextPosition.y})`,
+    );
+  }
+
+  const nextBehaviorIndex = (nextWalkIndex + 1) % behaviorConfig.length;
+  const resumedBehaviorConfig = [
+    ...behaviorConfig.slice(nextBehaviorIndex),
+    ...behaviorConfig.slice(0, nextBehaviorIndex),
+  ];
+
+  return {
+    ...config,
+    ...nextPosition,
+    facingDirection: nextBehavior.direction,
+    behaviorConfig: resumedBehaviorConfig,
+  };
 }
 
 export function createLevelObject(config: LevelObjects, state: LevelObjectState | null): GameObject {

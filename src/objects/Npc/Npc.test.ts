@@ -17,6 +17,7 @@ import { createLevelMapSchema } from '../../lib/GameSchemas/levelMap.schema';
 import { StoryFlags } from '../../lib/StoryFlags';
 import { HERO_COLLECTS_ITEM, HERO_REQUESTS_ACTION } from '../Hero/hero.constants';
 import type { CollectibleItemData } from '../Item/item.types';
+import { createLevelObject } from '../LevelBuilder/levelBuilder.utils';
 import type { SelectionBox } from '../SelectionBox';
 import { SELECTION_BOX_CLOSE, SELECTION_BOX_OPEN } from '../SelectionBox/selectionBox.constants';
 import type { SelectionOption } from '../SelectionBox/selectionBox.types';
@@ -92,7 +93,8 @@ describe('NPC dialogue options', () => {
       throw new Error('NPC npc4 is missing from the level');
     }
 
-    const npc = new Npc(config);
+    const npc = createLevelObject(config, null);
+    expect(npc).toBeInstanceOf(Npc);
     const observer = new GameObject({ id: 'observer' });
     const onTextBox = vi.fn<(box: TextBox) => void>();
     const onSelectionBox = vi.fn<(box: SelectionBox) => void>();

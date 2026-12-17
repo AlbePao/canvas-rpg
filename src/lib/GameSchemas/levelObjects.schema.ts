@@ -4,7 +4,7 @@ import type { LevelObjects } from '../../objects/LevelBuilder/levelBuilder.types
 import type { NpcBehavior } from '../../objects/Npc/npc.types';
 import { DIRECTIONS } from '../../types/directions';
 import { GAME_OBJECT_DRAW_LAYERS } from '../GameObject/gameObject.constants';
-import { Coords2DSchema, MovableObjectBehaviorSchema } from './common.schema';
+import { GridCellSchema, MovableObjectBehaviorSchema } from './common.schema';
 import type { LevelSchemas } from './gameSchemas.types';
 import { createInteractionConfigSchema } from './interactions.schema';
 
@@ -18,7 +18,9 @@ export const createLevelObjectsSchema = (schemas: LevelSchemas): z.ZodType<Level
   const interactionConfigSchema = createInteractionConfigSchema(itemKeysSchema, assetKeysSchema);
 
   const NpcBehaviorSchema = z.discriminatedUnion('type', [
-    z.object({ type: z.literal('walk'), direction: z.enum(DIRECTIONS), speed: z.number().optional() }).strict(),
+    z
+      .object({ type: z.literal('walk'), direction: z.enum(DIRECTIONS), speed: z.number().positive().optional() })
+      .strict(),
     z.object({ type: z.literal('stand'), direction: z.enum(DIRECTIONS), duration: z.number().optional() }).strict(),
   ]) satisfies z.ZodType<NpcBehavior>;
 
@@ -54,7 +56,7 @@ export const createLevelObjectsSchema = (schemas: LevelSchemas): z.ZodType<Level
         x: z.number().int(),
         y: z.number().int(),
         behaviorConfig: z.array(MovableObjectBehaviorSchema).optional(),
-        newHeroPosition: Coords2DSchema,
+        newHeroPosition: GridCellSchema,
       })
       .strict(),
     z

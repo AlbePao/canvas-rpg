@@ -6,6 +6,7 @@ import type { MovableObjectLockSource } from './movableObject.types';
 
 // Behavior events
 export const BEHAVIOR_END = 'BEHAVIOR_END';
+export const DEFAULT_WALKING_SPEED = 1; // Logical pixels per fixed update
 
 // Cutscene events
 export const CUTSCENE_START = 'CUTSCENE_START';

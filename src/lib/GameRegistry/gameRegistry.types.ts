@@ -3,7 +3,7 @@ import type { ReadonlyRecord } from '../../types/readonlyRecord';
 import type { AnimationFrame } from '../Animations/animations.types';
 import type { AnimationConfig } from '../FrameIndexPattern/frameIndexPattern.types';
 import type { Vector2 } from '../Vector2';
-import type { Coords2D } from '../Vector2/vector2.types';
+import type { PixelUnits2D } from '../Vector2/vector2.types';
 import type { ITEM_TYPES } from './gameRegistry.constants';
 
 export type ItemType = (typeof ITEM_TYPES)[number];
@@ -18,8 +18,8 @@ export interface ItemData {
 export type AssetData = {
   src: string;
 } & Partial<{
-  frameSize: Coords2D;
-  position: Coords2D;
+  frameSize: PixelUnits2D;
+  position: PixelUnits2D;
   hFrames: number;
   vFrames: number;
 }>;

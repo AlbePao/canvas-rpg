@@ -1,6 +1,5 @@
 import { Events } from '../../lib/Events';
 import { Game } from '../../lib/Game';
-import { fromGridSize } from '../../lib/Game/game.utils';
 import { GameObject } from '../../lib/GameObject';
 import { userPressDirectionKeys, userPressEnterKeys, userPressExitKeys } from '../../lib/Input/input.utils';
 import { ScreenTransition } from '../../lib/ScreenTransition';
@@ -23,8 +22,8 @@ export abstract class MenuScreen<T extends BaseOption = BaseOption> extends Game
   private readonly _closeTransitionConfig?: ScreenTransitionConfig;
   protected readonly backdrop = new BoxBackdrop({
     id: `${this.id}-inventory-screen-backdrop`,
-    width: fromGridSize(Game.containerSizes.canvasWidth),
-    height: fromGridSize(Game.containerSizes.canvasHeight),
+    width: Game.containerSizes.canvasWidth,
+    height: Game.containerSizes.canvasHeight,
   });
   protected readonly indicator = new ArrowIndicator({
     id: `${this.id}-arrow-indicator`,

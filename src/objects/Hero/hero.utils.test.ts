@@ -2,17 +2,11 @@ import { describe, expect, it, vi } from 'vitest';
 import { Events } from '../../lib/Events';
 import { GameObject } from '../../lib/GameObject';
 import { GameRegistry } from '../../lib/GameRegistry';
-import { Vector2 } from '../../lib/Vector2';
 import type { CollectibleItemData } from '../Item/item.types';
 import { HERO_COLLECTS_ITEM } from './hero.constants';
-import { emitHeroItemCollect, isHeroOverlapping } from './hero.utils';
+import { emitHeroItemCollect } from './hero.utils';
 
 describe('hero utilities', () => {
-  it('detects overlap only when both grid coordinates match', () => {
-    expect(isHeroOverlapping(new Vector2(16, 32), new Vector2(16, 32))).toBe(true);
-    expect(isHeroOverlapping(new Vector2(16, 32), new Vector2(16, 16))).toBe(false);
-  });
-
   it('emits the item frame and animation preference when collecting from an interaction', () => {
     GameRegistry.items.load({
       'hero-utils-test-item': { itemKey: 'hero-utils-test-item', name: 'Test item', type: 'consumable', frame: 7 },

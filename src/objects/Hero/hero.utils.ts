@@ -1,12 +1,7 @@
 import { Events } from '../../lib/Events';
 import { GameRegistry } from '../../lib/GameRegistry';
-import type { Vector2 } from '../../lib/Vector2';
 import type { CollectibleItemData } from '../Item/item.types';
 import { HERO_COLLECTS_ITEM } from './hero.constants';
-
-export function isHeroOverlapping(heroPosition: Vector2, objectPosition: Vector2): boolean {
-  return heroPosition.x === objectPosition.x && heroPosition.y === objectPosition.y;
-}
 
 export function emitHeroItemCollect(itemKey: string, skipCollectAnimation = false): void {
   // This function is used to trigger collect animation if hero collects item from a chest or an npc

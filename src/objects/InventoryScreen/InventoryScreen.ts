@@ -1,6 +1,4 @@
 import { Events } from '../../lib/Events';
-import { GRID_SIZE } from '../../lib/Game/game.constants';
-import { toGridSize } from '../../lib/Game/game.utils';
 import { userPressDirectionKeys, userPressEnterKeys, userPressExitKeys } from '../../lib/Input/input.utils';
 import { Inventory } from '../../lib/Inventory';
 import { type Line, createSpriteTextLines, drawTextLine } from '../../lib/Text';
@@ -13,6 +11,7 @@ import {
   SELECTION_INDICATOR_OFFSET,
   SELECTION_INDICATOR_X_OFFSET,
   SELECTION_INDICATOR_Y_OFFSET,
+  SELECTION_OPTION_HEIGHT,
 } from '../SelectionBox/selectionBox.constants';
 import type { SelectionOption } from '../SelectionBox/selectionBox.types';
 import type { InventoryItem, InventoryItemActionsValue } from './inventoryScreen.types';
@@ -101,7 +100,7 @@ export class InventoryScreen extends MenuScreen<InventoryItem> {
     this.indicator.drawImage(
       ctx,
       drawPosX + SELECTION_INDICATOR_OFFSET,
-      drawPosY + SELECTION_INDICATOR_Y_OFFSET + toGridSize(relativeIndex),
+      drawPosY + SELECTION_INDICATOR_Y_OFFSET + SELECTION_OPTION_HEIGHT * relativeIndex,
     );
 
     // Draw visible options text lines
@@ -110,7 +109,7 @@ export class InventoryScreen extends MenuScreen<InventoryItem> {
     visibleLines.forEach(({ words }, index) => {
       const cursorX = drawPosX + SELECTION_INDICATOR_X_OFFSET;
       // Use renderIndex instead of absolute index to position correctly inside the box
-      const cursorY = drawPosY + toGridSize(index) + SELECTION_INDICATOR_Y_OFFSET;
+      const cursorY = drawPosY + SELECTION_OPTION_HEIGHT * index + SELECTION_INDICATOR_Y_OFFSET;
 
       // TODO: draw item icon and quantity next to the text
       drawTextLine(ctx, words, cursorX, cursorY);
@@ -141,7 +140,7 @@ export class InventoryScreen extends MenuScreen<InventoryItem> {
     Events.emit<SelectionBox>(SELECTION_BOX_OPEN, itemHandlingBox);
 
     // Change selection box position to be next to the screen
-    itemHandlingBox.position.x = this.position.x + GRID_SIZE;
-    itemHandlingBox.position.y = this.position.y + toGridSize(this.currentIndex); // Add 10px padding to align with the text
+    itemHandlingBox.position.x = this.position.x + SELECTION_OPTION_HEIGHT;
+    itemHandlingBox.position.y = this.position.y + SELECTION_OPTION_HEIGHT * (this.currentIndex - this.scrollOffset);
   }
 }

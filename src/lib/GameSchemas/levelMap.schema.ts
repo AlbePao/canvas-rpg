@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import type { LevelBackground, LevelMap } from '../../objects/LevelBuilder/levelBuilder.types';
-import { DIRECTIONS } from '../../types/directions';
-import { Coords2DSchema, WallCoordSchema } from './common.schema';
+import { GridCellSchema, WallCoordSchema } from './common.schema';
 import type { LevelSchemas } from './gameSchemas.types';
 import { createLevelObjectsSchema } from './levelObjects.schema';
 
@@ -15,7 +14,6 @@ export const createLevelMapSchema = (schemas: LevelSchemas): z.ZodType<LevelMap>
   const LevelBackgroundSchema = z
     .object({
       resource: assetKeysSchema,
-      frameSize: Coords2DSchema,
     })
     .strict() satisfies z.ZodType<LevelBackground>;
 
@@ -23,9 +21,7 @@ export const createLevelMapSchema = (schemas: LevelSchemas): z.ZodType<LevelMap>
     .object({
       id: levelsIdsSchema,
       background: LevelBackgroundSchema.optional(),
-      heroDefaultPosition: Coords2DSchema,
-      heroStartPosition: Coords2DSchema.optional(),
-      heroFacingDirection: z.enum(DIRECTIONS).optional(),
+      heroDefaultPosition: GridCellSchema,
       gameObjects: z.array(LevelObjectsSchema),
       walls: z.array(WallCoordSchema),
       tiles: z.record(WallCoordSchema, tileKeysSchema.nullable()),

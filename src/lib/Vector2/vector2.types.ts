@@ -1,6 +1,12 @@
-export type TileCoords = [x: number, y: number];
-
-export interface Coords2D {
+interface Units2D {
   x: number;
   y: number;
+}
+
+export interface GridUnits2D extends Units2D {
+  readonly __space?: 'grid';
+}
+
+export interface PixelUnits2D extends Units2D {
+  readonly __space?: 'pixels';
 }

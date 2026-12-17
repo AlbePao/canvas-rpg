@@ -1,12 +1,13 @@
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { Events } from '../../lib/Events';
 import '../../lib/Game';
-import { GRID_SIZE } from '../../lib/Game/game.constants';
 import { GameRegistry } from '../../lib/GameRegistry';
 import { LevelStateManager } from '../../lib/LevelStateManager';
 import { Chest } from '../Chest';
-import { HERO_POSITION, HERO_REQUESTS_ACTION } from '../Hero/hero.constants';
+import { HERO_ENTERS_CELL, HERO_REQUESTS_ACTION } from '../Hero/hero.constants';
 import { CollectibleItem } from '../Item';
+import { LevelTile } from '../LevelTile';
+import { Npc } from '../Npc';
 import { LevelBuilder } from './LevelBuilder';
 import type { LevelMap } from './levelBuilder.types';
 
@@ -17,8 +18,11 @@ describe('LevelBuilder state restoration', () => {
       chest: { resource, hFrames: 2, vFrames: 1 },
       hero: { resource },
       items: { resource },
+      npc: { resource },
       shadow: { resource },
+      tileset: { resource },
     });
+    GameRegistry.tiles.load({ grass: 0 });
     GameRegistry.chestStatuses.load({ closed: 0, open: 1 });
     GameRegistry.items.load({ potion: { itemKey: 'potion', name: 'Potion', type: 'consumable', frame: 0 } });
 
@@ -38,7 +42,37 @@ describe('LevelBuilder state restoration', () => {
       tiles: {},
       walls: [],
     };
-    GameRegistry.levels.load({ alpha: level, beta: { ...level, id: 'beta' } });
+    GameRegistry.levels.load({
+      alpha: level,
+      beta: { ...level, id: 'beta' },
+      gamma: {
+        ...level,
+        id: 'gamma',
+        tiles: { '0,0': 'grass', '-1,2': 'grass' },
+        walls: ['-1,2'],
+        gameObjects: [{ ...level.gameObjects[0]!, x: 0, y: 0 }],
+      },
+      'npc-conflict': {
+        ...level,
+        id: 'npc-conflict',
+        heroDefaultPosition: { x: 1, y: 0 },
+        gameObjects: [
+          {
+            type: 'Npc',
+            id: 'patroller',
+            npc: 'npc',
+            x: 1,
+            y: 0,
+            behaviorConfig: [
+              { type: 'stand', direction: 'up', duration: 100 },
+              { type: 'walk', direction: 'right' },
+              { type: 'stand', direction: 'down', duration: 100 },
+              { type: 'walk', direction: 'down' },
+            ],
+          },
+        ],
+      },
+    });
   });
 
   afterEach(() => {
@@ -49,17 +83,19 @@ describe('LevelBuilder state restoration', () => {
   it('restores opened chests and collected items without affecting other levels', () => {
     LevelStateManager.state = {};
     const firstVisit = new LevelBuilder({ id: 'alpha' });
-    const chest = firstVisit.getFirstObjectAt(GRID_SIZE, 0);
-    const item = firstVisit.getFirstObjectAt(2 * GRID_SIZE, 0);
+    const chest = firstVisit.getFirstObjectAt({ x: 1, y: 0 });
+    const item = firstVisit.getFirstObjectAt({ x: 2, y: 0 });
     if (!(chest instanceof Chest) || !(item instanceof CollectibleItem)) {
       throw new Error('Expected the chest and collectible item');
     }
+    expect(chest.position).toMatchObject({ x: 16, y: 0 });
+    expect(item.position).toMatchObject({ x: 32, y: 0 });
 
     firstVisit.ready();
     chest.ready();
     item.ready();
     Events.emit(HERO_REQUESTS_ACTION, { position: chest.position });
-    Events.emit(HERO_POSITION, item.position);
+    Events.emit(HERO_ENTERS_CELL, { x: 2, y: 0 });
 
     expect(chest.status).toBe('open');
     expect(LevelStateManager.getObjectState('alpha', 'chest')).toEqual({ status: 'open', removed: false });
@@ -71,24 +107,63 @@ describe('LevelBuilder state restoration', () => {
     LevelStateManager.state = savedState;
 
     const restored = new LevelBuilder({ id: 'alpha' });
-    const restoredChest = restored.getFirstObjectAt(GRID_SIZE, 0);
+    const restoredChest = restored.getFirstObjectAt({ x: 1, y: 0 });
     expect(restoredChest).toBeInstanceOf(Chest);
     if (!(restoredChest instanceof Chest)) {
       throw new Error('Expected the restored chest');
     }
     expect(restoredChest.status).toBe('open');
-    expect(restored.getFirstObjectAt(2 * GRID_SIZE, 0)).toBeNull();
+    expect(restored.getFirstObjectAt({ x: 2, y: 0 })).toBeNull();
 
     const otherLevel = new LevelBuilder({ id: 'beta' });
-    const otherChest = otherLevel.getFirstObjectAt(GRID_SIZE, 0);
+    const otherChest = otherLevel.getFirstObjectAt({ x: 1, y: 0 });
     expect(otherChest).toBeInstanceOf(Chest);
     if (!(otherChest instanceof Chest)) {
       throw new Error('Expected the other level chest');
     }
     expect(otherChest.status).toBe('closed');
-    expect(otherLevel.getFirstObjectAt(2 * GRID_SIZE, 0)).toBeInstanceOf(CollectibleItem);
+    expect(otherLevel.getFirstObjectAt({ x: 2, y: 0 })).toBeInstanceOf(CollectibleItem);
 
     restored.destroy();
     otherLevel.destroy();
+  });
+
+  it('indexes objects and walls in cells without letting floor tiles hide interactions', () => {
+    const level = new LevelBuilder({ id: 'gamma' });
+    expect(level.getFirstInteractableAt({ x: 0, y: 0 })).toBeInstanceOf(Chest);
+    expect(level.isWalkable({ x: -1, y: 2 })).toBe(false);
+    expect(level.getFirstObjectAt({ x: -1, y: 2 })).toBeNull();
+    level.destroy();
+  });
+
+  it('converts hero and tile positions from cells to pixels', () => {
+    const drawTiles = vi.spyOn(LevelTile.prototype, 'draw');
+    const level = new LevelBuilder({ id: 'gamma', heroStartPosition: { x: -2, y: 3 } });
+
+    expect(level.hero?.position).toMatchObject({ x: -32, y: 48 });
+    level.draw({} as CanvasRenderingContext2D, 0, 0);
+    const tilePositions = drawTiles.mock.instances.map((tile) => {
+      if (!(tile instanceof LevelTile)) {
+        throw new TypeError('Expected a level tile');
+      }
+      return tile.position;
+    });
+    expect(tilePositions).toMatchObject([
+      { x: 0, y: 0 },
+      { x: -16, y: 32 },
+    ]);
+
+    level.destroy();
+    drawTiles.mockRestore();
+  });
+
+  it('moves an NPC that overlaps the hero spawn to its next path cell', () => {
+    const level = new LevelBuilder({ id: 'npc-conflict' });
+    const npc = level.getFirstObjectAt({ x: 2, y: 0 });
+
+    expect(level.hero?.position).toMatchObject({ x: 16, y: 0 });
+    expect(npc).toBeInstanceOf(Npc);
+    expect(level.getFirstObjectAt({ x: 1, y: 0 })).toBe(level.hero);
+    level.destroy();
   });
 });

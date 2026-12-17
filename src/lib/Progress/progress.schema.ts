@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { CHEST_STATUSES } from '../../objects/Chest/chest.constants';
 import { DIRECTIONS } from '../../types/directions';
 import { ITEM_TYPES } from '../GameRegistry/gameRegistry.constants';
-import { Coords2DSchema } from '../GameSchemas';
+import { GridCellSchema } from '../GameSchemas';
 import type { ProgressData } from './progress.types';
 
 const InventoryItemSchema = z
@@ -29,7 +29,7 @@ export const ProgressDataSchema = z
     levelsState: z.record(z.string(), z.record(z.string(), LevelObjectStateSchema)),
     hero: z
       .object({
-        position: Coords2DSchema,
+        position: GridCellSchema,
         facingDirection: z.enum(DIRECTIONS),
         inventory: z.array(InventoryItemSchema),
       })

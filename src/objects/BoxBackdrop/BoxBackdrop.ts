@@ -1,7 +1,8 @@
-import { toGridSize } from '../../lib/Game/game.utils';
 import { GameObject } from '../../lib/GameObject';
 import type { BoxBackdropConfig } from './boxBackdrop.types';
 import { createBackdropFrames } from './boxBackdrop.utils';
+
+const BACKDROP_TILE_SIZE = 16;
 
 /**
  * BoxBackdrop generates a composited textured box using a 3x3 grid sprite.
@@ -14,8 +15,8 @@ import { createBackdropFrames } from './boxBackdrop.utils';
  * Borders are 1 cell thick; interior is tiled with center sprite.
  */
 export class BoxBackdrop extends GameObject {
-  private _width: number; // Width in grid cells
-  private _height: number; // Height in grid cells
+  private _width: number;
+  private _height: number;
   private readonly _frames = createBackdropFrames();
 
   constructor(config: BoxBackdropConfig) {
@@ -37,30 +38,41 @@ export class BoxBackdrop extends GameObject {
   }
 
   override drawImage(ctx: CanvasRenderingContext2D, drawPosX: number, drawPosY: number): void {
-    const baseX = drawPosX + this.position.x;
-    const baseY = drawPosY + this.position.y;
+    const baseX = drawPosX;
+    const baseY = drawPosY;
+    const right = this._width - BACKDROP_TILE_SIZE;
+    const bottom = this._height - BACKDROP_TILE_SIZE;
 
-    // Draw top row
-    this._frames[0].drawImage(ctx, baseX, baseY); // Top-left
-    for (let col = 1; col < this._width - 1; col++) {
-      this._frames[1].drawImage(ctx, baseX + toGridSize(col), baseY); // Top-center
-    }
-    this._frames[2].drawImage(ctx, baseX + toGridSize(this._width - 1), baseY); // Top-right
+    ctx.save();
+    try {
+      ctx.beginPath();
+      ctx.rect(baseX, baseY, this._width, this._height);
+      ctx.clip();
 
-    // Draw middle rows
-    for (let row = 1; row < this._height - 1; row++) {
-      this._frames[3].drawImage(ctx, baseX, baseY + toGridSize(row)); // Left
-      for (let col = 1; col < this._width - 1; col++) {
-        this._frames[4].drawImage(ctx, baseX + toGridSize(col), baseY + toGridSize(row)); // Center
+      // Draw top row
+      this._frames[0].drawImage(ctx, baseX, baseY); // Top-left
+      for (let x = BACKDROP_TILE_SIZE; x < right; x += BACKDROP_TILE_SIZE) {
+        this._frames[1].drawImage(ctx, baseX + x, baseY); // Top-center
       }
-      this._frames[5].drawImage(ctx, baseX + toGridSize(this._width - 1), baseY + toGridSize(row)); // Right
-    }
+      this._frames[2].drawImage(ctx, baseX + right, baseY); // Top-right
 
-    // Draw bottom row
-    this._frames[6].drawImage(ctx, baseX, baseY + toGridSize(this._height - 1)); // Bottom-left
-    for (let col = 1; col < this._width - 1; col++) {
-      this._frames[7].drawImage(ctx, baseX + toGridSize(col), baseY + toGridSize(this._height - 1)); // Bottom-center
+      // Draw middle rows
+      for (let y = BACKDROP_TILE_SIZE; y < bottom; y += BACKDROP_TILE_SIZE) {
+        this._frames[3].drawImage(ctx, baseX, baseY + y); // Left
+        for (let x = BACKDROP_TILE_SIZE; x < right; x += BACKDROP_TILE_SIZE) {
+          this._frames[4].drawImage(ctx, baseX + x, baseY + y); // Center
+        }
+        this._frames[5].drawImage(ctx, baseX + right, baseY + y); // Right
+      }
+
+      // Draw bottom row
+      this._frames[6].drawImage(ctx, baseX, baseY + bottom); // Bottom-left
+      for (let x = BACKDROP_TILE_SIZE; x < right; x += BACKDROP_TILE_SIZE) {
+        this._frames[7].drawImage(ctx, baseX + x, baseY + bottom); // Bottom-center
+      }
+      this._frames[8].drawImage(ctx, baseX + right, baseY + bottom); // Bottom-right
+    } finally {
+      ctx.restore();
     }
-    this._frames[8].drawImage(ctx, baseX + toGridSize(this._width - 1), baseY + toGridSize(this._height - 1)); // Bottom-right
   }
 }

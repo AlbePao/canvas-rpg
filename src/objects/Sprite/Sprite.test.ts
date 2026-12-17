@@ -37,6 +37,22 @@ describe('Sprite', () => {
     expect(drawImage).not.toHaveBeenCalled();
   });
 
+  it('keeps sprite offsets and frame sizes in pixels', () => {
+    const resource = createResource();
+    const sprite = new Sprite({
+      id: 'offset-sprite',
+      resource,
+      frameSize: new Vector2(32, 32),
+      position: new Vector2(-8, -20),
+    });
+    const drawImage = vi.fn();
+    const context = { drawImage } as unknown as CanvasRenderingContext2D;
+
+    sprite.draw(context, 16, 32);
+
+    expect(drawImage).toHaveBeenCalledWith(resource.image, 0, 0, 32, 32, 8, 12, 32, 32);
+  });
+
   it('rejects invalid frame counts and out-of-range frames', () => {
     const resource = createResource();
 

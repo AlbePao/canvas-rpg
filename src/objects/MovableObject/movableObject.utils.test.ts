@@ -33,9 +33,9 @@ describe('movable object utilities', () => {
   });
 
   it('does not move when already at the destination', () => {
-    const object = new GameObject({ id: 'mover', x: 2, y: 3 });
+    const object = new GameObject({ id: 'mover', x: 0.125, y: 0.1875 });
 
     expect(moveTowards(object, object.position.duplicate(), 1)).toBe(0);
-    expect(object.position).toMatchObject({ x: 32, y: 48 });
+    expect(object.position).toMatchObject({ x: 2, y: 3 });
   });
 });

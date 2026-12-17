@@ -1,8 +1,7 @@
-import type { Directions } from '../../types/directions';
-import { GRID_SIZE } from '../Game/game.constants';
-import type { Coords2D, TileCoords } from './vector2.types';
+import type { PixelUnits2D } from './vector2.types';
 
-export class Vector2 implements Coords2D {
+export class Vector2 implements PixelUnits2D {
+  declare readonly __space?: 'pixels';
   x = 0;
   y = 0;
 
@@ -15,23 +14,7 @@ export class Vector2 implements Coords2D {
     return new Vector2(this.x, this.y);
   }
 
-  matches([x, y]: TileCoords): boolean {
+  matches({ x, y }: PixelUnits2D): boolean {
     return this.x === x && this.y === y;
-  }
-
-  toNeighborCoords(direction: Directions): TileCoords {
-    let { x, y } = this;
-
-    if (direction === 'left') {
-      x -= GRID_SIZE;
-    } else if (direction === 'right') {
-      x += GRID_SIZE;
-    } else if (direction === 'up') {
-      y -= GRID_SIZE;
-    } else if (direction === 'down') {
-      y += GRID_SIZE;
-    }
-
-    return [x, y];
   }
 }

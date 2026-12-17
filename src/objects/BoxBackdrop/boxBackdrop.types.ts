@@ -4,6 +4,6 @@ import type { Sprite } from '../Sprite';
 export type BackdropFrames = [Sprite, Sprite, Sprite, Sprite, Sprite, Sprite, Sprite, Sprite, Sprite];
 
 export interface BoxBackdropConfig extends GameObjectConfig {
-  width: number; // Width in grid cells (16px per cell)
-  height: number; // Height in grid cells (16px per cell)
+  width: number; // Logical pixels
+  height: number; // Logical pixels
 }

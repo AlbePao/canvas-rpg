@@ -1,5 +1,6 @@
 import { Events } from '../../lib/Events';
 import { Game } from '../../lib/Game';
+import { pixelsToContainingCell } from '../../lib/Game/game.utils';
 import { GameRegistry } from '../../lib/GameRegistry';
 import type { Vector2 } from '../../lib/Vector2';
 import type { Directions } from '../../types/directions';
@@ -9,6 +10,7 @@ import {
   BEHAVIOR_END,
   BEHAVIOR_SCHEDULE_DELAY,
   CUTSCENE_BEHAVIOR_RETRY_DELAY,
+  DEFAULT_WALKING_SPEED,
   MOVABLE_OBJECT_LOCK_SOURCES,
   MOVABLE_OBJECT_UNLOCK_SOURCES,
 } from './movableObject.constants';
@@ -26,7 +28,7 @@ export abstract class MovableObject extends InteractiveObject {
   facingDirection = this.defaultFacingDirection;
   protected abstract readonly body: Sprite;
   protected isLocked = false;
-  protected walkingSpeed = 1;
+  protected walkingSpeed = DEFAULT_WALKING_SPEED;
 
   // Tracks which lock sources are currently active, so movement only unlocks once ALL of them have cleared
   private readonly _activeLocks = new Set<MovableObjectLockReason>();
@@ -42,7 +44,9 @@ export abstract class MovableObject extends InteractiveObject {
 
   constructor(config: MovableObjectConfig) {
     super(config);
+
     const { behaviorConfig = [], facingDirection } = config;
+
     this.behaviorConfig = behaviorConfig;
     this._destinationPosition = this.position.duplicate();
 
@@ -80,18 +84,15 @@ export abstract class MovableObject extends InteractiveObject {
     this._setBehaviorLoop();
 
     // Register this object in the level's spatial grid at its initial position
-    Game.level?.registerPosition(this.destinationPosition.x, this.destinationPosition.y, this);
-  }
-
-  override destroy(): void {
-    Game.level?.unregisterPosition(this.destinationPosition.x, this.destinationPosition.y, this);
-    super.destroy();
+    Game.level?.registerPosition(pixelsToContainingCell(this.destinationPosition), this);
   }
 
   // Centralized method for changing destination.
   // Subclasses MUST use this instead of modifying this.destinationPosition.x manually.
   setNewDestination(newX: number, newY: number): void {
-    Game.level?.updateObjectPosition(this.destinationPosition.x, this.destinationPosition.y, newX, newY, this);
+    const previous = pixelsToContainingCell(this.destinationPosition);
+    const next = pixelsToContainingCell({ x: newX, y: newY });
+    Game.level?.updateObjectPosition(previous, next, this);
 
     this._destinationPosition.x = newX;
     this._destinationPosition.y = newY;

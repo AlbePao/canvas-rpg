@@ -2,6 +2,7 @@ import { validateAnimationFrames } from '../../lib/Animations/animations.utils';
 import { Events } from '../../lib/Events';
 import { Game } from '../../lib/Game';
 import { GRID_SIZE } from '../../lib/Game/game.constants';
+import { pixelsToGridCellExact } from '../../lib/Game/game.utils';
 import type { GameObject } from '../../lib/GameObject';
 import { GameRegistry } from '../../lib/GameRegistry';
 import { ScreenTransition } from '../../lib/ScreenTransition';
@@ -11,7 +12,7 @@ import { BATTLE_START } from '../Battle/battle.constants';
 import { HERO_REQUESTS_ACTION } from '../Hero/hero.constants';
 import { emitHeroItemCollect } from '../Hero/hero.utils';
 import { MovableObject } from '../MovableObject';
-import { BEHAVIOR_END, BEHAVIOR_RETRY_DELAY } from '../MovableObject/movableObject.constants';
+import { BEHAVIOR_END, BEHAVIOR_RETRY_DELAY, DEFAULT_WALKING_SPEED } from '../MovableObject/movableObject.constants';
 import { moveTowards } from '../MovableObject/movableObject.utils';
 import { SelectionBox } from '../SelectionBox';
 import { SELECTION_BOX_CLOSE, SELECTION_BOX_OPEN } from '../SelectionBox/selectionBox.constants';
@@ -66,11 +67,10 @@ export class Npc extends MovableObject {
   override ready(): void {
     super.ready();
 
-    Events.on<GameObject>(HERO_REQUESTS_ACTION, this, ({ position }) => {
+    Events.on<GameObject>(HERO_REQUESTS_ACTION, this, ({ position: { x, y } }) => {
       const content = this.getContent();
-      const { x, y } = position;
 
-      if (!this.position.matches([x, y]) || !content) {
+      if (!this.position.matches({ x, y }) || !content) {
         return;
       }
 
@@ -228,7 +228,7 @@ export class Npc extends MovableObject {
 
     if (hasArrived) {
       this._isWalking = false;
-      this.walkingSpeed = 1;
+      this.walkingSpeed = DEFAULT_WALKING_SPEED;
       this.position.x = this.destinationPosition.x;
       this.position.y = this.destinationPosition.y;
       Events.emit<string>(BEHAVIOR_END, this.id);
@@ -279,11 +279,12 @@ export class Npc extends MovableObject {
         this.body.animations?.play('walkRight');
       }
 
-      this.walkingSpeed = speed ?? 1;
+      this.walkingSpeed = (speed ?? 1) * DEFAULT_WALKING_SPEED;
       this.facingDirection = direction;
 
       // Validate the walk target is free of walls and solid objects
-      const isBlocked = !(Game.level?.isWalkable(nextX, nextY) ?? false);
+      const cell = pixelsToGridCellExact({ x: nextX, y: nextY });
+      const isBlocked = !(Game.level?.isWalkable(cell) ?? false);
 
       if (isBlocked) {
         this.changeFacingDirection(direction);

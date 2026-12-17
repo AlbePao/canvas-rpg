@@ -14,16 +14,7 @@ describe('Vector2', () => {
   it('matches a tile coordinate pair', () => {
     const vector = new Vector2(16, 32);
 
-    expect(vector.matches([16, 32])).toBe(true);
-    expect(vector.matches([32, 16])).toBe(false);
-  });
-
-  it.each([
-    ['left', [0, 32]],
-    ['right', [32, 32]],
-    ['up', [16, 16]],
-    ['down', [16, 48]],
-  ] as const)('calculates the %s neighbor', (direction, expected) => {
-    expect(new Vector2(16, 32).toNeighborCoords(direction)).toEqual(expected);
+    expect(vector.matches({ x: 16, y: 32 })).toBe(true);
+    expect(vector.matches({ x: 32, y: 16 })).toBe(false);
   });
 });

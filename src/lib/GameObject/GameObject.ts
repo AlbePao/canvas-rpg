@@ -1,7 +1,7 @@
 import { Animations } from '../Animations';
 import { Events } from '../Events';
 import { FrameIndexPattern } from '../FrameIndexPattern';
-import { toGridSize } from '../Game/game.utils';
+import { gridUnitsToPixels } from '../Game/game.utils';
 import { GameRegistry } from '../GameRegistry';
 import type { AnimationObjectType } from '../GameRegistry/gameRegistry.types';
 import { Vector2 } from '../Vector2';
@@ -41,7 +41,7 @@ export class GameObject {
     const { id, x = 0, y = 0 } = config;
 
     this.id = id;
-    this.position = new Vector2(toGridSize(x), toGridSize(y));
+    this.position = new Vector2(gridUnitsToPixels(x), gridUnitsToPixels(y));
   }
 
   stepEntry(delta: number): void {

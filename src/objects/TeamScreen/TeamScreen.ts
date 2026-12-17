@@ -1,4 +1,3 @@
-import { toGridSize } from '../../lib/Game/game.utils';
 import { createSpriteTextLines, drawTextLine, type Line } from '../../lib/Text';
 import { MenuScreen } from '../MenuScreen';
 import { MENU_SCREEN_GO_BACK_KEY } from '../MenuScreen/menuScreen.constants';
@@ -6,6 +5,7 @@ import {
   SELECTION_INDICATOR_OFFSET,
   SELECTION_INDICATOR_X_OFFSET,
   SELECTION_INDICATOR_Y_OFFSET,
+  SELECTION_OPTION_HEIGHT,
 } from '../SelectionBox/selectionBox.constants';
 import type { TeamMember } from './teamScreen.types';
 
@@ -35,7 +35,7 @@ export class TeamScreen extends MenuScreen<TeamMember> {
     this.indicator.drawImage(
       ctx,
       drawPosX + SELECTION_INDICATOR_OFFSET,
-      drawPosY + SELECTION_INDICATOR_Y_OFFSET + toGridSize(relativeIndex),
+      drawPosY + SELECTION_INDICATOR_Y_OFFSET + SELECTION_OPTION_HEIGHT * relativeIndex,
     );
 
     // Draw visible options text lines
@@ -44,7 +44,7 @@ export class TeamScreen extends MenuScreen<TeamMember> {
     visibleLines.forEach(({ words }, index) => {
       const cursorX = drawPosX + SELECTION_INDICATOR_X_OFFSET;
       // Use renderIndex instead of absolute index to position correctly inside the box
-      const cursorY = drawPosY + toGridSize(index) + SELECTION_INDICATOR_Y_OFFSET;
+      const cursorY = drawPosY + SELECTION_OPTION_HEIGHT * index + SELECTION_INDICATOR_Y_OFFSET;
 
       drawTextLine(ctx, words, cursorX, cursorY);
     });

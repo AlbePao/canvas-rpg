@@ -36,7 +36,14 @@ During configuration loading, item, tile, and character frame indices are checke
 2. `Hero.step()` calls `tryMove()`
 3. Next grid position calculated, checked against `Level.isWalkable()` (walls + solid objects)
 4. `moveTowards()` smoothly interpolates position
-5. Emits `HERO_POSITION` event when the grid cell changes
+5. Emits `HERO_POSITION` in world pixels on movement and `HERO_ENTERS_CELL` in grid cells on arrival
+
+The spatial index reserves the destination cell while the visible position
+interpolates in pixels. Saving mid-step records the last reached cell, including
+when travelling toward negative coordinates. On reload, movement restarts from
+that cell. `GameObject` constructor `x/y` are grid units and are converted
+to pixel positions once in the base constructor. Level JSON uses grid
+coordinates; sprite asset frame sizes and offsets remain in pixels.
 
 ### Hero Action → Dialogue
 
@@ -49,7 +56,7 @@ During configuration loading, item, tile, and character frame indices are checke
 ### Level Transition
 
 1. Hero walks onto an `Exit` gameObject
-2. `Exit` detects collision via `HERO_POSITION`, emits `HERO_EXITS` with `newLevelId`/`newHeroPosition`
+2. `Exit` detects arrival via `HERO_ENTERS_CELL`, emits `HERO_EXITS` with `newLevelId`/`newHeroPosition`
 3. Listener destroys the current `LevelBuilder` instance and creates `new LevelBuilder({ id: newLevelId })`
 4. `Camera` resets position on `CHANGE_LEVEL`
 
@@ -66,9 +73,9 @@ During configuration loading, item, tile, and character frame indices are checke
 
 ## Decorations bigger than 16x16 (GRID_SIZE)
 
-- `Sprite`/`Decoration` frame math assumes every frame in a tileset frame map is a 16x16 cell. Changing `frameSize` on `Decoration`'s body Sprite to anything other than 16x16 breaks the frame offset math (it misreads the sheet) — do NOT do this.
-- Instead, tall/wide decorations are pre-split in the tileset into 16x16 pieces named with `Upper`/`Middle`/`Lower` and `Left`/`Right` suffixes (e.g. `treeSmGreenUpper` + `treeSmGreenLower`, `spruceGreenUpperLeft/Right` + `MiddleLeft/Right` + `LowerLeft/Right`). Compose a bigger decoration by placing one `Decoration` JSON entry PER 16x16 piece, at adjacent grid coords.
-- Collision only checks direct children of `Level` (top-level siblings) for `isSolid` + exact position match — nested children inside a `Decoration` are invisible to collision. So each piece that should block movement must be its own top-level `Decoration` (e.g. base/trunk tile: `isSolid: true`, default drawLayer).
+- Decoration frame-map `size` is measured in cells. `frameOriginSize` keeps frame indices aligned to the tileset's base cells even when a decoration crops a larger contiguous region; the artwork is anchored to its bottom row.
+- Tall/wide decorations may also be composed from individually positioned `Upper`/`Middle`/`Lower` and `Left`/`Right` pieces when they need separate layers or collision.
+- Collision only checks direct children of `Level` (top-level siblings) for `isSolid` at their registered cell — nested children inside a `Decoration` are invisible to collision. A multi-cell image does not automatically make every covered cell solid; add the necessary top-level colliders explicitly.
 - The `worldTop` draw layer bucket only guarantees "always drawn above Hero" when the item is a top-level sibling of Hero in `Level`'s children (Level buckets `floor` → Y-sorted default → `worldTop`, drawn in that order). Nesting a `worldTop` child inside a `Decoration` only affects draw order within that Decoration's own subtree, NOT relative to Hero — so canopy/upper pieces must ALSO be separate top-level `Decoration` entries with `drawLayer: 'worldTop'` (non-solid, purely visual), not nested Sprite children.
 - Within the same Y-sorted draw layer, children at the same Y are drawn in reverse insertion order. `floor` children are drawn first in insertion order, while `worldTop` children are drawn after Y-sorted children.
 - Example (small tree = 2 tiles tall): base piece at (x,y) `key: treeSmGreenLower`, `isSolid: true`; canopy piece at (x, y-1) `key: treeSmGreenUpper`, `drawLayer: 'worldTop'`, no `isSolid`.
@@ -81,8 +88,9 @@ and report violated invariants rather than assuming an index is valid.
 
 `LevelBuilder` delegates serialized grid-coordinate parsing to
 `parseGridCoordinates()` in `src/objects/LevelBuilder/levelBuilder.utils.ts`.
-It validates both coordinate components as integers before converting them
-from grid cells to pixels. `BoxBackdrop` keeps its fixed 3×3 frame collection
+It validates both coordinate components as integers. Walls and spatial lookups
+remain in cells; rendered positions are converted to pixels. `BoxBackdrop`
+accepts logical-pixel dimensions and clips partial tiles. It keeps its fixed 3×3 frame collection
 typed as the `BackdropFrames` tuple in `boxBackdrop.types.ts`, while
 `createBackdropFrames()` in `boxBackdrop.utils.ts` constructs that tuple.
 

@@ -5,8 +5,8 @@ export const TEXT_BOX_CLOSE = 'TEXT_BOX_CLOSE';
 export const TEXT_BOX_END = 'TEXT_BOX_END';
 
 // Text box sizes
-export const TEXT_BOX_BACKDROP_WIDTH = 16; // 256 pixel
-export const TEXT_BOX_BACKDROP_HEIGHT = 3; // 48 pixel
+export const TEXT_BOX_BACKDROP_WIDTH = 256; // logical pixels
+export const TEXT_BOX_BACKDROP_HEIGHT = 48; // logical pixels
 
 // Rendering constants for text layout
 export const TEXT_BOX_PADDING_LEFT_WITH_PORTRAIT = 27;

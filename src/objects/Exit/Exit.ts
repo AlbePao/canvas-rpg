@@ -1,9 +1,9 @@
 import { Events } from '../../lib/Events';
+import { pixelsToGridCellExact } from '../../lib/Game/game.utils';
 import { GameObject } from '../../lib/GameObject';
 import { GameRegistry } from '../../lib/GameRegistry';
-import type { Vector2 } from '../../lib/Vector2';
-import { HERO_EXITS, HERO_POSITION } from '../Hero/hero.constants';
-import { isHeroOverlapping } from '../Hero/hero.utils';
+import type { GridUnits2D } from '../../lib/Vector2/vector2.types';
+import { HERO_ENTERS_CELL, HERO_EXITS } from '../Hero/hero.constants';
 import { Sprite } from '../Sprite';
 import type { ExitConfig, ExitData } from './exit.types';
 
@@ -37,8 +37,9 @@ export class Exit extends GameObject {
   }
 
   override ready(): void {
-    Events.on<Vector2>(HERO_POSITION, this, (position) => {
-      if (isHeroOverlapping(position, this.position)) {
+    const exitCell = pixelsToGridCellExact(this.position);
+    Events.on<GridUnits2D>(HERO_ENTERS_CELL, this, (cell) => {
+      if (cell.x === exitCell.x && cell.y === exitCell.y) {
         Events.emit<ExitData>(HERO_EXITS, this._exitData);
       }
     });

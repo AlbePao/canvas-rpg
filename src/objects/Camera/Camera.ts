@@ -3,7 +3,7 @@ import { Game } from '../../lib/Game';
 import { GRID_SIZE } from '../../lib/Game/game.constants';
 import { GameObject } from '../../lib/GameObject';
 import type { Vector2 } from '../../lib/Vector2';
-import type { Coords2D } from '../../lib/Vector2/vector2.types';
+import type { PixelUnits2D } from '../../lib/Vector2/vector2.types';
 import { HERO_POSITION } from '../Hero/hero.constants';
 import type { Level } from '../Level';
 import { CHANGE_LEVEL } from '../Level/level.constants';
@@ -18,14 +18,14 @@ export class Camera extends GameObject {
       this._centerPositionOnTarget(heroPosition);
     });
 
-    Events.on<Level>(CHANGE_LEVEL, this, ({ heroStartPosition }) => {
-      if (heroStartPosition) {
-        this._centerPositionOnTarget(heroStartPosition);
+    Events.on<Level>(CHANGE_LEVEL, this, ({ hero }) => {
+      if (hero) {
+        this._centerPositionOnTarget(hero.position);
       }
     });
   }
 
-  private _centerPositionOnTarget(position: Coords2D): void {
+  private _centerPositionOnTarget(position: PixelUnits2D): void {
     // Create a new position based on the incoming position
     const personHalf = GRID_SIZE / 2;
     const { canvasWidth, canvasHeight } = Game.containerSizes;

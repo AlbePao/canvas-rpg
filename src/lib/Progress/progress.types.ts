@@ -1,14 +1,14 @@
 import type { Directions } from '../../types/directions';
 import type { InventoryItems } from '../Inventory/inventory.types';
 import type { LevelsState } from '../LevelStateManager/levelStateManager.types';
-import type { Coords2D } from '../Vector2/vector2.types';
+import type { GridUnits2D } from '../Vector2/vector2.types';
 
 export interface ProgressData {
   levelId: string;
   storyFlags: string[];
   levelsState: LevelsState;
   hero: {
-    position: Coords2D;
+    position: GridUnits2D;
     facingDirection: Directions;
     inventory: InventoryItems;
   };

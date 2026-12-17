@@ -1,4 +1,4 @@
-import type { Vector2 } from '../../lib/Vector2';
+import type { GameObjectConfig } from '../../lib/GameObject/gameObject.types';
 import type { Directions } from '../../types/directions';
 
 export type LevelTileHeroBehaviorDirection = Directions | 'facingDirection';
@@ -15,9 +15,7 @@ export type LevelTileHeroBehavior =
       speed?: number;
     };
 
-export interface LevelTileConfig {
-  id: string;
+export interface LevelTileConfig extends GameObjectConfig {
   tileName: string;
-  position: Vector2;
   heroBehavior?: LevelTileHeroBehavior;
 }

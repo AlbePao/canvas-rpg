@@ -1,20 +1,20 @@
 import { Events } from '../../lib/Events';
 import { Game } from '../../lib/Game';
 import { GRID_SIZE } from '../../lib/Game/game.constants';
-import { fromGridSize } from '../../lib/Game/game.utils';
+import { neighborCell, pixelsToGridCellExact } from '../../lib/Game/game.utils';
 import { GameObject } from '../../lib/GameObject';
 import { GameRegistry } from '../../lib/GameRegistry';
 import { DIRECTION_TAP } from '../../lib/Input/input.constants';
 import { userPressEnterKeys } from '../../lib/Input/input.utils';
 import { Vector2 } from '../../lib/Vector2';
-import type { Coords2D } from '../../lib/Vector2/vector2.types';
+import type { GridUnits2D } from '../../lib/Vector2/vector2.types';
 import type { Directions } from '../../types/directions';
 import type { CollectibleItemData } from '../Item/item.types';
 import { createItemSprite } from '../Item/item.utils';
 import { MovableObject } from '../MovableObject';
 import { moveTowards } from '../MovableObject/movableObject.utils';
 import { Sprite } from '../Sprite';
-import { HERO_COLLECTS_ITEM, HERO_POSITION, HERO_REQUESTS_ACTION } from './hero.constants';
+import { HERO_COLLECTS_ITEM, HERO_ENTERS_CELL, HERO_POSITION, HERO_REQUESTS_ACTION } from './hero.constants';
 import type { HeroConfig } from './hero.types';
 
 export class Hero extends MovableObject {
@@ -23,20 +23,19 @@ export class Hero extends MovableObject {
   private _lastY?: number;
   private _itemCollectTime = 0;
   private _itemCollectShell: GameObject | null = null;
+  private _lastReachedCell: GridUnits2D;
+  private _lastEmittedCell?: GridUnits2D;
 
-  get gridCoords(): Coords2D {
-    const { x, y } = this.position;
-
-    return {
-      x: fromGridSize(x),
-      y: fromGridSize(y),
-    };
+  get gridCoords(): GridUnits2D {
+    return { ...this._lastReachedCell };
   }
 
   constructor(config: HeroConfig) {
     super(config);
 
     const { id } = config;
+
+    this._lastReachedCell = pixelsToGridCellExact(this.position);
 
     // Opt into being solid
     this.isSolid = true;
@@ -89,11 +88,11 @@ export class Hero extends MovableObject {
     }
 
     // Check for input
-    if (userPressEnterKeys()) {
-      const [x, y] = this.position.toNeighborCoords(this.facingDirection);
+    if (userPressEnterKeys() && this.position.x % GRID_SIZE === 0 && this.position.y % GRID_SIZE === 0) {
+      const cell = neighborCell(pixelsToGridCellExact(this.position), this.facingDirection);
 
       // Look for an object at the next space (according to where Hero is facing)
-      const objectAtPosition = Game.level?.getFirstObjectAt(x, y);
+      const objectAtPosition = Game.level?.getFirstInteractableAt(cell);
 
       if (objectAtPosition) {
         Events.emit<GameObject>(HERO_REQUESTS_ACTION, objectAtPosition);
@@ -105,6 +104,9 @@ export class Hero extends MovableObject {
 
     // Attempt to move again if the hero is at his position
     if (hasArrived) {
+      if (this.position.x % GRID_SIZE === 0 && this.position.y % GRID_SIZE === 0) {
+        this._lastReachedCell = pixelsToGridCellExact(this.position);
+      }
       this.tryMove();
     }
 
@@ -120,6 +122,14 @@ export class Hero extends MovableObject {
     this._lastY = this.position.y;
 
     Events.emit<Vector2>(HERO_POSITION, this.position);
+
+    if (this.position.x % GRID_SIZE === 0 && this.position.y % GRID_SIZE === 0) {
+      const cell = pixelsToGridCellExact(this.position);
+      if (cell.x !== this._lastEmittedCell?.x || cell.y !== this._lastEmittedCell.y) {
+        this._lastEmittedCell = cell;
+        Events.emit<GridUnits2D>(HERO_ENTERS_CELL, cell);
+      }
+    }
   }
 
   protected tryMove(): void {
@@ -168,7 +178,8 @@ export class Hero extends MovableObject {
     this.facingDirection = direction;
 
     // The destination must be free of walls and solid objects (the floor isn't solid)
-    if (level?.isWalkable(nextX, nextY) ?? false) {
+    const nextCell = pixelsToGridCellExact({ x: nextX, y: nextY });
+    if (level?.isWalkable(nextCell) ?? false) {
       this.setNewDestination(nextX, nextY); // O(1) automatic grid update
     }
   }

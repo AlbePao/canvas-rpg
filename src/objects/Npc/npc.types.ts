@@ -8,6 +8,6 @@ export type NpcBehavior = MovableObjectBehavior<
   'stand' | 'walk',
   {
     duration?: number;
-    speed?: number; // Optional walking speed multiplier
+    speed?: number; // Multiplier of the default walking speed
   }
 >;
