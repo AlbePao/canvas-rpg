@@ -20,11 +20,14 @@ export const SizeSchema = CoordinateSchema.extend({
   y: z.number().positive(),
 }).strict() satisfies z.ZodType<GridUnits2D>;
 
-export const WallCoordSchema = z.templateLiteral([
-  z.number().int(),
-  z.literal(','),
-  z.number().int(),
-]) satisfies z.ZodType<GridCoords>;
+export const WallCoordSchema = z.templateLiteral([z.number().int(), z.literal(','), z.number().int()]).refine(
+  (coordinates) =>
+    coordinates.split(',').every((component) => {
+      const value = Number(component);
+      return Number.isSafeInteger(value) && String(value) === component;
+    }),
+  'Grid coordinates must use canonical safe integers (x,y)',
+) satisfies z.ZodType<GridCoords>;
 
 export const MovableObjectBehaviorSchema = z
   .object({

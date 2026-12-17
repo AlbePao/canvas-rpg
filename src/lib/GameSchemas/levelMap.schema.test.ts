@@ -39,6 +39,11 @@ describe('levelMap.schema - Business Logic Validation', () => {
     expect(schema.safeParse(levelWithAssets).success).toBe(true);
   });
 
+  it('rejects noncanonical coordinate keys in tiles and walls', () => {
+    expect(schema.safeParse({ ...levelWithAssets, tiles: { '1,2': 'grass', '01,2': 'water' } }).success).toBe(false);
+    expect(schema.safeParse({ ...levelWithAssets, walls: ['1,2', '01,2'] }).success).toBe(false);
+  });
+
   it('rejects pixel frame sizes in a level background', () => {
     expect(
       schema.safeParse({ ...levelWithAssets, background: { resource: 'background', frameSize: { x: 320, y: 180 } } })

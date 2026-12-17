@@ -1,5 +1,6 @@
 import { neighborCell } from '../../lib/Game/game.utils';
 import type { GameObject } from '../../lib/GameObject';
+import { WallCoordSchema } from '../../lib/GameSchemas/common.schema';
 import type { LevelObjectState } from '../../lib/LevelStateManager/levelStateManager.types';
 import type { GridUnits2D } from '../../lib/Vector2/vector2.types';
 import { Chest } from '../Chest';
@@ -10,12 +11,11 @@ import { Npc } from '../Npc';
 import type { LevelNpc, LevelObjects } from './levelBuilder.types';
 
 export function parseGridCoordinates(coords: string): GridUnits2D {
-  const [xValue, yValue] = coords.split(',');
-
-  if (xValue === undefined || yValue === undefined) {
+  if (!WallCoordSchema.safeParse(coords).success) {
     throw new TypeError(`LevelBuilder: invalid grid coordinates "${coords}"`);
   }
 
+  const [xValue, yValue] = coords.split(',');
   const x = Number(xValue);
   const y = Number(yValue);
 

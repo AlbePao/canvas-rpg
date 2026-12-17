@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PixelPositionSchema, SizeSchema } from './common.schema';
+import { PixelPositionSchema, SizeSchema, WallCoordSchema } from './common.schema';
 
 describe('SizeSchema', () => {
   it('accepts objects with positive numeric x and y coordinates', () => {
@@ -16,4 +16,20 @@ describe('SizeSchema', () => {
 
 it('allows negative and zero pixel positions', () => {
   expect(PixelPositionSchema.parse({ x: -8, y: 0 })).toEqual({ x: -8, y: 0 });
+});
+
+describe('WallCoordSchema', () => {
+  it.each(['0,0', '12,-3', '-9007199254740991,9007199254740991'])(
+    'accepts canonical grid coordinates: %s',
+    (coordinates) => {
+      expect(WallCoordSchema.safeParse(coordinates).success).toBe(true);
+    },
+  );
+
+  it.each(['01,2', '1,02', '-01,2', '-0,2', '1,-0', '9007199254740992,2'])(
+    'rejects ambiguous or unsafe grid coordinates: %s',
+    (coordinates) => {
+      expect(WallCoordSchema.safeParse(coordinates).success).toBe(false);
+    },
+  );
 });

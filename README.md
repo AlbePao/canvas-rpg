@@ -110,7 +110,9 @@ The project keeps game content separate from TypeScript code:
 in [`src/lib/GameSchemas/`](src/lib/GameSchemas/). Validated data is exposed
 through `GameRegistry`. Levels are loaded on demand, including levels connected
 through exits. Level positions, tile and wall keys, and exit destinations are
-integer grid cells, including negative cells. NPC walk `speed` is a multiplier
+integer grid cells, including negative cells. Tile and wall keys use canonical
+safe integer strings such as `"1,-2"`: leading zeros and `-0` are not allowed.
+NPC walk `speed` is a multiplier
 of the default speed. Pixel-based sprite frame sizes and offsets belong to
 asset configuration, not level JSON. Asset frame sizes and decoration sizes
 must be positive; decoration sizes are whole grid units. Sprite offsets may
