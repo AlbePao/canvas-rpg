@@ -3,6 +3,7 @@ import { CHEST_STATUSES } from '../../objects/Chest/chest.constants';
 import { DIRECTIONS } from '../../types/directions';
 import { ITEM_TYPES } from '../GameRegistry/gameRegistry.constants';
 import { GridCellSchema } from '../GameSchemas';
+import type { InventoryItem } from '../Inventory/inventory.types';
 import type { ProgressData } from './progress.types';
 
 const InventoryItemSchema = z
@@ -13,7 +14,7 @@ const InventoryItemSchema = z
     frame: z.number().int().min(0),
     quantity: z.number().int().min(1).max(Number.MAX_SAFE_INTEGER),
   })
-  .strict();
+  .strict() satisfies z.ZodType<InventoryItem>;
 
 const LevelObjectStateSchema = z
   .object({
@@ -33,6 +34,6 @@ export const ProgressDataSchema = z
         facingDirection: z.enum(DIRECTIONS),
         inventory: z.array(InventoryItemSchema),
       })
-      .strict(),
+      .strict() satisfies z.ZodType<ProgressData['hero']>,
   })
   .strict() satisfies z.ZodType<ProgressData>;

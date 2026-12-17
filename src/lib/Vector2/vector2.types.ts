@@ -1,4 +1,4 @@
-interface Units2D {
+export interface Units2D {
   x: number;
   y: number;
 }

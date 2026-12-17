@@ -83,7 +83,7 @@ export const parseAssets = (data: unknown): ParsedConfigWithKeys<AssetsToLoad> =
 
   const AssetsToLoadSchema = z
     .object(Object.fromEntries([...BASE_RESOURCE_KEYS].map((key) => [key, AssetDataSchema])))
-    .catchall(AssetDataSchema);
+    .catchall(AssetDataSchema) satisfies z.ZodType<AssetsToLoad>;
 
   return parseConfigWithKeys(AssetsToLoadSchema, data);
 };

@@ -1,15 +1,15 @@
 import { z } from 'zod';
-import type { LevelBackground, LevelMap } from '../../objects/LevelBuilder/levelBuilder.types';
+import type { LevelBackground, LevelMap, LevelObjects } from '../../objects/LevelBuilder/levelBuilder.types';
 import { GridCellSchema, WallCoordSchema } from './common.schema';
 import type { LevelSchemas } from './gameSchemas.types';
 import { createLevelObjectsSchema } from './levelObjects.schema';
 
 export const createLevelMapSchema = (schemas: LevelSchemas): z.ZodType<LevelMap> => {
-  const levelsIdsSchema = z.enum(schemas.levelsIds);
-  const tileKeysSchema = z.enum(schemas.tileKeys);
-  const assetKeysSchema = z.enum(schemas.assetKeys);
+  const levelsIdsSchema = z.enum(schemas.levelsIds) satisfies z.ZodType<LevelSchemas['levelsIds'][number]>;
+  const tileKeysSchema = z.enum(schemas.tileKeys) satisfies z.ZodType<LevelSchemas['tileKeys'][number]>;
+  const assetKeysSchema = z.enum(schemas.assetKeys) satisfies z.ZodType<LevelSchemas['assetKeys'][number]>;
 
-  const LevelObjectsSchema = createLevelObjectsSchema(schemas);
+  const LevelObjectsSchema = createLevelObjectsSchema(schemas) satisfies z.ZodType<LevelObjects>;
 
   const LevelBackgroundSchema = z
     .object({
@@ -40,5 +40,5 @@ export const createLevelMapSchema = (schemas: LevelSchemas): z.ZodType<LevelMap>
       }
       ids.add(obj.id);
     }
-  });
+  }) satisfies z.ZodType<LevelMap>;
 };

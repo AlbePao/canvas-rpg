@@ -2,7 +2,7 @@ import { z } from 'zod';
 import type { GridCoords } from '../../objects/Level/level.types';
 import type { MovableObjectBehavior } from '../../objects/MovableObject/movableObject.types';
 import { DIRECTIONS } from '../../types/directions';
-import type { GridUnits2D, PixelUnits2D } from '../Vector2/vector2.types';
+import type { GridUnits2D, PixelUnits2D, Units2D } from '../Vector2/vector2.types';
 
 export const LevelsIdsSchema = z.array(z.string()) satisfies z.ZodType<string[]>;
 
@@ -11,10 +11,10 @@ const CoordinateSchema = z
     x: z.number().int(),
     y: z.number().int(),
   })
-  .strict();
+  .strict() satisfies z.ZodType<Units2D>;
 
-export const GridCellSchema: z.ZodType<GridUnits2D> = CoordinateSchema;
-export const PixelPositionSchema: z.ZodType<PixelUnits2D> = CoordinateSchema;
+export const GridCellSchema: z.ZodType<GridUnits2D> = CoordinateSchema satisfies z.ZodType<GridUnits2D>;
+export const PixelPositionSchema: z.ZodType<PixelUnits2D> = CoordinateSchema satisfies z.ZodType<PixelUnits2D>;
 export const SizeSchema = CoordinateSchema.extend({
   x: z.number().positive(),
   y: z.number().positive(),

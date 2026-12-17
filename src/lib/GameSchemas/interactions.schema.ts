@@ -1,9 +1,11 @@
 import { z } from 'zod';
+import type { BattleConfig, BattleRewardsData } from '../../objects/Battle/battle.types';
 import type {
   InteractionConfig,
   InteractionContentConfig,
 } from '../../objects/InteractiveObject/interactiveObject.types';
 import type { SelectionOption } from '../../objects/SelectionBox/selectionBox.types';
+import type { TeamMember } from '../TeamMembers/teamMembers.types';
 
 export const createInteractionConfigSchema = (
   itemKeysSchema: z.ZodType<string>,
@@ -47,9 +49,9 @@ export const createInteractionConfigSchema = (
               legs: z.string(),
               feet: z.string(),
             })
-            .strict(),
+            .strict() satisfies z.ZodType<TeamMember['equipment']>,
         })
-        .strict(),
+        .strict() satisfies z.ZodType<TeamMember>,
     ),
     rewardsData: z
       .object({
@@ -58,8 +60,8 @@ export const createInteractionConfigSchema = (
         itemKeys: z.array(itemKeysSchema),
         experience: z.number().int(),
       })
-      .strict(),
-  });
+      .strict() satisfies z.ZodType<BattleRewardsData>,
+  }) satisfies z.ZodType<BattleConfig>;
 
   const contentFields = {
     text: z.array(z.string()),
@@ -72,15 +74,15 @@ export const createInteractionConfigSchema = (
       ...contentFields,
       addsFlag: z.string().optional(),
       itemKey: itemKeysSchema.optional(),
-    }),
+    }) satisfies z.ZodType<InteractionContentConfig>,
     z.strictObject({
       ...contentFields,
       options: z.array(SelectionOptionSchema),
-    }),
+    }) satisfies z.ZodType<InteractionContentConfig>,
     z.strictObject({
       ...contentFields,
       battle: BattleConfigSchema,
-    }),
+    }) satisfies z.ZodType<InteractionContentConfig>,
   ]) satisfies z.ZodType<InteractionContentConfig>;
 
   return z
