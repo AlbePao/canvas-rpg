@@ -667,7 +667,7 @@ describe('StoryFlags', () => {
 
 ### Covered so far
 
-`GameLoop` (error resilience), `GameObject` (draw order, destroy), `Events`, `Level.isWalkable`, `LevelLoader` (retention/coalescing/validation), `Progress` (save validation), `resolvePublicUrl`, `getScrollOffset`.
+Tests cover core lifecycle and rendering (`GameLoop`, `GameObject`, `Sprite`, `Camera`), events and input, grid and movement, level loading/building and schemas, registries and persistence, and feature behavior including `Hero`, `Npc`, `Battle`, selection boxes, inventory, and text rendering. Tests live alongside their implementations as `*.test.ts`.
 
 ### Still worth testing
 

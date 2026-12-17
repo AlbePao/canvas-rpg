@@ -143,5 +143,7 @@ public/
 ## Project status
 
 Exploration, levels, interactive objects, menus, dialogue, inventory, and
-local save data are implemented. The battle system is still a work in
-progress.
+local save data are implemented. The battle flow is a prototype: battle
+entry/exit and the initial action menu work, but combatant rendering, attack
+and item actions, and turn progression are incomplete. Team-member data is
+also still a placeholder.
