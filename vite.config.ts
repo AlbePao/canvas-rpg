@@ -5,6 +5,7 @@ export default defineConfig({
   base: './',
   test: {
     environment: 'happy-dom',
+    pool: 'vmThreads',
     include: ['src/**/*.test.ts'],
   },
 });

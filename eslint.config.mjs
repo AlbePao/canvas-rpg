@@ -17,8 +17,9 @@ export default defineConfig([
     ],
     languageOptions: {
       parserOptions: {
-        projectService: true,
-        allowDefaultProject: true,
+        projectService: {
+          allowDefaultProject: ['vite.config.ts'],
+        },
       },
     },
     rules: {
