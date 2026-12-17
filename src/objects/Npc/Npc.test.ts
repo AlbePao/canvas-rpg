@@ -107,7 +107,11 @@ describe('NPC dialogue options', () => {
     Events.on(HERO_COLLECTS_ITEM, observer, onItem);
     npc.ready();
 
-    Events.emit(HERO_REQUESTS_ACTION, { position: npc.position });
+    const otherObject = new GameObject({ id: 'overlapping-object', x: config.x, y: config.y });
+    Events.emit(HERO_REQUESTS_ACTION, otherObject);
+    expect(onTextBox).not.toHaveBeenCalled();
+
+    Events.emit<GameObject>(HERO_REQUESTS_ACTION, npc);
     const textBox = onTextBox.mock.calls[0]?.[0];
     expect(textBox).toBeDefined();
     Events.emit(TEXT_BOX_END, textBox);
@@ -132,6 +136,7 @@ describe('NPC dialogue options', () => {
     Events.emit(TEXT_BOX_CLOSE, textBox);
     expect(onItem.mock.calls[0]?.[0].itemKey).toBe('sword');
     npc.destroy();
+    otherObject.destroy();
     observer.destroy();
   });
 });

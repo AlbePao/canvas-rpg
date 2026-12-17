@@ -48,8 +48,8 @@ export class Chest extends InteractiveObject {
   }
 
   override ready(): void {
-    Events.on<GameObject>(HERO_REQUESTS_ACTION, this, ({ position: { x, y } }) => {
-      if (!this.position.matches({ x, y }) || this._status === 'open') {
+    Events.on<GameObject>(HERO_REQUESTS_ACTION, this, (target) => {
+      if (target !== this || this._status === 'open') {
         return;
       }
 

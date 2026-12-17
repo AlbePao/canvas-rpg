@@ -1,6 +1,7 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { Events } from '../../lib/Events';
 import '../../lib/Game';
+import { GameObject } from '../../lib/GameObject';
 import { GameRegistry } from '../../lib/GameRegistry';
 import { LevelStateManager } from '../../lib/LevelStateManager';
 import { Chest } from '../Chest';
@@ -94,7 +95,11 @@ describe('LevelBuilder state restoration', () => {
     firstVisit.ready();
     chest.ready();
     item.ready();
-    Events.emit(HERO_REQUESTS_ACTION, { position: chest.position });
+    const otherObject = new GameObject({ id: 'overlapping-object', x: 1, y: 0 });
+    Events.emit<GameObject>(HERO_REQUESTS_ACTION, otherObject);
+    expect(chest.status).toBe('closed');
+    Events.emit<GameObject>(HERO_REQUESTS_ACTION, chest);
+    otherObject.destroy();
     Events.emit(HERO_ENTERS_CELL, { x: 2, y: 0 });
 
     expect(chest.status).toBe('open');

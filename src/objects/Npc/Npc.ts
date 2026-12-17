@@ -67,10 +67,14 @@ export class Npc extends MovableObject {
   override ready(): void {
     super.ready();
 
-    Events.on<GameObject>(HERO_REQUESTS_ACTION, this, ({ position: { x, y } }) => {
+    Events.on<GameObject>(HERO_REQUESTS_ACTION, this, (target) => {
+      if (target !== this) {
+        return;
+      }
+
       const content = this.getContent();
 
-      if (!this.position.matches({ x, y }) || !content) {
+      if (!content) {
         return;
       }
 
