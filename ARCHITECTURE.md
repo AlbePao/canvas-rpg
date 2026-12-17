@@ -9,12 +9,15 @@ This file covers implementation details and design decisions that are too deep f
 Introduced to deduplicate identical logic between `Hero.ts` and `Npc.ts`. Houses:
 
 - `facingDirection: Directions` (mutable, default `'down'`)
-- `destinationPosition: Vector2` (exposed through a getter; mutate it only through `setNewDestination()` so the level spatial grid stays synchronized)
+- `destinationPosition: Vector2` (exposed through a getter; call `setNewDestination()` to update the target and keep the level spatial grid synchronized)
 - `protected abstract readonly body: Sprite` — subclasses must supply their own body sprite
 - `protected isLocked` / `protected walkingSpeed` (mutable — Npc changes `walkingSpeed` per behavior)
-- `override ready()`: subscribes to `PAUSE_ON/OFF`, `TEXT_BOX_OPEN/CLOSE`, `SCREEN_TRANSITION_START/END` to toggle `isLocked` and pause/resume `body.animations`. Subclasses MUST call `super.ready()` first.
+- `setNewDestination(x, y)`: updates the registered spatial-grid cell immediately; the object's rendered position then interpolates toward the reserved cell. Never mutate `destinationPosition` directly.
+- `override ready()`: registers the initial spatial position and subscribes to battle, cutscene, pause, text-box, and screen-transition start/end events. Each lock source is tracked independently, so movement and `body.animations` resume only after every active lock has cleared. Subclasses MUST call `super.ready()` first.
 - `protected changeFacingDirection(direction)`: updates `facingDirection` + plays the matching standing-direction animation
 - `protected createShadowSprite(id)`: shared shadow Sprite factory (frameSize 32x32, offset `(-8,-19)`)
+
+`Hero` and `Npc` share this spatial reservation and lock behavior, but keep their movement drivers distinct: the Hero responds to player input, while the NPC advances its configured `walk`/`stand` behavior sequence. NPC walk speed is a multiplier of `DEFAULT_WALKING_SPEED`.
 
 **Inheritance direction decision**: `MovableObject extends InteractiveObject` (not the reverse) so that `Chest` (which extends `InteractiveObject` directly, and is stationary) is NOT polluted with movement fields. Tradeoff: `Hero` inherits dialogue capability (`getContent()`) it doesn't use, but doesn't need to pass a dummy `interactionConfig` anymore — `interactionConfig` is optional on `InteractiveObjectConfig` and defaults to empty content.
 
@@ -102,5 +105,5 @@ typed as the `BackdropFrames` tuple in `boxBackdrop.types.ts`, while
 - **Save storage**: `Progress` and game settings use the asynchronous `Storage` API, configured via `STORAGE_BACKEND` in `src/lib/Storage/storage.constants.ts` as `localStorage` (default), `sessionStorage`, or `indexedDB`. The existing `saveData` and `gameSettings` keys are retained; changing backends does not migrate data. `clear()` clears the selected storage area, including game settings; IndexedDB uses a dedicated database. Browser storage errors propagate to the caller.
 - **Fixed timestep**: Deterministic gameplay (16.67ms/frame)
 - **Declarative animations**: `FrameIndexPattern` + `public/json/config/animations.json` define timing, not per-object TypeScript files
-- **Grid-based spatial structure**: Simple collision detection via `Level.isWalkable()` (built on `isSpaceFree()` and `Set<string>` wall coordinates, plus solid objects in the spatial grid)
+- **Grid-based spatial structure**: Simple collision detection via `Level.isWalkable()` (using `Set<string>` wall coordinates and solid objects in the spatial grid)
 - **Data-driven over hardcoded**: assets/items/levels/animations are JSON validated by Zod (`GameSchemas`) and loaded into `GameRegistry` — see [AGENTS.md - Data-Driven Architecture](AGENTS.md#data-driven-architecture-configlevels)

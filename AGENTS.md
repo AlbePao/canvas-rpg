@@ -72,6 +72,8 @@ class GameObject {
 
 **Base class hierarchy for interactive/movable objects**: `GameObject` → [InteractiveObject](src/objects/InteractiveObject/InteractiveObject.ts) (dialogue/content via `interactionConfig`, used by `Npc`/`Chest`) → [MovableObject](src/objects/MovableObject/MovableObject.ts) (adds `facingDirection`, `destinationPosition`, optional `behaviorConfig` patrol loop, used by `Hero`/`Npc`).
 
+`MovableObject` owns shared movement locking for battle, cutscene, pause, dialogue, and screen-transition events. Lock sources are tracked independently, so clearing one source does not resume movement or animation while another is still active. Its `setNewDestination()` method updates the level's spatial grid before visual interpolation begins; subclasses must use it instead of mutating `destinationPosition` directly.
+
 ### Event System (Singleton)
 
 Global event bus at [Events.ts](src/lib/Events/Events.ts). Subscribe with:
@@ -99,6 +101,8 @@ Common events (each defined in the relevant feature's `*.constants.ts` file):
 - `CHANGE_LEVEL` ([level.constants.ts](src/objects/Level/level.constants.ts)) - New level loaded
 - `TEXT_BOX_OPEN` / `TEXT_BOX_CLOSE` / `TEXT_BOX_END` ([textBox.constants.ts](src/objects/TextBox/textBox.constants.ts)) - Dialogue lifecycle
 - `PAUSE_ON` / `PAUSE_OFF` ([pauseMenu.constants.ts](src/objects/PauseMenu/pauseMenu.constants.ts)) - Pause toggle
+- `BATTLE_START` / `BATTLE_END` ([battle.constants.ts](src/objects/Battle/battle.constants.ts)) - Battle lifecycle and movement locks
+- `CUTSCENE_START` / `CUTSCENE_END` ([movableObject.constants.ts](src/objects/MovableObject/movableObject.constants.ts)) - Cutscene state and movement locks
 
 Events auto-cleanup when `GameObject.destroy()` is called.
 
@@ -110,7 +114,6 @@ Grid/movement utilities are **plain exported functions**, not methods on a `Game
 
 - `gridUnitsToPixels(n)` / `pixelsToGridUnits(n)` - [src/lib/Game/game.utils.ts](src/lib/Game/game.utils.ts) — convert scalar grid units ⇄ pixels
 - `worldPixelsToGridCellExact`, `worldPixelsToContainingCell`, `neighborCell` — pixel-to-cell conversions and cell neighbors
-- `isSpaceFree(cell, walls)` - [src/objects/Level/level.utils.ts](src/objects/Level/level.utils.ts) — collision detection against a `Walls` (`Set<string>`) set
 - `Level.isWalkable(cell)` - [src/objects/Level/Level.ts](src/objects/Level/Level.ts) — checks walls and solid objects using grid cell coordinates.
 - `moveTowards(gameObject, destinationPosition, speed)` - [src/objects/MovableObject/movableObject.utils.ts](src/objects/MovableObject/movableObject.utils.ts) — smooth lerp toward destination, returns remaining distance
 - [Vector2.ts](src/lib/Vector2/Vector2.ts) - Runtime pixel positions
@@ -122,6 +125,8 @@ import { moveTowards } from '../MovableObject';
 
 const distance = moveTowards(this, this.destinationPosition, this.walkingSpeed); // Smooth lerp
 ```
+
+For `Hero` and `Npc`, always set a movement target with `setNewDestination(x, y)`. It reserves the destination cell in `Level` immediately while the object's rendered position interpolates toward it; changing `destinationPosition` directly leaves collision and interaction lookups out of sync.
 
 ## File Organization Conventions
 
@@ -582,7 +587,7 @@ console.log(this.sprite.animations.currentFrame);
 
 1. Set `isSolid = true` on blocking objects
 2. Walls registered in level (`walls` array in the level JSON)
-3. `isSpaceFree()` ([level.utils.ts](src/objects/Level/level.utils.ts)) called with correct parameters
+3. `Level.isWalkable()` ([Level.ts](src/objects/Level/Level.ts)) called with the correct cell coordinates
 
 **Solution**:
 
@@ -688,7 +693,7 @@ describe('StoryFlags', () => {
 ### Naming Conventions
 
 - **Classes**: PascalCase (`Hero`, `Npc`, `GameLoop`)
-- **Functions/variables**: camelCase (`moveTowards`, `isSpaceFree`)
+- **Functions/variables**: camelCase (`moveTowards`, `isWalkable`)
 - **Constants**: UPPER_SNAKE_CASE (`GRID_SIZE`, `HERO_POSITION`)
 - **Private members**: `_underscorePrefix` (required by ESLint — `@typescript-eslint/naming-convention`)
 
@@ -871,7 +876,7 @@ Events.on('*', this, (eventName: string) => {
 ### For Optimization
 
 - Profile rendering in [Main.ts](src/objects/Main/Main.ts) draw method
-- Check collision detection via `isSpaceFree()` ([level.utils.ts](src/objects/Level/level.utils.ts))
+- Check collision detection via `Level.isWalkable()` ([Level.ts](src/objects/Level/Level.ts))
 - Optimize sprite batching in [Sprite.ts](src/objects/Sprite/Sprite.ts)
 
 ## Architecture Documentation

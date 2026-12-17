@@ -13,9 +13,9 @@ import {
   DEFAULT_WALKING_SPEED,
   MOVABLE_OBJECT_LOCK_SOURCES,
   MOVABLE_OBJECT_UNLOCK_SOURCES,
+  STANDING_FRAMES,
 } from './movableObject.constants';
 import type { MovableObjectBehavior, MovableObjectConfig, MovableObjectLockReason } from './movableObject.types';
-import { getStandingFrame } from './movableObject.utils';
 
 /**
  * Shared base for any grid-walking GameObject (Hero, Npc): tracks facing direction and a
@@ -157,7 +157,7 @@ export abstract class MovableObject extends InteractiveObject {
 
   protected changeFacingDirection(direction: Directions): void {
     this.facingDirection = direction;
-    this.body.animations?.play(getStandingFrame(direction));
+    this.body.animations?.play(STANDING_FRAMES[direction]);
   }
 
   protected createShadowSprite(id: string): Sprite {

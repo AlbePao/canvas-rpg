@@ -79,9 +79,12 @@ Key systems include:
 - **Events:** The shared event bus coordinates movement, interactions, level
   changes, dialogue, menus, and transitions.
 - **Movement:** Hero and NPCs move on the grid, check walls and solid objects,
-  and interpolate pixel positions between destination cells. Level JSON and
-  spatial lookups use grid cells. `GameObject` constructor `x/y` use grid units;
-  runtime positions and sprite asset sizes and offsets use logical pixels.
+  and interpolate pixel positions between destination cells. `MovableObject`
+  reserves each destination in the level spatial grid through
+  `setNewDestination()` before interpolation; do not modify that target
+  directly. Level JSON and spatial lookups use grid cells. `GameObject`
+  constructor `x/y` use grid units; runtime positions and sprite asset sizes
+  and offsets use logical pixels.
 - **Persistence:** `Progress` uses the asynchronous `Storage` API. It defaults
   to browser `localStorage` and also supports `sessionStorage` and `indexedDB`;
   choose the backend in `src/lib/Storage/storage.constants.ts`. Switching

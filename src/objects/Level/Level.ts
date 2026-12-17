@@ -6,7 +6,6 @@ import { InteractiveObject } from '../InteractiveObject';
 import { LevelTile } from '../LevelTile';
 import type { Sprite } from '../Sprite';
 import type { GridCoords, LevelConfig, Walls } from './level.types';
-import { isSpaceFree } from './level.utils';
 
 // This class can be used to create a new level or to instance a new level from a config passed to LevelBuilder
 export class Level extends GameObject {
@@ -109,7 +108,7 @@ export class Level extends GameObject {
 
   // A cell can be entered only if it's not a wall and no solid object occupies it
   isWalkable(position: GridUnits2D, ignore?: GameObject): boolean {
-    return isSpaceFree(position, this.walls) && !this.hasSolidObjectAt(position, ignore);
+    return !this.walls.has(`${position.x},${position.y}`) && !this.hasSolidObjectAt(position, ignore);
   }
 
   hasSolidObjectAt(position: GridUnits2D, ignore?: GameObject): boolean {

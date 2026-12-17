@@ -1,4 +1,6 @@
+import type { StandingFrame } from '../../lib/Animations/animations.types';
 import { SCREEN_TRANSITION_END, SCREEN_TRANSITION_START } from '../../lib/ScreenTransition/screenTransition.constants';
+import type { Directions } from '../../types/directions';
 import { BATTLE_END, BATTLE_START } from '../Battle/battle.constants';
 import { PAUSE_OFF, PAUSE_ON } from '../PauseMenu/pauseMenu.constants';
 import { TEXT_BOX_CLOSE, TEXT_BOX_OPEN } from '../TextBox/textBox.constants';
@@ -15,6 +17,13 @@ export const CUTSCENE_END = 'CUTSCENE_END';
 export const BEHAVIOR_SCHEDULE_DELAY = 10;
 export const BEHAVIOR_RETRY_DELAY = 250;
 export const CUTSCENE_BEHAVIOR_RETRY_DELAY = 1000;
+
+export const STANDING_FRAMES: Record<Directions, StandingFrame> = {
+  up: 'standUp',
+  down: 'standDown',
+  left: 'standLeft',
+  right: 'standRight',
+};
 
 // Locking events
 export const MOVABLE_OBJECT_LOCK_SOURCES: MovableObjectLockSource[] = [

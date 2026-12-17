@@ -1,19 +1,5 @@
-import type { StandingFrame } from '../../lib/Animations/animations.types';
 import type { GameObject } from '../../lib/GameObject';
 import type { Vector2 } from '../../lib/Vector2';
-import type { Directions } from '../../types/directions';
-
-export function getStandingFrame(direction: Directions): StandingFrame {
-  if (direction === 'up') {
-    return 'standUp';
-  } else if (direction === 'left') {
-    return 'standLeft';
-  } else if (direction === 'right') {
-    return 'standRight';
-  }
-
-  return 'standDown';
-}
 
 export function moveTowards(person: GameObject, destinationPosition: Vector2, speed: number): number {
   const distanceTravelX = destinationPosition.x - person.position.x;

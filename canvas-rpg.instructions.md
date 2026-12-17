@@ -27,6 +27,8 @@ Key principles:
 - Composition over inheritance: nest GameObjects via `addChild()`
 - Deterministic gameplay: same inputs = same outputs
 - Grid-based movement: level JSON, `GameObject` constructor `x/y`, saved positions, walls and spatial lookups use grid units; runtime positions use logical pixels. `GameObject` converts constructor coordinates once. Use `worldPixelsToGridCellExact` or `worldPixelsToContainingCell` from `game.utils` as appropriate.
+- Movable-object destinations: `Hero` and `Npc` must set movement targets through `MovableObject.setNewDestination()` so the level spatial grid reserves the target cell before pixel interpolation. Do not mutate `destinationPosition` directly.
+- Independent movement locks: `MovableObject` tracks battle, cutscene, pause, text-box, and transition locks separately; movement and body animation resume only after all active lock sources clear.
 - Event-driven communication: use `Events.on(eventName, this, callback)` — requires `this` as caller for auto-cleanup
 - Data-driven config: assets/animations/items/levels live in `public/json/config/` and `public/json/levels/`, validated by Zod schemas in `src/lib/GameSchemas/` and loaded into `GameRegistry`
 
@@ -115,7 +117,7 @@ See [AGENTS.md - Troubleshooting Guide](AGENTS.md#troubleshooting-guide) for com
 - **Sprite problems**: Verify sprite ID exists in `GameRegistry.assets` / [public/json/config/assets.json](public/json/config/assets.json), check frame indices bounds
 - **Event not firing**: Confirm event name in the feature's `*.constants.ts`, subscriber in `ready()` (not constructor), `this` passed as caller
 - **Memory leaks**: Ensure `destroy()` called, event subscribers cleaned up
-- **Collision issues**: Check `isSolid = true`, walls in level JSON, `isSpaceFree()` ([src/objects/Level/level.utils.ts](src/objects/Level/level.utils.ts)) logic
+- **Collision issues**: Check `isSolid = true`, walls in level JSON, `Level.isWalkable()` ([src/objects/Level/Level.ts](src/objects/Level/Level.ts)) logic
 
 ## Where to Find Things
 

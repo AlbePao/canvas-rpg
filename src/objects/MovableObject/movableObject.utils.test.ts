@@ -1,18 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { GameObject } from '../../lib/GameObject';
 import { Vector2 } from '../../lib/Vector2';
-import { getStandingFrame, moveTowards } from './movableObject.utils';
+import { moveTowards } from './movableObject.utils';
 
 describe('movable object utilities', () => {
-  it.each([
-    ['up', 'standUp'],
-    ['down', 'standDown'],
-    ['left', 'standLeft'],
-    ['right', 'standRight'],
-  ] as const)('maps %s to its standing animation', (direction, frame) => {
-    expect(getStandingFrame(direction)).toBe(frame);
-  });
-
   it('moves directly to the destination when it is within one step', () => {
     const object = new GameObject({ id: 'mover', x: 0, y: 0 });
 
