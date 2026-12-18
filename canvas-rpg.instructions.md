@@ -26,7 +26,7 @@ Key principles:
 
 - Composition over inheritance: nest GameObjects via `addChild()`
 - Deterministic gameplay: same inputs = same outputs
-- Grid-based movement: level JSON, `GameObject` constructor `x/y`, saved positions, walls and spatial lookups use grid units; runtime positions use logical pixels. `GameObject` converts constructor coordinates once. Use `worldPixelsToGridCellExact` or `worldPixelsToContainingCell` from `game.utils` as appropriate.
+- Grid-based movement: level JSON, `GameObject` constructor `x/y`, saved positions, walls and spatial lookups use grid units; runtime positions use logical pixels. `GameObject` converts constructor coordinates once. Use `pixelsToGridCellExact` or `pixelsToContainingCell` from `game.utils` as appropriate.
 - Movable-object destinations: `Hero` and `Npc` must set movement targets through `MovableObject.setNewDestination()` so the level spatial grid reserves the target cell before pixel interpolation. Do not mutate `destinationPosition` directly.
 - Independent movement locks: `MovableObject` tracks battle, cutscene, pause, text-box, and transition locks separately; movement and body animation resume only after all active lock sources clear.
 - Event-driven communication: use `Events.on(eventName, this, callback)` — requires `this` as caller for auto-cleanup

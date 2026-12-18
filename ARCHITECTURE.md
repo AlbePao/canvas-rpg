@@ -15,7 +15,7 @@ Introduced to deduplicate identical logic between `Hero.ts` and `Npc.ts`. Houses
 - `setNewDestination(x, y)`: updates the registered spatial-grid cell immediately; the object's rendered position then interpolates toward the reserved cell. Never mutate `destinationPosition` directly.
 - `override ready()`: registers the initial spatial position and subscribes to battle, cutscene, pause, text-box, and screen-transition start/end events. Each lock source is tracked independently, so movement and `body.animations` resume only after every active lock has cleared. Subclasses MUST call `super.ready()` first.
 - `protected changeFacingDirection(direction)`: updates `facingDirection` + plays the matching standing-direction animation
-- `protected createShadowSprite(id)`: shared shadow Sprite factory (frameSize 32x32, offset `(-8,-19)`)
+- `protected createShadowSprite(id)`: shared shadow Sprite factory using the frame size and pixel offset of the `shadow` asset in `assets.json` (currently 32x32 at `(-8,-19)`)
 
 `Hero` and `Npc` share this spatial reservation and lock behavior, but keep their movement drivers distinct: the Hero responds to player input, while the NPC advances its configured `walk`/`stand` behavior sequence. NPC walk speed is a multiplier of `DEFAULT_WALKING_SPEED`.
 
@@ -105,5 +105,5 @@ typed as the `BackdropFrames` tuple in `boxBackdrop.types.ts`, while
 - **Save storage**: `Progress` and game settings use the asynchronous `Storage` API, configured via `STORAGE_BACKEND` in `src/lib/Storage/storage.constants.ts` as `localStorage` (default), `sessionStorage`, or `indexedDB`. The existing `saveData` and `gameSettings` keys are retained; changing backends does not migrate data. `clear()` clears the selected storage area, including game settings; IndexedDB uses a dedicated database. Browser storage errors propagate to the caller.
 - **Fixed timestep**: Deterministic gameplay (16.67ms/frame)
 - **Declarative animations**: `FrameIndexPattern` + `public/json/config/animations.json` define timing, not per-object TypeScript files
-- **Grid-based spatial structure**: Simple collision detection via `Level.isWalkable()` (using `Set<string>` wall coordinates and solid objects in the spatial grid)
+- **Grid-based spatial structure**: Simple collision detection via `Level.isWalkable()` (using `Set<GridCoords>` wall cells and solid objects in the spatial grid)
 - **Data-driven over hardcoded**: assets/items/levels/animations are JSON validated by Zod (`GameSchemas`) and loaded into `GameRegistry` — see [AGENTS.md - Data-Driven Architecture](AGENTS.md#data-driven-architecture-configlevels)

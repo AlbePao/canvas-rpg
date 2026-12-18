@@ -113,7 +113,7 @@ Events auto-cleanup when `GameObject.destroy()` is called.
 Grid/movement utilities are **plain exported functions**, not methods on a `Game` instance — import them from where they're defined:
 
 - `gridUnitsToPixels(n)` / `pixelsToGridUnits(n)` - [src/lib/Game/game.utils.ts](src/lib/Game/game.utils.ts) — convert scalar grid units ⇄ pixels
-- `worldPixelsToGridCellExact`, `worldPixelsToContainingCell`, `neighborCell` — pixel-to-cell conversions and cell neighbors
+- `pixelsToGridCellExact`, `pixelsToContainingCell`, `neighborCell` — pixel-to-cell conversions and cell neighbors
 - `Level.isWalkable(cell)` - [src/objects/Level/Level.ts](src/objects/Level/Level.ts) — checks walls and solid objects using grid cell coordinates.
 - `moveTowards(gameObject, destinationPosition, speed)` - [src/objects/MovableObject/movableObject.utils.ts](src/objects/MovableObject/movableObject.utils.ts) — smooth lerp toward destination, returns remaining distance
 - [Vector2.ts](src/lib/Vector2/Vector2.ts) - Runtime pixel positions
@@ -314,7 +314,7 @@ const rod = new CollectibleItem({ id: 'rod1', x: 3, y: 3, itemKey: 'rod' });
 level.addChild(rod);
 
 // Listen for item collection events
-Events.on(HERO_COLLECTS_ITEM, this, (itemKey: string) => {
+Events.on<CollectibleItemData>(HERO_COLLECTS_ITEM, this, ({ itemKey }) => {
   Inventory.add(itemKey);
 });
 ```
@@ -401,8 +401,8 @@ These systems are fully functional but not described in existing docs. They're i
 The camera follows the hero and manages the viewport. It's a child GameObject of [Main](src/objects/Main/Main.ts).
 
 - **Triggered by**: `HERO_POSITION` and `CHANGE_LEVEL` events
-- **Updates**: Canvas transform to keep hero centered (with slight offset)
-- **Performance**: Uses integer pixel quantization (`Math.floor()`) to prevent jitter
+- **Updates**: Its own position, centering the hero's 16px cell in the canvas
+- **Rendering**: [gameCanvas.ts](src/lib/Game/gameCanvas.ts) translates the canvas by the camera position, rounded down with `Math.floor()` to prevent jitter
 
 **Usage** (automatic):
 
@@ -449,7 +449,7 @@ Singleton for game persistence through the asynchronous `Storage` API.
 - **Game settings**: `Game` loads `gameSettings` from the same backend at startup; `await Game.updateSetting(key, value)` persists changes before applying them.
 - **Save**: `await Progress.save(data: ProgressData)` — serializes to the `saveData` key
 - **Load**: `await Progress.getSaveFile()` — returns parsed save or `null`
-- **Data**: `{ levelId, storyFlags, levelsState, hero: { position, direction, inventory } }`
+- **Data**: `{ levelId, storyFlags, levelsState, hero: { position, facingDirection, inventory } }`; `hero.position` is a grid cell
 - **Triggered by**: `PAUSE_SAVE_GAME` event from PauseMenu
 
 ### LevelStateManager
@@ -502,7 +502,7 @@ In-game pause overlay. Extends `SelectionBox`.
 
 ### Menu System
 
-- **[MenuScreen](src/objects/MenuScreen/MenuScreen.ts)** (abstract base): Generic menu shell with `SelectionBox` navigation, item list, and close-transition animation. `PauseMenu`, `InventoryScreen`, and `TeamScreen` extend it.
+- **[MenuScreen](src/objects/MenuScreen/MenuScreen.ts)** (abstract base): Generic menu shell with `SelectionBox` navigation, item list, and close-transition animation. `InventoryScreen` and `TeamScreen` extend it; `PauseMenu` extends `SelectionBox` directly.
 - **[SelectionBox](src/objects/SelectionBox/SelectionBox.ts)** (abstract base): Arrow-indicator-driven menu selection UI (up/down/left/right navigation, open/close/selection events). Used directly by `TitleScreen`/`PauseMenu` and indirectly via `MenuScreen`.
 - **[SettingsMenu](src/objects/SettingsMenu/SettingsMenu.ts)**: Pause-menu sub-screen that persists battle-animation and text-speed settings through `Game.updateSetting()`; it extends `GameObject` directly, not `MenuScreen`.
 - **[BoxBackdrop](src/objects/BoxBackdrop/BoxBackdrop.ts)**: Procedural 3×3 sprite compositor for UI box borders + tiled center, used by menus/dialogue boxes.
@@ -576,9 +576,9 @@ console.log(GameRegistry.assets.get('your-sprite-id'));
 **Solution**:
 
 ```typescript
-// Log current animation state
-console.log(this.sprite.animations.currentAnimation);
-console.log(this.sprite.animations.currentFrame);
+// Log the current animation frame and the frame rendered by the sprite
+console.log(this.body.animations?.frame);
+console.log(this.body.frame);
 ```
 
 ### Issue: Collision doesn't work
@@ -593,7 +593,7 @@ console.log(this.sprite.animations.currentFrame);
 
 ```typescript
 // In Level.ts, verify walls are set
-console.log('Walls:', this.walls); // Should be Set<string> of "x,y" coords
+console.log('Walls:', this.walls); // Set<GridCoords> of "x,y" grid cells
 ```
 
 ### Issue: Event subscribers not firing
@@ -608,9 +608,9 @@ console.log('Walls:', this.walls); // Should be Set<string> of "x,y" coords
 **Solution**:
 
 ```typescript
-// Debug all events — note: requires a valid caller GameObject
-Events.on('*', this, (eventName: string) => {
-  console.log(`EVENT: ${eventName}`);
+// Events has no wildcard listener: subscribe to the exact event name
+Events.on<CollectibleItemData>(HERO_COLLECTS_ITEM, this, (data) => {
+  console.log('HERO_COLLECTS_ITEM', data);
 });
 ```
 
@@ -839,9 +839,11 @@ if (this.isSolid) {
 
 ### Event Debugging
 
+`Events` has no wildcard listener. Subscribe to a specific event, or temporarily log `eventName` and `value` in `Events.emit()` to trace every emitted event:
+
 ```typescript
-Events.on('*', this, (eventName: string) => {
-  console.log(`EVENT: ${eventName}`);
+Events.on<Vector2>(HERO_POSITION, this, (position) => {
+  console.log('HERO_POSITION', position.x, position.y);
 });
 ```
 
