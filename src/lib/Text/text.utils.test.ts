@@ -36,16 +36,17 @@ describe('sprite text utilities', () => {
     expect(line?.words[0]?.chars[0]?.sprite.id).toBe('dialogue-char-A');
   });
 
-  it('draws each character with spacing and returns the total line width', () => {
-    const [line] = createSpriteTextLines(['AB'], 'draw-test');
-    const drawImage = vi.fn();
-    const context = { drawImage } as unknown as CanvasRenderingContext2D;
+  it('draws characters with character and word spacing', () => {
+    const { words } = createSpriteTextLine('AB A', 'draw-test');
+    const drawImage = vi.fn<(...args: unknown[]) => void>();
+    const context: Pick<CanvasRenderingContext2D, 'drawImage'> = { drawImage };
 
-    const width = drawTextLine(context, line?.words ?? [], 10, 20);
+    drawTextLine(context as CanvasRenderingContext2D, words, 10, 20);
 
-    expect(width).toBe(11);
-    expect(drawImage).toHaveBeenCalledTimes(2);
-    expect(drawImage.mock.calls[0]?.[5]).toBe(5);
-    expect(drawImage.mock.calls[1]?.[5]).toBe(8);
+    expect(drawImage.mock.calls.map(([, , , , , x, y]) => [x, y])).toEqual([
+      [5, 20],
+      [8, 20],
+      [16, 20],
+    ]);
   });
 });

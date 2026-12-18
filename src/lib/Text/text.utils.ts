@@ -55,18 +55,15 @@ export function drawTextWord(
   return cursor - x + WORD_SPACING;
 }
 
-// Draws a single line of sprite-text and returns the width in pixel of the drawn text
 export function drawTextLine(
   ctx: CanvasRenderingContext2D,
   words: Word[],
   drawPositionX: number,
   drawPositionY: number,
-): number {
+): void {
   let currentX = drawPositionX;
 
   for (const word of words) {
     currentX += drawTextWord(ctx, word, currentX, drawPositionY);
   }
-
-  return currentX - drawPositionX;
 }
