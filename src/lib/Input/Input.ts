@@ -1,6 +1,6 @@
 import type { Directions } from '../../types/directions';
 import { Events } from '../Events';
-import { DIRECTION_KEYS, DIRECTION_TAP, HOLD_THRESHOLD } from './input.constants';
+import { DIRECTION_TAP, HOLD_THRESHOLD, KEY_CODES_BY_DIRECTION } from './input.constants';
 import { getDirectionFromCode } from './input.utils';
 
 export class Input {
@@ -60,8 +60,9 @@ export class Input {
 
   private readonly _handleKeyDown = (event: KeyboardEvent): void => {
     const { code, repeat } = event;
+    const direction = getDirectionFromCode(code);
 
-    if (DIRECTION_KEYS.has(code)) {
+    if (direction) {
       event.preventDefault();
     }
 
@@ -72,13 +73,14 @@ export class Input {
     this._pressedKeys.add(code);
     this._justPressedKeys.add(code);
 
-    const direction = getDirectionFromCode(code);
     if (!direction) {
       return;
     }
 
-    this._pressedDirections.add(direction);
-    this._directionPressTime[direction] = performance.now();
+    if (!this._pressedDirections.has(direction)) {
+      this._pressedDirections.add(direction);
+      this._directionPressTime[direction] = performance.now();
+    }
 
     if (this._heldDirections.length > 0) {
       this._pushDirectionFront(direction);
@@ -87,10 +89,12 @@ export class Input {
 
   private readonly _handleKeyUp = (event: KeyboardEvent): void => {
     const { code } = event;
-    this._pressedKeys.delete(code);
+    if (!this._pressedKeys.delete(code)) {
+      return;
+    }
 
     const direction = getDirectionFromCode(code);
-    if (!direction) {
+    if (!direction || KEY_CODES_BY_DIRECTION[direction].some((alias) => this._pressedKeys.has(alias))) {
       return;
     }
 

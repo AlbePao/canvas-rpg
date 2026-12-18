@@ -17,4 +17,12 @@ export const KEY_TO_DIRECTION: ReadonlyRecord<string, Directions> = {
   KeyD: 'right',
 };
 
-export const DIRECTION_KEYS = new Set(Object.keys(KEY_TO_DIRECTION));
+export const KEY_CODES_BY_DIRECTION: Record<Directions, string[]> = {
+  up: [],
+  down: [],
+  left: [],
+  right: [],
+};
+for (const [code, direction] of Object.entries(KEY_TO_DIRECTION)) {
+  KEY_CODES_BY_DIRECTION[direction].push(code);
+}

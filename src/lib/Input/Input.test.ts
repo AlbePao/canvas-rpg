@@ -3,7 +3,7 @@ import { Events } from '../Events';
 import { Game } from '../Game';
 import { GameObject } from '../GameObject';
 import { DIRECTION_TAP, HOLD_THRESHOLD } from './input.constants';
-import { getDirectionFromCode } from './input.utils';
+import { getDirectionFromCode, userPressDirectionKeys } from './input.utils';
 
 describe('input utilities', () => {
   it('maps supported key codes to directions and ignores other keys', () => {
@@ -73,6 +73,26 @@ describe('Input', () => {
 
     expect(input.isPressed('ArrowLeft')).toBe(false);
     expect(input.getActionJustPressed('ArrowLeft')).toBe(false);
+    expect(input.direction).toBeNull();
+  });
+
+  it.each(['ArrowUp', 'KeyW'])('recognizes %s as a new up action', (code) => {
+    document.dispatchEvent(new KeyboardEvent('keydown', { code }));
+    expect(userPressDirectionKeys('up')).toBe(true);
+    input.update();
+    expect(userPressDirectionKeys('up')).toBe(false);
+  });
+
+  it('keeps walking while a second key for the same direction is still held', () => {
+    const now = vi.spyOn(performance, 'now').mockReturnValue(1000);
+    document.dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowUp' }));
+    now.mockReturnValue(1000 + HOLD_THRESHOLD);
+    input.update();
+    document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW' }));
+    document.dispatchEvent(new KeyboardEvent('keyup', { code: 'ArrowUp' }));
+
+    expect(input.direction).toBe('up');
+    document.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW' }));
     expect(input.direction).toBeNull();
   });
 });
