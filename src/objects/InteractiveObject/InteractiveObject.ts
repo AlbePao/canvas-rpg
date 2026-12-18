@@ -1,5 +1,7 @@
 import { GameObject } from '../../lib/GameObject';
 import { StoryFlags } from '../../lib/StoryFlags';
+import { TextBox } from '../TextBox';
+import type { TextBoxConfig } from '../TextBox/textBox.types';
 import type {
   InteractionContent,
   InteractionContentConfig,
@@ -43,5 +45,15 @@ export abstract class InteractiveObject extends GameObject {
       options,
       payload,
     };
+  }
+
+  protected createDialogue(config: Pick<TextBoxConfig, 'text' | 'portraitFrame' | 'autoClose'>): TextBox {
+    return new TextBox({ id: `text-box-for-${this.id}`, ...config });
+  }
+
+  protected applyInteractionFlag({ addsFlag }: InteractionPayload): void {
+    if (addsFlag) {
+      StoryFlags.add(addsFlag);
+    }
   }
 }

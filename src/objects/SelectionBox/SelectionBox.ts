@@ -2,7 +2,7 @@ import { Events } from '../../lib/Events';
 import { Game } from '../../lib/Game';
 import { GameObject } from '../../lib/GameObject';
 import { userPressDirectionKeys, userPressEnterKeys } from '../../lib/Input/input.utils';
-import { type Line, calculateTextWidth, createSpriteTextLines, drawTextLine } from '../../lib/Text';
+import { type Line, createSpriteTextLines, drawTextLine } from '../../lib/Text';
 import { ArrowIndicator } from '../ArrowIndicator';
 import { BoxBackdrop } from '../BoxBackdrop';
 import { TEXT_BOX_BACKDROP_HEIGHT } from '../TextBox/textBox.constants';
@@ -14,8 +14,8 @@ import {
   SELECTION_INDICATOR_Y_OFFSET,
   SELECTION_OPTION_HEIGHT,
 } from './selectionBox.constants';
-import type { SelectionBoxConfig, SelectionOption } from './selectionBox.types';
-import { getAvailableSelectionOptions, getScrollOffset } from './selectionBox.utils';
+import type { SelectionBoxCloseData, SelectionBoxConfig, SelectionOption } from './selectionBox.types';
+import { getCircularIndex, getScrollOffset } from './selectionBox.utils';
 
 export class SelectionBox<K extends string = string> extends GameObject {
   protected readonly options: SelectionOption<K>[];
@@ -53,10 +53,10 @@ export class SelectionBox<K extends string = string> extends GameObject {
     // Draw on top layer
     this.drawLayer = 'hud';
 
-    this.options = getAvailableSelectionOptions(options);
+    this.options = options;
 
     if (this.options.length === 0) {
-      throw new RangeError('SelectionBox: no options are available after applying story flag conditions');
+      throw new RangeError('SelectionBox: no options are available');
     }
 
     this._optionsLines = createSpriteTextLines(
@@ -66,7 +66,7 @@ export class SelectionBox<K extends string = string> extends GameObject {
 
     // Calculate selection box width and add padding for the indicator and some spacing
     const width =
-      Math.max(...this.options.map(({ text }) => calculateTextWidth(text))) +
+      Math.max(...this._optionsLines.map((line) => line.width)) +
       SELECTION_INDICATOR_OFFSET +
       SELECTION_INDICATOR_X_OFFSET;
 
@@ -102,11 +102,11 @@ export class SelectionBox<K extends string = string> extends GameObject {
       this.onOptionSelect();
     } else if (userPressDirectionKeys('up')) {
       // Move arrow up
-      this.currentOptionIndex = (this.currentOptionIndex - 1 + this.options.length) % this.options.length;
+      this.currentOptionIndex = getCircularIndex(this.currentOptionIndex, -1, this.options.length);
       this._updateScrollOffset();
     } else if (userPressDirectionKeys('down')) {
       // Move arrow down
-      this.currentOptionIndex = (this.currentOptionIndex + 1) % this.options.length;
+      this.currentOptionIndex = getCircularIndex(this.currentOptionIndex, 1, this.options.length);
       this._updateScrollOffset();
     }
   }
@@ -141,7 +141,11 @@ export class SelectionBox<K extends string = string> extends GameObject {
   }
 
   protected onOptionSelect(): void {
-    Events.emit<SelectionOption<K>>(SELECTION_BOX_CLOSE, this.getSelectedOption());
+    this.close(this.getSelectedOption());
+  }
+
+  close(option?: SelectionOption<K>): void {
+    Events.emit<SelectionBoxCloseData<K>>(SELECTION_BOX_CLOSE, { box: this, option });
   }
 
   protected getSelectedOption(): SelectionOption<K> {

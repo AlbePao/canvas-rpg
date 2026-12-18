@@ -88,6 +88,8 @@ Events.emit(HERO_POSITION, { x, y });
 
 **Important**: `Events.on()` requires `this` (the calling GameObject) as the second argument. This enables automatic cleanup when the object is destroyed. `Events.on()` returns a listener `id` you can pass to `Events.off(id)` to unsubscribe a single listener manually (rarely needed — `destroy()` handles the common case).
 
+Use `Events.once(event, this, matches, callback)` for a one-time response to a particular window. Match the instance carried by the event, not its string ID. Selection-box close events carry `{ box, option }` (`option` is absent on dismissal); text-box and menu-screen close events carry the window itself.
+
 Events live in [src/lib/Events/Events.ts](src/lib/Events/Events.ts).
 
 Common events (each defined in the relevant feature's `*.constants.ts` file):
@@ -502,8 +504,8 @@ In-game pause overlay. Extends `SelectionBox`.
 
 ### Menu System
 
-- **[MenuScreen](src/objects/MenuScreen/MenuScreen.ts)** (abstract base): Generic menu shell with shared keyboard navigation, scrolling, and close-transition animation. `InventoryScreen` and `TeamScreen` inherit its input handling and override `onItemSelect()` for their own actions; `PauseMenu` extends `SelectionBox` directly.
-- **[SelectionBox](src/objects/SelectionBox/SelectionBox.ts)** (abstract base): Arrow-indicator-driven menu selection UI (up/down/left/right navigation, open/close/selection events). Used directly by `TitleScreen`/`PauseMenu` and indirectly via `MenuScreen`.
+- **[MenuScreen](src/objects/MenuScreen/MenuScreen.ts)** (abstract base): Shares keyboard navigation, scrolling, row rendering, and the Go back action between `InventoryScreen` and `TeamScreen`. Subclasses can override `drawRow()` or `onItemSelect()` for item-specific behavior.
+- **[SelectionBox](src/objects/SelectionBox/SelectionBox.ts)**: Arrow-driven menu for preselected options, also extended by `TitleScreen` and `PauseMenu`. NPCs evaluate story flags once, when opening their choices.
 - **[SettingsMenu](src/objects/SettingsMenu/SettingsMenu.ts)**: Pause-menu sub-screen that persists battle-animation and text-speed settings through `Game.updateSetting()`; it extends `GameObject` directly, not `MenuScreen`.
 - **[BoxBackdrop](src/objects/BoxBackdrop/BoxBackdrop.ts)**: Procedural 3×3 sprite compositor for UI box borders + tiled center, used by menus/dialogue boxes.
 - **[ArrowIndicator](src/objects/ArrowIndicator/ArrowIndicator.ts)**: Directional pointer sprite, used for menu selection and Battle team targeting.

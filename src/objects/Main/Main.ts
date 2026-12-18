@@ -17,6 +17,7 @@ import type { PauseMenu } from '../PauseMenu';
 import { PAUSE_OFF, PAUSE_ON } from '../PauseMenu/pauseMenu.constants';
 import type { SelectionBox } from '../SelectionBox';
 import { SELECTION_BOX_CLOSE, SELECTION_BOX_OPEN } from '../SelectionBox/selectionBox.constants';
+import type { SelectionBoxCloseData } from '../SelectionBox/selectionBox.types';
 import type { TextBox } from '../TextBox';
 import { TEXT_BOX_CLOSE, TEXT_BOX_OPEN } from '../TextBox/textBox.constants';
 import { TitleScreen } from '../TitleScreen';
@@ -26,8 +27,8 @@ export class Main extends GameObject {
   private _currentScreen: MainScreen = 'TITLE';
   readonly camera = new Camera();
 
-  private _isTextBoxOpened = false;
-  private _isSelectionBoxOpened = false;
+  private readonly _textBoxes = new Set<TextBox>();
+  private readonly _selectionBoxes = new Set<SelectionBox>();
   private _isCutscenePlaying = false;
   private _isPaused = false;
 
@@ -78,28 +79,36 @@ export class Main extends GameObject {
     // Launch text box handler
     Events.on<TextBox>(TEXT_BOX_OPEN, this, (textBox) => {
       this.addChild(textBox);
-      this._isTextBoxOpened = true;
+      this._textBoxes.add(textBox);
 
       // unsubscribe from this text box after it's destroyed
-      const endingSub = Events.on(TEXT_BOX_CLOSE, this, () => {
-        textBox.destroy();
-        this._isTextBoxOpened = false;
-        Events.off(endingSub);
-      });
+      Events.once<TextBox>(
+        TEXT_BOX_CLOSE,
+        this,
+        (closed) => closed === textBox,
+        () => {
+          textBox.destroy();
+          this._textBoxes.delete(textBox);
+        },
+      );
     });
   }
 
   private _handleSelectionBox(): void {
     Events.on<SelectionBox>(SELECTION_BOX_OPEN, this, (selectionBox) => {
       this.addChild(selectionBox);
-      this._isSelectionBoxOpened = true;
+      this._selectionBoxes.add(selectionBox);
 
       // unsubscribe from this selection box after it's destroyed
-      const endingSub = Events.on(SELECTION_BOX_CLOSE, this, () => {
-        selectionBox.destroy();
-        this._isSelectionBoxOpened = false;
-        Events.off(endingSub);
-      });
+      Events.once<SelectionBoxCloseData>(
+        SELECTION_BOX_CLOSE,
+        this,
+        ({ box }) => box === selectionBox,
+        () => {
+          selectionBox.destroy();
+          this._selectionBoxes.delete(selectionBox);
+        },
+      );
     });
   }
 
@@ -182,11 +191,15 @@ export class Main extends GameObject {
       this.addChild(menuScreen);
 
       // unsubscribe from this menu screen after it's destroyed
-      const endingSub = Events.on(MENU_SCREEN_CLOSE, this, () => {
-        menuScreen.destroy();
-        this._currentScreen = currentScreen;
-        Events.off(endingSub);
-      });
+      Events.once<MenuScreen>(
+        MENU_SCREEN_CLOSE,
+        this,
+        (closed) => closed === menuScreen,
+        () => {
+          menuScreen.destroy();
+          this._currentScreen = currentScreen;
+        },
+      );
     });
   }
 
@@ -199,9 +212,9 @@ export class Main extends GameObject {
   private _canTogglePause(): boolean {
     if (
       this._currentScreen !== 'LEVEL' ||
-      this._isSelectionBoxOpened ||
+      this._selectionBoxes.size > 0 ||
       this._isCutscenePlaying ||
-      this._isTextBoxOpened ||
+      this._textBoxes.size > 0 ||
       (this._isPaused && !this._activePauseMenu?.canDismiss)
     ) {
       return false;

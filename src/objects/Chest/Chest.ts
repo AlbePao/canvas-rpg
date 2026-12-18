@@ -1,12 +1,11 @@
 import { Events } from '../../lib/Events';
 import type { GameObject } from '../../lib/GameObject';
 import { GameRegistry } from '../../lib/GameRegistry';
-import { StoryFlags } from '../../lib/StoryFlags';
 import { HERO_OPENS_CHEST, HERO_REQUESTS_ACTION } from '../Hero/hero.constants';
 import { emitHeroItemCollect } from '../Hero/hero.utils';
 import { InteractiveObject } from '../InteractiveObject';
 import { Sprite } from '../Sprite';
-import { TextBox } from '../TextBox';
+import type { TextBox } from '../TextBox';
 import { TEXT_BOX_CLOSE, TEXT_BOX_OPEN } from '../TextBox/textBox.constants';
 import type { ChestConfig, ChestStatus } from './chest.types';
 
@@ -62,34 +61,22 @@ export class Chest extends InteractiveObject {
       const { payload, portraitFrame, text } = content;
 
       if (text.length > 0) {
-        let contentItemKey: string;
-
-        // Potentially add a story flag
-        if (payload.addsFlag) {
-          StoryFlags.add(payload.addsFlag);
-        }
-
-        // Save the item to collect when text box is closed and hero satisfies the story flags
-        if (payload.itemKey) {
-          contentItemKey = payload.itemKey;
+        this.applyInteractionFlag(payload);
+        const { itemKey } = payload;
+        if (itemKey) {
           this._openChest();
         }
 
-        // Emit the textbox
-        Events.emit<TextBox>(
-          TEXT_BOX_OPEN,
-          new TextBox({
-            id: `text-box-for-${this.id}`,
-            portraitFrame,
-            text,
-          }),
+        const textBox = this.createDialogue({ portraitFrame, text });
+        Events.once<TextBox>(
+          TEXT_BOX_CLOSE,
+          this,
+          (closed) => closed === textBox,
+          () => {
+            this._collectItem(itemKey);
+          },
         );
-
-        const endingSub = Events.on(TEXT_BOX_CLOSE, this, () => {
-          // Collect the item after text box close
-          this._collectItem(contentItemKey);
-          Events.off(endingSub);
-        });
+        Events.emit(TEXT_BOX_OPEN, textBox);
 
         return;
       }

@@ -3,6 +3,7 @@ import type { Sprite } from '../../objects/Sprite';
 export interface Line {
   words: Word[];
   finalCharIndex: number;
+  width: number;
 }
 
 export interface Word {

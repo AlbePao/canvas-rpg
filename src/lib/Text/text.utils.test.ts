@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { GameRegistry } from '../GameRegistry';
 import { Vector2 } from '../Vector2';
-import { calculateTextWidth, createSpriteTextLines, drawTextLine } from './text.utils';
+import { createSpriteTextLine, createSpriteTextLines, drawTextLine } from './text.utils';
 
 describe('sprite text utilities', () => {
   const resource = { image: new Image(), isLoaded: true };
@@ -23,7 +23,7 @@ describe('sprite text utilities', () => {
   });
 
   it('calculates text width including character and word spacing', () => {
-    expect(calculateTextWidth('AB A')).toBe(17);
+    expect(createSpriteTextLine('AB A', 'test').width).toBe(17);
   });
 
   it('creates per-word sprites and counts characters per line', () => {

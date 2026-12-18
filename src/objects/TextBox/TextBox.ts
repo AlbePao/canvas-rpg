@@ -4,16 +4,16 @@ import { GameObject } from '../../lib/GameObject';
 import { GameRegistry } from '../../lib/GameRegistry';
 import { userPressEnterKeys } from '../../lib/Input/input.utils';
 import type { Line } from '../../lib/Text';
-import { createSpriteTextLines } from '../../lib/Text';
-import { CHAR_SPACING, WORD_SPACING } from '../../lib/Text/text.constants';
+import { createSpriteTextLines, drawTextWord } from '../../lib/Text';
 import { ArrowIndicator } from '../ArrowIndicator';
 import { BoxBackdrop } from '../BoxBackdrop';
+import type { SelectionBox } from '../SelectionBox';
 import { SELECTION_BOX_CLOSE, SELECTION_BOX_OPEN } from '../SelectionBox/selectionBox.constants';
+import type { SelectionBoxCloseData } from '../SelectionBox/selectionBox.types';
 import { Sprite } from '../Sprite';
 import {
   TEXT_BOX_BACKDROP_HEIGHT,
   TEXT_BOX_BACKDROP_WIDTH,
-  TEXT_BOX_CHARACTER_OFFSET_X,
   TEXT_BOX_CLOSE,
   TEXT_BOX_CLOSE_REQUESTED,
   TEXT_BOX_END,
@@ -30,7 +30,7 @@ import {
 import type { TextBoxConfig } from './textBox.types';
 
 export class TextBox extends GameObject {
-  portrait?: Sprite;
+  readonly portrait?: Sprite;
 
   private readonly _autoClose: boolean;
   private _isLocked = false;
@@ -58,7 +58,7 @@ export class TextBox extends GameObject {
   private _finalLineIndex = 0;
   private _hasEmittedEnd = false;
 
-  private _isSelectionBoxOpened = false;
+  private readonly _selectionBoxes = new Set<SelectionBox>();
 
   constructor(config: TextBoxConfig) {
     const { id, x = 2, y = 8, text, portraitFrame, speed, autoClose = true } = config;
@@ -72,7 +72,19 @@ export class TextBox extends GameObject {
     // Draw on top layer
     this.drawLayer = 'hud';
     this._autoClose = autoClose;
-    this.updateLines({ id, text, portraitFrame, speed });
+    this.updateLines({ text, speed });
+    if (portraitFrame !== undefined && portraitFrame !== null) {
+      const { hFrames, vFrames, frameSize, position, resource } = GameRegistry.assets.get('portraits');
+      this.portrait = new Sprite({
+        id: `${this.id}-portrait`,
+        resource,
+        hFrames,
+        vFrames,
+        frameSize,
+        position,
+        frame: portraitFrame,
+      });
+    }
   }
 
   /**
@@ -88,17 +100,20 @@ export class TextBox extends GameObject {
   }
 
   override ready(): void {
-    Events.on(SELECTION_BOX_OPEN, this, () => {
-      this._isSelectionBoxOpened = true;
-
-      const endingSub = Events.on(SELECTION_BOX_CLOSE, this, () => {
-        this._isSelectionBoxOpened = false;
-        Events.off(endingSub);
-      });
+    Events.on<SelectionBox>(SELECTION_BOX_OPEN, this, (box) => {
+      this._selectionBoxes.add(box);
+      Events.once<SelectionBoxCloseData>(
+        SELECTION_BOX_CLOSE,
+        this,
+        (closed) => closed.box === box,
+        () => {
+          this._selectionBoxes.delete(box);
+        },
+      );
     });
   }
 
-  updateLines({ id, text, portraitFrame, speed }: TextBoxConfig): void {
+  updateLines({ text, speed }: Pick<TextBoxConfig, 'text' | 'speed'>): void {
     this._textSpeed = speed ?? Game.settings.textSpeed;
     this._timeUntilNextShow = this._textSpeed;
 
@@ -110,26 +125,11 @@ export class TextBox extends GameObject {
     this._currentLineIndex = 0;
     this._showingCharIndex = 0;
     this._hasEmittedEnd = false;
-
-    // Create a portrait
-    if (portraitFrame !== undefined && portraitFrame !== null) {
-      const { hFrames, vFrames, frameSize, position, resource } = GameRegistry.assets.get('portraits');
-
-      this.portrait = new Sprite({
-        id: `${id}-portrait`,
-        resource,
-        hFrames,
-        vFrames,
-        frameSize,
-        position,
-        frame: portraitFrame,
-      });
-    }
   }
 
   override step(delta: number): void {
     // Don't interact if options selection box is opened or text box is locked
-    if (this._isSelectionBoxOpened || this._isLocked) {
+    if (this._selectionBoxes.size > 0 || this._isLocked) {
       return;
     }
 
@@ -204,57 +204,37 @@ export class TextBox extends GameObject {
     // Initial position of cursor
     let cursorX = drawPosX + paddingLeft;
     let cursorY = drawPosY + TEXT_BOX_PADDING_TOP;
-    let currentShowingIndex = 0;
+    let remainingChars = this._showingCharIndex + 1;
 
-    const currentLineWords = this._getCurrentLine().words;
+    const { words, finalCharIndex } = this._getCurrentLine();
 
-    currentLineWords.forEach(({ wordWidth, chars }, wordIndex) => {
+    for (const word of words) {
+      if (remainingChars <= 0) {
+        break;
+      }
       // Decide if we can fit this next word on this next line
       const spaceRemaining = drawPosX + TEXT_BOX_LINE_WIDTH_MAX - cursorX;
 
-      if (spaceRemaining < wordWidth) {
+      if (spaceRemaining < word.wordWidth) {
         cursorX = drawPosX + paddingLeft;
         cursorY += TEXT_BOX_LINE_VERTICAL_HEIGHT;
       }
 
-      // Draw this whole segment of text
-      chars.forEach((char, charIndex) => {
-        // Stop here if we should not yet show the following character
-        if (currentShowingIndex > this._showingCharIndex) {
-          return;
-        }
+      cursorX += drawTextWord(ctx, word, cursorX, cursorY, remainingChars);
+      remainingChars -= word.chars.length;
+    }
 
-        const { sprite, width } = char;
-
-        const widthCharOffset = cursorX - TEXT_BOX_CHARACTER_OFFSET_X;
-        sprite.draw(ctx, widthCharOffset, cursorY);
-
-        // Add the configured spacing after the character.
-        cursorX += width + CHAR_SPACING;
-
-        // Uptick the index we are counting
-        currentShowingIndex += 1;
-
-        /**
-         * If is the latest letter of the latest word of the line and
-         * it's not the last line, shows the continue indicator
-         */
-        if (
-          charIndex === chars.length - 1 &&
-          wordIndex === currentLineWords.length - 1 &&
-          this._currentLineIndex < this._finalLineIndex
-        ) {
-          this._continueIndicator.drawImage(
-            ctx,
-            drawPosX + TEXT_CONTINUE_INDICATOR_PADDING_LEFT,
-            drawPosY + TEXT_CONTINUE_INDICATOR_PADDING_TOP,
-          );
-        }
-      });
-
-      // Move the cursor over
-      cursorX += WORD_SPACING;
-    });
+    if (
+      finalCharIndex <= this._showingCharIndex + 1 &&
+      words[words.length - 1]?.chars.length &&
+      this._currentLineIndex < this._finalLineIndex
+    ) {
+      this._continueIndicator.drawImage(
+        ctx,
+        drawPosX + TEXT_CONTINUE_INDICATOR_PADDING_LEFT,
+        drawPosY + TEXT_CONTINUE_INDICATOR_PADDING_TOP,
+      );
+    }
   }
 
   private _getCurrentLine(): Line {

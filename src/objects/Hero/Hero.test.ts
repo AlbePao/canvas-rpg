@@ -266,7 +266,7 @@ describe('Hero movement', () => {
     textBox.step(10);
     expect(onEnd).toHaveBeenCalledTimes(1);
 
-    textBox.updateLines({ id: 'dialogue', text: ['B'], speed: 10 });
+    textBox.updateLines({ text: ['B'], speed: 10 });
     textBox.step(0);
     expect(onEnd).toHaveBeenCalledTimes(1);
     textBox.step(10);

@@ -6,6 +6,7 @@ import { LevelStateManager } from '../../lib/LevelStateManager';
 import { Progress } from '../../lib/Progress';
 import { StoryFlags } from '../../lib/StoryFlags';
 import { InventoryScreen } from '../InventoryScreen';
+import type { MenuScreen } from '../MenuScreen';
 import { MENU_SCREEN_CLOSE, MENU_SCREEN_OPEN } from '../MenuScreen/menuScreen.constants';
 import { SelectionBox } from '../SelectionBox';
 import { SettingsMenu } from '../SettingsMenu';
@@ -54,24 +55,16 @@ export class PauseMenu extends SelectionBox<PauseMenuItemValue> {
       this._canDismiss = false;
       this.addChild(pauseSubMenu);
 
-      // unsubscribe from this sub menu after it's destroyed
-      const endingSub = Events.on(PAUSE_SUB_MENU_CLOSE, this, () => {
-        pauseSubMenu.destroy();
-        this._canDismiss = true;
-        this._pendingIndicatorUnlock = true;
-        Events.off(endingSub);
-      });
-    });
-
-    Events.on<TextBox>(TEXT_BOX_CLOSE, this, ({ id }) => {
-      if (id === SAVE_TEXT_BOX_ID) {
-        this._canDismiss = true;
-        this._pendingIndicatorUnlock = true;
-      }
-    });
-
-    Events.on(MENU_SCREEN_CLOSE, this, () => {
-      this.unlockIndicator();
+      Events.once<GameObject>(
+        PAUSE_SUB_MENU_CLOSE,
+        this,
+        (closed) => closed === pauseSubMenu,
+        () => {
+          pauseSubMenu.destroy();
+          this._canDismiss = true;
+          this._pendingIndicatorUnlock = true;
+        },
+      );
     });
 
     // Save game handler
@@ -107,14 +100,21 @@ export class PauseMenu extends SelectionBox<PauseMenuItemValue> {
       message = 'Save failed!';
     }
 
-    Events.emit<TextBox>(
-      TEXT_BOX_OPEN,
-      new TextBox({
-        id: SAVE_TEXT_BOX_ID,
-        text: [message],
-        speed: 2,
-      }),
+    const textBox = new TextBox({
+      id: SAVE_TEXT_BOX_ID,
+      text: [message],
+      speed: 2,
+    });
+    Events.once<TextBox>(
+      TEXT_BOX_CLOSE,
+      this,
+      (closed) => closed === textBox,
+      () => {
+        this._canDismiss = true;
+        this._pendingIndicatorUnlock = true;
+      },
     );
+    Events.emit(TEXT_BOX_OPEN, textBox);
   }
 
   override step(delta: number): void {
@@ -145,13 +145,13 @@ export class PauseMenu extends SelectionBox<PauseMenuItemValue> {
 
     // Open inventory screen
     if (key === 'inventory') {
-      openMenuScreen(MENU_SCREEN_OPEN, new InventoryScreen());
+      this._openMenuScreen(new InventoryScreen());
       return;
     }
 
     // Open team management screen
     if (key === 'team') {
-      openMenuScreen(MENU_SCREEN_OPEN, new TeamScreen());
+      this._openMenuScreen(new TeamScreen());
       return;
     }
 
@@ -166,5 +166,17 @@ export class PauseMenu extends SelectionBox<PauseMenuItemValue> {
       Events.emit<SettingsMenu>(PAUSE_SUB_MENU_OPEN, new SettingsMenu());
       return;
     }
+  }
+
+  private _openMenuScreen(screen: MenuScreen): void {
+    Events.once<MenuScreen>(
+      MENU_SCREEN_CLOSE,
+      this,
+      (closed) => closed === screen,
+      () => {
+        this.unlockIndicator();
+      },
+    );
+    openMenuScreen(MENU_SCREEN_OPEN, screen);
   }
 }

@@ -1,23 +1,17 @@
 import { Events } from '../../lib/Events';
 import { Inventory } from '../../lib/Inventory';
-import { type Line, createSpriteTextLines, drawTextLine } from '../../lib/Text';
 import { MenuScreen } from '../MenuScreen';
-import { MENU_SCREEN_GO_BACK_KEY } from '../MenuScreen/menuScreen.constants';
+import { MENU_SCREEN_GO_BACK_OPTION } from '../MenuScreen/menuScreen.constants';
 import { SelectionBox } from '../SelectionBox';
 import {
   SELECTION_BOX_CLOSE,
   SELECTION_BOX_OPEN,
-  SELECTION_INDICATOR_OFFSET,
-  SELECTION_INDICATOR_X_OFFSET,
-  SELECTION_INDICATOR_Y_OFFSET,
   SELECTION_OPTION_HEIGHT,
 } from '../SelectionBox/selectionBox.constants';
-import type { SelectionOption } from '../SelectionBox/selectionBox.types';
+import type { SelectionBoxCloseData } from '../SelectionBox/selectionBox.types';
 import type { InventoryItem, InventoryItemActionsValue } from './inventoryScreen.types';
 
 export class InventoryScreen extends MenuScreen<InventoryItem> {
-  private _listLines: Line[] = [];
-
   constructor() {
     super({
       id: 'inventory',
@@ -28,77 +22,18 @@ export class InventoryScreen extends MenuScreen<InventoryItem> {
     this._generateItemsList();
   }
 
-  override ready(): void {
-    Events.on(SELECTION_BOX_OPEN, this, () => {
-      this.lockIndicator();
-
-      const endingSub = Events.on<SelectionOption<InventoryItemActionsValue>>(SELECTION_BOX_CLOSE, this, ({ key }) => {
-        if (key === 'useItem') {
-          console.log('use item...');
-        } else if (key === 'throwItem') {
-          Inventory.remove(this.getSelectedItem().key);
-
-          // Regenerate synced items list and lines with the new inventory state
-          this._generateItemsList();
-        }
-
-        this.unlockIndicator();
-        Events.off(endingSub);
-      });
-    });
-  }
-
   private _generateItemsList(): void {
-    this.itemsList = [
+    this.setItems([
       ...Inventory.getAll().map(({ itemKey, name, quantity }) => ({
         key: itemKey,
         text: name,
         quantity,
       })),
-      // Close screen option
-      { key: MENU_SCREEN_GO_BACK_KEY, text: 'Go back', quantity: 0 },
-    ];
-
-    this._listLines = createSpriteTextLines(
-      this.itemsList.map(({ text }) => text),
-      this.id,
-    );
+      { ...MENU_SCREEN_GO_BACK_OPTION, quantity: 0 },
+    ]);
   }
 
-  override drawImage(ctx: CanvasRenderingContext2D, drawPosX: number, drawPosY: number): void {
-    // Draw the backdrop for max 8 elements
-    this.backdrop.drawImage(ctx, drawPosX, drawPosY);
-
-    // Draw the indicator to the relative index to the visible viewport
-    const relativeIndex = this.currentIndex - this.scrollOffset;
-    this.indicator.drawImage(
-      ctx,
-      drawPosX + SELECTION_INDICATOR_OFFSET,
-      drawPosY + SELECTION_INDICATOR_Y_OFFSET + SELECTION_OPTION_HEIGHT * relativeIndex,
-    );
-
-    // Draw visible options text lines
-    const visibleLines = this._listLines.slice(this.scrollOffset, this.scrollOffset + this.visibleItems);
-
-    visibleLines.forEach(({ words }, index) => {
-      const cursorX = drawPosX + SELECTION_INDICATOR_X_OFFSET;
-      // Use renderIndex instead of absolute index to position correctly inside the box
-      const cursorY = drawPosY + SELECTION_OPTION_HEIGHT * index + SELECTION_INDICATOR_Y_OFFSET;
-
-      // TODO: draw item icon and quantity next to the text
-      drawTextLine(ctx, words, cursorX, cursorY);
-    });
-  }
-
-  protected override onItemSelect(): void {
-    const { key } = this.getSelectedItem();
-
-    // Close screen if player selects Go Back option
-    if (key === MENU_SCREEN_GO_BACK_KEY) {
-      this.close();
-      return;
-    }
-
+  protected override onItemSelect(item: InventoryItem): void {
     const itemHandlingBox = new SelectionBox<InventoryItemActionsValue>({
       id: `selection-box-for-${this.id}`,
       x: 0,
@@ -110,11 +45,23 @@ export class InventoryScreen extends MenuScreen<InventoryItem> {
       ],
     });
 
-    // Open item handling selection box
-    Events.emit<SelectionBox>(SELECTION_BOX_OPEN, itemHandlingBox);
-
-    // Change selection box position to be next to the screen
     itemHandlingBox.position.x = this.position.x + SELECTION_OPTION_HEIGHT;
     itemHandlingBox.position.y = this.position.y + SELECTION_OPTION_HEIGHT * (this.currentIndex - this.scrollOffset);
+    this.lockIndicator();
+    Events.once<SelectionBoxCloseData<InventoryItemActionsValue>>(
+      SELECTION_BOX_CLOSE,
+      this,
+      ({ box }) => box === itemHandlingBox,
+      ({ option }) => {
+        if (option?.key === 'useItem') {
+          console.log('use item...');
+        } else if (option?.key === 'throwItem') {
+          Inventory.remove(item.key);
+          this._generateItemsList();
+        }
+        this.unlockIndicator();
+      },
+    );
+    Events.emit<SelectionBox>(SELECTION_BOX_OPEN, itemHandlingBox);
   }
 }

@@ -1,4 +1,5 @@
 import type { GameSettingsKey } from '../../lib/Game/game.types';
+import type { Line } from '../../lib/Text';
 import type { BaseOption } from '../../types/baseOption';
 import type { MENU_SCREEN_GO_BACK_KEY } from '../MenuScreen/menuScreen.constants';
 
@@ -12,3 +13,10 @@ export interface SettingOption {
 }
 
 export type SettingItemValue = GameSettingsKey | typeof MENU_SCREEN_GO_BACK_KEY;
+
+export interface SettingRow {
+  key: SettingItemValue;
+  label: Line;
+  presets: (SettingOption & { line: Line })[];
+  custom?: SettingOption & { line: Line };
+}

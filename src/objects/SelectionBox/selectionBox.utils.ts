@@ -1,6 +1,13 @@
 import { StoryFlags } from '../../lib/StoryFlags';
 import type { SelectionOption } from './selectionBox.types';
 
+export function getCircularIndex(index: number, direction: -1 | 1, count: number): number {
+  if (count < 1) {
+    throw new RangeError('Cannot navigate an empty list');
+  }
+  return (index + direction + count) % count;
+}
+
 /**
  * Returns the index of the first visible option so that `currentIndex` stays inside
  * the viewport of `visibleCount` options, scrolling as little as possible.

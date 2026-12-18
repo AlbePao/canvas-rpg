@@ -20,7 +20,7 @@ import type { CollectibleItemData } from '../Item/item.types';
 import { createLevelObject } from '../LevelBuilder/levelBuilder.utils';
 import type { SelectionBox } from '../SelectionBox';
 import { SELECTION_BOX_CLOSE, SELECTION_BOX_OPEN } from '../SelectionBox/selectionBox.constants';
-import type { SelectionOption } from '../SelectionBox/selectionBox.types';
+import type { SelectionBoxCloseData } from '../SelectionBox/selectionBox.types';
 import { TextBox } from '../TextBox';
 import { TEXT_BOX_CLOSE, TEXT_BOX_END, TEXT_BOX_OPEN } from '../TextBox/textBox.constants';
 import { Npc } from './Npc';
@@ -98,7 +98,7 @@ describe('NPC dialogue options', () => {
     const observer = new GameObject({ id: 'observer' });
     const onTextBox = vi.fn<(box: TextBox) => void>();
     const onSelectionBox = vi.fn<(box: SelectionBox) => void>();
-    const onSelection = vi.fn<(option: SelectionOption) => void>();
+    const onSelection = vi.fn<(data: SelectionBoxCloseData) => void>();
     const onItem = vi.fn<(item: CollectibleItemData) => void>();
     const updateLines = vi.spyOn(TextBox.prototype, 'updateLines');
     Events.on(TEXT_BOX_OPEN, observer, onTextBox);
@@ -113,7 +113,13 @@ describe('NPC dialogue options', () => {
 
     Events.emit<GameObject>(HERO_REQUESTS_ACTION, npc);
     const textBox = onTextBox.mock.calls[0]?.[0];
-    expect(textBox).toBeDefined();
+    if (!textBox) {
+      throw new Error('NPC dialogue was not opened');
+    }
+    const unrelatedBox = new TextBox({ id: textBox.id, text: ['Another dialogue'] });
+    Events.emit(TEXT_BOX_END, unrelatedBox);
+    expect(onSelectionBox).not.toHaveBeenCalled();
+
     Events.emit(TEXT_BOX_END, textBox);
     const selectionBox = onSelectionBox.mock.calls[0]?.[0];
     if (!selectionBox) {
@@ -127,10 +133,11 @@ describe('NPC dialogue options', () => {
       Game.input.update();
     }
 
-    expect(onSelection.mock.calls[0]?.[0].key).toBe('collected_sword');
-    expect(onSelection.mock.calls[0]?.[0].payload?.itemKey).toBe('sword');
+    expect(onSelection.mock.calls[0]?.[0].option?.key).toBe('collected_sword');
+    expect(onSelection.mock.calls[0]?.[0].option?.payload?.itemKey).toBe('sword');
     expect(updateLines.mock.lastCall?.[0].text).toEqual(["Yup, it's yours"]);
     expect(StoryFlags.has('COLLECTED_SWORD')).toBe(true);
+    Events.emit(TEXT_BOX_CLOSE, unrelatedBox);
     expect(onItem).not.toHaveBeenCalled();
 
     Events.emit(TEXT_BOX_CLOSE, textBox);

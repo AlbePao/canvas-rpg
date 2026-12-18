@@ -14,13 +14,14 @@ import type { InteractiveObject } from '../InteractiveObject';
 import { LevelTile } from '../LevelTile';
 import { SelectionBox } from '../SelectionBox';
 import { SELECTION_BOX_CLOSE, SELECTION_BOX_OPEN } from '../SelectionBox/selectionBox.constants';
-import type { SelectionOption } from '../SelectionBox/selectionBox.types';
+import type { SelectionBoxCloseData } from '../SelectionBox/selectionBox.types';
 import { Sprite } from '../Sprite';
 import { BATTLE_END } from './battle.constants';
 import type { BattleActionsValue, BattleConfig, BattleRewardsData } from './battle.types';
 import { checkCombatantsDuplicateIds, createStartingPosition } from './battle.utils';
 
 export class Battle extends GameObject {
+  private _actionSelection?: SelectionBox<BattleActionsValue>;
   protected readonly indicator = new ArrowIndicator({
     id: `${this.id}-team-arrow-indicator`,
     direction: 'right',
@@ -75,23 +76,6 @@ export class Battle extends GameObject {
       console.log('Battle started by:', this.starter.id);
     }
 
-    Events.on(SELECTION_BOX_OPEN, this, () => {
-      const endingSub = Events.on<SelectionOption<BattleActionsValue>>(SELECTION_BOX_CLOSE, this, ({ key }) => {
-        if (key === 'attack') {
-          // Select enemy member to attack, then start to reach the middle of the screen, attack the selected enemy, then return to starting position
-          console.log('attack...');
-        } else if (key === 'useItem') {
-          // Open inventory screen to select an item to use, then apply the item's effect and return to battle. Decrement item count in inventory if its consumable. Weapons can't be equipped during battle, but can be used if they have a special effect (e.g. throwing knife)
-          console.log('use item...');
-        } else if (key === 'flee') {
-          // Attempt to flee from battle. If successful, return to the previous screen. If not, the enemy gets a free attack and the player loses their turn
-          Events.emit(BATTLE_END);
-        }
-
-        Events.off(endingSub);
-      });
-    });
-
     // TODO: open when battle is initiated and at least one combatant is at starting position
     this._openSelectionBox();
   }
@@ -100,6 +84,11 @@ export class Battle extends GameObject {
     if (userPressExitKeys()) {
       this._endBattle();
     }
+  }
+
+  override destroy(): void {
+    this._actionSelection?.close();
+    super.destroy();
   }
 
   override drawImage(ctx: CanvasRenderingContext2D, drawPosX: number, drawPosY: number): void {
@@ -134,20 +123,33 @@ export class Battle extends GameObject {
   }
 
   private _openSelectionBox(): void {
-    // Logic to open the selection box for battle actions
-    Events.emit<SelectionBox>(
-      SELECTION_BOX_OPEN,
-      new SelectionBox<BattleActionsValue>({
-        id: `selection-box-for-${this.id}`,
-        x: 0,
-        y: 0,
-        options: [
-          { key: 'attack', text: 'Attack' },
-          { key: 'useItem', text: 'Use Item' },
-          { key: 'flee', text: 'Flee' },
-        ],
-      }),
+    const selection = new SelectionBox<BattleActionsValue>({
+      id: `selection-box-for-${this.id}`,
+      x: 0,
+      y: 0,
+      options: [
+        { key: 'attack', text: 'Attack' },
+        { key: 'useItem', text: 'Use Item' },
+        { key: 'flee', text: 'Flee' },
+      ],
+    });
+    this._actionSelection = selection;
+    Events.once<SelectionBoxCloseData<BattleActionsValue>>(
+      SELECTION_BOX_CLOSE,
+      this,
+      ({ box }) => box === selection,
+      ({ option }) => {
+        this._actionSelection = undefined;
+        if (option?.key === 'attack') {
+          console.log('attack...');
+        } else if (option?.key === 'useItem') {
+          console.log('use item...');
+        } else if (option?.key === 'flee') {
+          Events.emit(BATTLE_END);
+        }
+      },
     );
+    Events.emit(SELECTION_BOX_OPEN, selection);
   }
 
   private _endBattle(): void {

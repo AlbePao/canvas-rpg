@@ -4,62 +4,55 @@ import { GameRegistry } from '../GameRegistry';
 import { CHAR_SPACING, WORD_SPACING } from './text.constants';
 import type { Line, Word } from './text.types';
 
-// Shared by any UI that needs to size a box around rendered sprite-text
-export const calculateTextWidth = (text: string): number =>
-  text
-    .split(' ')
-    .reduce(
-      (lineWidth, word) =>
-        lineWidth +
-        word.split('').reduce((wordWidth, char) => wordWidth + GameRegistry.chars.get(char).width + CHAR_SPACING, 0) +
-        WORD_SPACING,
-      0,
-    );
-
 export function createSpriteTextLines(strings: string[], idPrefix: string): Line[] {
+  return strings.map(createTextLayout(idPrefix));
+}
+
+export function createSpriteTextLine(text: string, idPrefix: string): Line {
+  return createTextLayout(idPrefix)(text);
+}
+
+function createTextLayout(idPrefix: string): (text: string) => Line {
   const { chars, assets } = GameRegistry;
-
-  return strings.map((text) => {
+  let font: ReturnType<typeof assets.get> | undefined;
+  return (text) => {
+    let finalCharIndex = 0;
+    let width = 0;
     const words = text.split(' ').map((word) => {
-      // We need to know how wide this word is
       let wordWidth = 0;
-
-      // Break each word into single characters
       const wordChars = word.split('').map((char) => {
-        // Measure each one
         const { frame, width: charWidth } = chars.get(char);
         wordWidth += charWidth;
-
-        const { hFrames, vFrames, frameSize, position, resource } = assets.get('font');
-
-        // Also create a Sprite for each character in the word
         return {
           width: charWidth,
-          sprite: new Sprite({
-            id: `${idPrefix}-char-${char}`,
-            resource,
-            hFrames,
-            vFrames,
-            frameSize,
-            frame,
-            position,
-          }),
+          sprite: new Sprite({ id: `${idPrefix}-char-${char}`, ...(font ??= assets.get('font')), frame }),
         };
       });
-
-      // Return a length and a list of characters per word
-      return {
-        wordWidth,
-        chars: wordChars,
-      };
+      finalCharIndex += wordChars.length;
+      width += wordWidth + wordChars.length * CHAR_SPACING + WORD_SPACING;
+      return { wordWidth, chars: wordChars };
     });
+    return { words, finalCharIndex, width };
+  };
+}
 
-    return {
-      words,
-      // Get the last char index of the current line
-      finalCharIndex: words.reduce((count, { chars }) => count + chars.length, 0),
-    };
-  });
+export function drawTextWord(
+  ctx: CanvasRenderingContext2D,
+  { chars }: Word,
+  x: number,
+  y: number,
+  visibleCount = chars.length,
+): number {
+  const end = Math.min(visibleCount, chars.length);
+  let cursor = x;
+  for (const [index, { sprite, width }] of chars.entries()) {
+    if (index >= end) {
+      break;
+    }
+    sprite.draw(ctx, cursor - TEXT_BOX_CHARACTER_OFFSET_X, y);
+    cursor += width + CHAR_SPACING;
+  }
+  return cursor - x + WORD_SPACING;
 }
 
 // Draws a single line of sprite-text and returns the width in pixel of the drawn text
@@ -72,16 +65,7 @@ export function drawTextLine(
   let currentX = drawPositionX;
 
   for (const word of words) {
-    // Draw this whole segment of text
-    for (const { sprite, width } of word.chars) {
-      sprite.draw(ctx, currentX - TEXT_BOX_CHARACTER_OFFSET_X, drawPositionY);
-
-      // Add the configured spacing after the character.
-      currentX += width + CHAR_SPACING;
-    }
-
-    // Move the cursor over
-    currentX += WORD_SPACING;
+    currentX += drawTextWord(ctx, word, currentX, drawPositionY);
   }
 
   return currentX - drawPositionX;
