@@ -35,7 +35,7 @@ export class Level extends GameObject {
     }
   }
 
-  override removeChild(gameObject: GameObject): void {
+  protected override removeChild(gameObject: GameObject): void {
     super.removeChild(gameObject);
     const key = this._registeredCells.get(gameObject);
     if (key !== undefined) {

@@ -625,8 +625,8 @@ Events.on<CollectibleItemData>(HERO_COLLECTS_ITEM, this, (data) => {
 
 ```typescript
 // GameObject.destroy() auto-unsubscribes all events
-// Ensure parent calls removeChild() or destroy() on children
-this.removeChild(gameObject);
+// Destroy the child to detach it and clean up its subscriptions
+gameObject.destroy();
 ```
 
 ## Known TODOs & Blockers

@@ -29,11 +29,8 @@ export class Battle extends GameObject {
   readonly background: Sprite;
   readonly addsFlag?: string;
   readonly rewardsData: BattleRewardsData;
-  readonly opponentTeam: Combatant[] = [];
-  readonly team: Combatant[] = [];
-
-  // Track if combatants are moving to center of the field or starting point to prevent user input during that time
-  private readonly _areCombatantsMoving = false;
+  readonly opponentTeam: Combatant[];
+  readonly team: Combatant[];
 
   constructor(
     config: BattleConfig,
@@ -103,20 +100,12 @@ export class Battle extends GameObject {
     if (userPressExitKeys()) {
       this._endBattle();
     }
-
-    if (this._areCombatantsMoving) {
-      return;
-    }
-
-    // TODO: open selection box when at least one player combatant is at starting position and set _areCombatantsMoving to false
   }
 
   override drawImage(ctx: CanvasRenderingContext2D, drawPosX: number, drawPosY: number): void {
     this.background.draw(ctx, drawPosX, drawPosY);
 
-    if (!this._areCombatantsMoving) {
-      this.indicator.drawImage(ctx, drawPosX, drawPosY);
-    }
+    this.indicator.drawImage(ctx, drawPosX, drawPosY);
   }
 
   private _generateBattlefield(): void {

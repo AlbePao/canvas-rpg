@@ -30,7 +30,6 @@ export class Main extends GameObject {
   private _isSelectionBoxOpened = false;
   private _isCutscenePlaying = false;
   private _isPaused = false;
-  private _isBattlePlaying = false;
 
   private _activePauseMenu: PauseMenu | null = null;
 
@@ -53,7 +52,7 @@ export class Main extends GameObject {
     }
   }
 
-  override removeChild(gameObject: GameObject): void {
+  protected override removeChild(gameObject: GameObject): void {
     super.removeChild(gameObject);
     this._hudChildren = this._hudChildren.filter((child) => child !== gameObject);
     this._nonHudChildren = this._nonHudChildren.filter((child) => child !== gameObject);
@@ -106,16 +105,12 @@ export class Main extends GameObject {
 
   private _handleBattle(): void {
     Events.on<Battle>(BATTLE_START, this, (battle) => {
-      this._currentScreen = 'BATTLE';
-      this._isBattlePlaying = true;
-      this.addChild(battle);
-
-      const { id, hero } = Game.level ?? {};
-
-      if (!id || !hero) {
+      const level = Game.level;
+      if (!level?.hero) {
         throw new DOMException('No level is currently loaded when starting a battle', 'InvalidStateError');
       }
 
+      const { id, hero } = level;
       // Save level id and hero position before battle starts so we can restore it after battle ends
       const levelConfig: LevelBuilderConfig = {
         id,
@@ -124,13 +119,13 @@ export class Main extends GameObject {
       };
 
       // Destroy the current level instance to free up memory
-      Game.level?.destroy();
+      level.destroy();
+      Game.setLevel(null);
+      this._currentScreen = 'BATTLE';
+      this.addChild(battle);
 
       // unsubscribe from this battle after its end
       const endingSub = Events.on(BATTLE_END, this, () => {
-        this._currentScreen = 'LEVEL';
-        this._isBattlePlaying = false;
-
         // Restore level state after battle ending and destroy battle instance to free up memory
         this._setLevel(new LevelBuilder(levelConfig));
         battle.destroy();
@@ -207,7 +202,6 @@ export class Main extends GameObject {
       this._isSelectionBoxOpened ||
       this._isCutscenePlaying ||
       this._isTextBoxOpened ||
-      this._isBattlePlaying ||
       (this._isPaused && !this._activePauseMenu?.canDismiss)
     ) {
       return false;

@@ -134,8 +134,7 @@ export class GameObject {
     this._addToLayerBucket(gameObject);
   }
 
-  removeChild(gameObject: GameObject): void {
-    Events.unsubscribe(gameObject);
+  protected removeChild(gameObject: GameObject): void {
     this._children = this._children.filter((g) => gameObject !== g);
     this._removeFromLayerBucket(gameObject);
 
