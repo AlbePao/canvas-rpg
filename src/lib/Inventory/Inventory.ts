@@ -6,7 +6,6 @@ function createInventory(): Readonly<{
   restore: (entries: InventoryEntry[]) => void;
   remove: (itemKey: string | null) => void;
   getAll: () => InventoryItem[];
-  get: (itemKey: string) => InventoryItem | null;
 }> {
   let itemsMap = new Map<string, InventoryItem>();
 
@@ -58,10 +57,6 @@ function createInventory(): Readonly<{
         }
         return 0;
       });
-    },
-
-    get(itemKey: string): InventoryItem | null {
-      return itemsMap.get(itemKey) ?? null;
     },
   } as const;
 }

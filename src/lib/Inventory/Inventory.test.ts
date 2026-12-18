@@ -13,11 +13,7 @@ describe('Inventory', () => {
   });
 
   afterEach(() => {
-    for (const key of itemKeys) {
-      while (Inventory.get(key)) {
-        Inventory.remove(key);
-      }
-    }
+    Inventory.restore([]);
   });
 
   it('adds items, aggregates quantities, and returns items sorted by name', () => {
@@ -25,17 +21,19 @@ describe('Inventory', () => {
     Inventory.add(itemKeys[1]);
     Inventory.add(itemKeys[0]);
 
-    expect(Inventory.get(itemKeys[0])).toMatchObject({ name: 'Zeta', quantity: 3 });
-    expect(Inventory.getAll().map(({ name }) => name)).toEqual(['Alpha', 'Zeta']);
+    expect(Inventory.getAll()).toMatchObject([
+      { itemKey: itemKeys[1], name: 'Alpha', quantity: 1 },
+      { itemKey: itemKeys[0], name: 'Zeta', quantity: 3 },
+    ]);
   });
 
   it('decrements one at a time and removes an item when its quantity reaches zero', () => {
     Inventory.add(itemKeys[0], 2);
     Inventory.remove(itemKeys[0]);
-    expect(Inventory.get(itemKeys[0])?.quantity).toBe(1);
+    expect(Inventory.getAll()).toMatchObject([{ itemKey: itemKeys[0], quantity: 1 }]);
 
     Inventory.remove(itemKeys[0]);
-    expect(Inventory.get(itemKeys[0])).toBeNull();
+    expect(Inventory.getAll()).toEqual([]);
   });
 
   it('ignores null and unknown removals', () => {

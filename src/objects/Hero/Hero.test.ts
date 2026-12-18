@@ -359,14 +359,14 @@ describe('Hero movement', () => {
         Game.input.update();
       }
 
-      expect(Inventory.get('potion')?.quantity).toBe(8);
+      expect(Inventory.getAll()).toMatchObject([{ itemKey: 'potion', quantity: 8 }]);
       expect(container.children).toHaveLength(1);
       const overlay = container.firstElementChild;
       overlay?.dispatchEvent(new Event('animationend'));
       await vi.waitFor(() => {
         expect(level?.id).toBe('hero-movement');
       });
-      expect(Inventory.get('potion')?.quantity).toBe(3);
+      expect(Inventory.getAll()).toMatchObject([{ itemKey: 'potion', quantity: 3 }]);
       overlay?.dispatchEvent(new Event('animationend'));
     } finally {
       title.destroy();
