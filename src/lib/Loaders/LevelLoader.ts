@@ -23,10 +23,8 @@ export class LevelLoader {
   }
 
   async retainLevelNeighborhood(levelId: string, previousLevelId?: string): Promise<void> {
-    await this._loadLevelNeighborhood(levelId);
-
-    const level = this._levels.get(levelId);
-    const retainedLevelIds = new Set([levelId, ...this._getNeighboringLevelIds(level)]);
+    const neighboringLevelIds = await this._loadLevelNeighborhood(levelId);
+    const retainedLevelIds = new Set([levelId, ...neighboringLevelIds]);
 
     if (previousLevelId) {
       retainedLevelIds.add(previousLevelId);
@@ -39,11 +37,12 @@ export class LevelLoader {
     }
   }
 
-  private async _loadLevelNeighborhood(levelId: string): Promise<void> {
+  private async _loadLevelNeighborhood(levelId: string): Promise<string[]> {
     const level = await this._loadLevel(levelId);
     const neighboringLevelIds = this._getNeighboringLevelIds(level);
 
     await Promise.all(neighboringLevelIds.map((neighboringLevelId) => this._loadLevel(neighboringLevelId)));
+    return neighboringLevelIds;
   }
 
   private async _loadLevel(levelId: string): Promise<LevelMap> {

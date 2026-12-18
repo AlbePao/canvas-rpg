@@ -3,7 +3,9 @@ import type { MutableRegistry } from './incrementalRegistry.types';
 
 export class IncrementalRegistry<V> extends Registry<V> implements MutableRegistry<V> {
   override load(data: Record<string, V> | Map<string, V>): void {
-    this.map = new Map([...this.map, ...(data instanceof Map ? data : Object.entries(data))]);
+    for (const [key, value] of data instanceof Map ? data : Object.entries(data)) {
+      this.map.set(key, value);
+    }
   }
 
   keys(): string[] {
