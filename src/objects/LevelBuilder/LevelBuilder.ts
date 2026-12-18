@@ -19,12 +19,7 @@ import { CHANGE_LEVEL } from '../Level/level.constants';
 import { LevelTile } from '../LevelTile';
 import { Sprite } from '../Sprite';
 import type { LevelBuilderConfig, LevelObjects } from './levelBuilder.types';
-import {
-  createLevelObject,
-  parseGridCoordinates,
-  prepareLevelObject,
-  resolveNpcSpawnPosition,
-} from './levelBuilder.utils';
+import { createLevelObject, gridKeyToCell, prepareLevelObject, resolveNpcSpawnPosition } from './levelBuilder.utils';
 
 export class LevelBuilder extends Level {
   private _isTransitioning = false;
@@ -64,7 +59,7 @@ export class LevelBuilder extends Level {
       const worldTileSprite = new LevelTile({
         id: `${id}-world-tile-${coords}`,
         tileName,
-        ...parseGridCoordinates(coords),
+        ...gridKeyToCell(coords),
       });
 
       worldTileSprite.drawLayer = 'floor';
@@ -73,8 +68,7 @@ export class LevelBuilder extends Level {
 
     // Add walls
     for (const wallCoords of walls) {
-      const { x, y } = parseGridCoordinates(wallCoords);
-      this.walls.add(`${x},${y}`);
+      this.walls.add(wallCoords);
     }
 
     const { heroStartPosition = heroDefaultPosition, heroFacingDirection } = config;

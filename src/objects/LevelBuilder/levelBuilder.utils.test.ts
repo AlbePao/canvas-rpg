@@ -13,12 +13,7 @@ import { HERO_ENTERS_CELL, HERO_EXITS } from '../Hero/hero.constants';
 import { CollectibleItem } from '../Item';
 import { Npc } from '../Npc';
 import type { LevelNpc, LevelObjects } from './levelBuilder.types';
-import {
-  createLevelObject,
-  parseGridCoordinates,
-  prepareLevelObject,
-  resolveNpcSpawnPosition,
-} from './levelBuilder.utils';
+import { createLevelObject, gridKeyToCell, prepareLevelObject, resolveNpcSpawnPosition } from './levelBuilder.utils';
 
 describe('createLevelObject', () => {
   beforeAll(() => {
@@ -165,13 +160,9 @@ describe('createLevelObject', () => {
   );
 });
 
-describe('parseGridCoordinates', () => {
-  it('parses valid grid coordinates', () => {
-    expect(parseGridCoordinates('12,-3')).toEqual({ x: 12, y: -3 });
-  });
-
-  it.each(['1', 'x,2', '1,2.5'])('rejects invalid grid coordinates: %s', (coords) => {
-    expect(() => parseGridCoordinates(coords)).toThrow(TypeError);
+describe('gridKeyToCell', () => {
+  it('converts a validated grid key to a cell', () => {
+    expect(gridKeyToCell('12,-3')).toEqual({ x: 12, y: -3 });
   });
 });
 

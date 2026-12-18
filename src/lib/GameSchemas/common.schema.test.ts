@@ -26,10 +26,23 @@ describe('WallCoordSchema', () => {
     },
   );
 
-  it.each(['01,2', '1,02', '-01,2', '-0,2', '1,-0', '9007199254740992,2'])(
-    'rejects ambiguous or unsafe grid coordinates: %s',
-    (coordinates) => {
-      expect(WallCoordSchema.safeParse(coordinates).success).toBe(false);
-    },
-  );
+  it.each([
+    '01,2',
+    '1,02',
+    '-01,2',
+    '-0,2',
+    '1,-0',
+    '9007199254740992,2',
+    '1',
+    'x,2',
+    '1,2.5',
+    '1.0,2',
+    '0x1,2',
+    ' 1,2',
+    '1,2,3',
+    ',2',
+    '1,',
+  ])('rejects ambiguous or unsafe grid coordinates: %s', (coordinates) => {
+    expect(WallCoordSchema.safeParse(coordinates).success).toBe(false);
+  });
 });

@@ -89,9 +89,9 @@ coordinates; sprite asset frame sizes and offsets remain in pixels.
 record-key lookups must account for a missing value. Guard accesses explicitly
 and report violated invariants rather than assuming an index is valid.
 
-`LevelBuilder` delegates serialized grid-coordinate parsing to
-`parseGridCoordinates()` in `src/objects/LevelBuilder/levelBuilder.utils.ts`.
-It validates both coordinate components as integers. Walls and spatial lookups
+The level schema validates serialized `"x,y"` grid keys. `LevelBuilder` keeps
+validated wall keys unchanged and converts tile keys to cells with
+`gridKeyToCell()` in `src/objects/LevelBuilder/levelBuilder.utils.ts`. Walls and spatial lookups
 remain in cells; rendered positions are converted to pixels. `BoxBackdrop`
 accepts logical-pixel dimensions and clips partial tiles. It keeps its fixed 3×3 frame collection
 typed as the `BackdropFrames` tuple in `boxBackdrop.types.ts`, while
