@@ -2,8 +2,8 @@ import type { PixelUnits2D } from './vector2.types';
 
 export class Vector2 implements PixelUnits2D {
   declare readonly __space?: 'pixels';
-  x = 0;
-  y = 0;
+  x: number;
+  y: number;
 
   constructor(x: number, y: number) {
     this.x = x;

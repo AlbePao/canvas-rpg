@@ -77,9 +77,7 @@ export abstract class MovableObject extends InteractiveObject {
       });
     }
 
-    if (this.defaultFacingDirection) {
-      this.changeFacingDirection(this.defaultFacingDirection);
-    }
+    this.changeFacingDirection(this.defaultFacingDirection);
 
     this._setBehaviorLoop();
 
@@ -131,10 +129,6 @@ export abstract class MovableObject extends InteractiveObject {
 
   private _doBehaviorEvent(): void {
     const isCutscenePlaying = this._activeLocks.has('cutscene');
-
-    if (this.behaviorConfig.length === 0) {
-      return;
-    }
 
     if (isCutscenePlaying) {
       this._retryTimeout ??= this.scheduleTimeout(() => {

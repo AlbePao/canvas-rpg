@@ -233,8 +233,6 @@ export class Npc extends MovableObject {
     if (hasArrived) {
       this._isWalking = false;
       this.walkingSpeed = DEFAULT_WALKING_SPEED;
-      this.position.x = this.destinationPosition.x;
-      this.position.y = this.destinationPosition.y;
       Events.emit<string>(BEHAVIOR_END, this.id);
     }
   }
