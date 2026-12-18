@@ -196,7 +196,11 @@ export class Npc extends MovableObject {
           Events.emit<string>(BEHAVIOR_END, this.id);
         }, duration);
       }
-    } else if (type === 'walk') {
+
+      return;
+    }
+
+    if (type === 'walk') {
       if (this.isLocked) {
         this.scheduleTimeout(() => {
           this.startBehavior(behavior);

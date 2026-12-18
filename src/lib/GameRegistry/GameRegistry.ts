@@ -77,14 +77,14 @@ function createGameRegistry(): Readonly<{
         const tilesAnimations = animationsRegistry.tiles;
 
         if (key) {
-          const animationConfig = tilesAnimations?.[key];
+          const animationConfig = tilesAnimations[key];
           return animationConfig ? { [key]: animationConfig } : null;
         }
 
-        return tilesAnimations ?? null;
+        return tilesAnimations;
       }
 
-      return animationsRegistry[objectType] ?? null;
+      return animationsRegistry[objectType];
     },
   } as const;
 }
