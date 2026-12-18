@@ -4,4 +4,4 @@ export type InventoryItem = ItemData & {
   quantity: number;
 };
 
-export type InventoryItems = InventoryItem[];
+export type InventoryEntry = Pick<InventoryItem, 'itemKey' | 'quantity'>;

@@ -451,7 +451,7 @@ Singleton for game persistence through the asynchronous `Storage` API.
 - **Game settings**: `Game` loads `gameSettings` from the same backend at startup; `await Game.updateSetting(key, value)` persists changes before applying them.
 - **Save**: `await Progress.save(data: ProgressData)` — serializes to the `saveData` key
 - **Load**: `await Progress.getSaveFile()` — returns parsed save or `null`
-- **Data**: `{ levelId, storyFlags, levelsState, hero: { position, facingDirection, inventory } }`; `hero.position` is a grid cell
+- **Data**: `{ levelId, storyFlags, levelsState, hero: { position, facingDirection, inventory } }`; `hero.position` is a grid cell. Inventory entries must contain only `{ itemKey, quantity }`. Saves containing legacy item metadata (name, type, frame) are not loaded or migrated. The runtime inventory gets metadata from the current registry.
 - **Triggered by**: `PAUSE_SAVE_GAME` event from PauseMenu
 
 ### LevelStateManager

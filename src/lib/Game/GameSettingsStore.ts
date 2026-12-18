@@ -1,8 +1,8 @@
+import { decodeStoredJson } from '../GameSchemas/schema.utils';
 import { Storage } from '../Storage';
 import { DEFAULT_GAME_SETTINGS, GAME_SETTINGS_STORAGE_KEY } from './game.constants';
 import { GameSettingsSchema } from './game.schema';
 import type { GameSettings, GameSettingsKey } from './game.types';
-import { safeJsonParse } from './game.utils';
 
 function createGameSettingsStore(): Readonly<{
   settings: GameSettings;
@@ -31,20 +31,7 @@ function createGameSettingsStore(): Readonly<{
         return;
       }
 
-      let parsedSettings: unknown;
-
-      try {
-        parsedSettings = safeJsonParse<unknown>(savedSettings);
-      } catch (error) {
-        if (!(error instanceof SyntaxError)) {
-          throw error;
-        }
-
-        await resetSettings(error);
-        return;
-      }
-
-      const result = GameSettingsSchema.safeParse(parsedSettings);
+      const result = decodeStoredJson(savedSettings, GameSettingsSchema);
       if (!result.success) {
         await resetSettings(result.error);
         return;

@@ -25,6 +25,7 @@ function createGameRegistry(): Readonly<{
   loadAnimationsRegistry: (data: AnimationRegistry) => void;
   getFirstLevelId: () => string;
   getLevelIds: () => string[];
+  hasLevelId: (levelId: string) => boolean;
   getAnimationConfig: (objectType: AnimationObjectType, key?: string) => ReadonlyRecord<string, AnimationConfig> | null;
 }> {
   let levelsIdsRegistry = new Set<string>();
@@ -66,6 +67,10 @@ function createGameRegistry(): Readonly<{
 
     getLevelIds(): string[] {
       return [...levelsIdsRegistry];
+    },
+
+    hasLevelId(levelId: string): boolean {
+      return levelsIdsRegistry.has(levelId);
     },
 
     getAnimationConfig(objectType: AnimationObjectType, key?: string): ReadonlyRecord<string, AnimationConfig> | null {

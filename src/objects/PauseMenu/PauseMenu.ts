@@ -92,7 +92,7 @@ export class PauseMenu extends SelectionBox<PauseMenuItemValue> {
         hero: {
           position: hero.gridCoords,
           facingDirection: hero.facingDirection,
-          inventory: Inventory.getAll(),
+          inventory: Inventory.getAll().map(({ itemKey, quantity }) => ({ itemKey, quantity })),
         },
       });
     } catch (error) {

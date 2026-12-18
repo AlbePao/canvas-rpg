@@ -1,9 +1,9 @@
 import { GameRegistry } from '../GameRegistry';
-import type { InventoryItem } from './inventory.types';
+import type { InventoryEntry, InventoryItem } from './inventory.types';
 
 function createInventory(): Readonly<{
   add: (itemKey: string, quantity?: number) => void;
-  restore: (entries: Pick<InventoryItem, 'itemKey' | 'quantity'>[]) => void;
+  restore: (entries: InventoryEntry[]) => void;
   remove: (itemKey: string | null) => void;
   getAll: () => InventoryItem[];
   get: (itemKey: string) => InventoryItem | null;

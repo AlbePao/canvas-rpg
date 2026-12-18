@@ -1,5 +1,5 @@
-import { safeJsonParse } from '../Game/game.utils';
 import { GameRegistry } from '../GameRegistry';
+import { decodeStoredJson } from '../GameSchemas/schema.utils';
 import { Storage } from '../Storage';
 import { ProgressDataSchema } from './progress.schema';
 import type { ProgressData } from './progress.types';
@@ -23,26 +23,14 @@ function createProgress(): Readonly<{
         return null;
       }
 
-      let parsedData: unknown;
-
-      try {
-        parsedData = safeJsonParse<unknown>(saveFile);
-      } catch (error) {
-        if (!(error instanceof SyntaxError)) {
-          throw error;
-        }
-
-        console.error('Progress: saved game contains invalid JSON and cannot be loaded.', error);
-        return null;
-      }
-
-      const result = ProgressDataSchema.safeParse(parsedData);
+      const result = decodeStoredJson(saveFile, ProgressDataSchema);
       if (!result.success) {
-        console.error('Progress: saved game has an invalid structure and cannot be loaded.', result.error);
+        const message = result.kind === 'json' ? 'contains invalid JSON' : 'has an invalid structure';
+        console.error(`Progress: saved game ${message} and cannot be loaded.`, result.error);
         return null;
       }
 
-      if (!GameRegistry.getLevelIds().includes(result.data.levelId)) {
+      if (!GameRegistry.hasLevelId(result.data.levelId)) {
         console.error(`Progress: saved level "${result.data.levelId}" is not present in the loaded game data.`);
         return null;
       }

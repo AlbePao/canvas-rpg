@@ -1,5 +1,5 @@
 import type { Directions } from '../../types/directions';
-import type { InventoryItems } from '../Inventory/inventory.types';
+import type { InventoryEntry } from '../Inventory/inventory.types';
 import type { LevelsState } from '../LevelStateManager/levelStateManager.types';
 import type { GridUnits2D } from '../Vector2/vector2.types';
 
@@ -10,6 +10,6 @@ export interface ProgressData {
   hero: {
     position: GridUnits2D;
     facingDirection: Directions;
-    inventory: InventoryItems;
+    inventory: InventoryEntry[];
   };
 }

@@ -25,7 +25,7 @@ function createSaveData(overrides: Partial<ProgressData> = {}): ProgressData {
     hero: {
       position: { x: 2, y: 3 },
       facingDirection: 'down',
-      inventory: [{ ...potion, quantity: 2 }],
+      inventory: [{ itemKey: potion.itemKey, quantity: 2 }],
     },
     ...overrides,
   };
@@ -50,12 +50,33 @@ describe('Progress', () => {
     await expect(Progress.getSaveFile()).resolves.toBeNull();
   });
 
-  it('loads back what has been saved', async () => {
+  it('writes and reads only item IDs and quantities', async () => {
     const data = createSaveData();
 
     await Progress.save(data);
 
+    await expect(Storage.getItem(SAVE_FILE_KEY)).resolves.toBe(JSON.stringify(data));
     await expect(Progress.getSaveFile()).resolves.toEqual(data);
+  });
+
+  it('rejects legacy inventory records without deleting the stored save', async () => {
+    const data = createSaveData();
+    const legacy = JSON.stringify({
+      ...data,
+      hero: { ...data.hero, inventory: [{ ...potion, quantity: 2 }] },
+    });
+    await Storage.setItem(SAVE_FILE_KEY, legacy);
+
+    await expect(Progress.getSaveFile()).resolves.toBeNull();
+    await expect(Storage.getItem(SAVE_FILE_KEY)).resolves.toBe(legacy);
+  });
+
+  it('propagates storage errors instead of treating them as invalid saves', async () => {
+    const storageError = new DOMException('Storage disabled', 'SecurityError');
+    vi.spyOn(Storage, 'getItem').mockRejectedValueOnce(storageError);
+
+    await expect(Progress.getSaveFile()).rejects.toBe(storageError);
+    expect(console.error).not.toHaveBeenCalled();
   });
 
   it('refuses to save invalid data', async () => {
@@ -102,7 +123,7 @@ describe('Progress', () => {
 
   it('ignores a save file containing an unknown item', async () => {
     const data = createSaveData();
-    data.hero.inventory = [{ ...potion, itemKey: 'removedItem', quantity: 1 }];
+    data.hero.inventory = [{ itemKey: 'removedItem', quantity: 1 }];
     await Storage.setItem(SAVE_FILE_KEY, JSON.stringify(data));
 
     await expect(Progress.getSaveFile()).resolves.toBeNull();
