@@ -3,18 +3,23 @@ import type { InteractionContentConfig } from '../../objects/InteractiveObject/i
 function createStoryFlags(): Readonly<{
   flags: string[];
   add: (flag: string) => void;
+  restore: (savedFlags: string[]) => void;
   has: (flag: string) => boolean;
   getRelevantScenario: (scenarios: InteractionContentConfig[]) => InteractionContentConfig | null;
 }> {
-  const flags = new Map<string, boolean>();
+  let flags = new Set<string>();
 
   return {
     get flags(): string[] {
-      return [...flags.keys()];
+      return [...flags];
     },
 
     add(flag: string): void {
-      flags.set(flag, true);
+      flags.add(flag);
+    },
+
+    restore(savedFlags: string[]): void {
+      flags = new Set(savedFlags);
     },
 
     has(flag: string): boolean {

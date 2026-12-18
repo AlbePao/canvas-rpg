@@ -3,24 +3,33 @@ import type { InventoryItem } from './inventory.types';
 
 function createInventory(): Readonly<{
   add: (itemKey: string, quantity?: number) => void;
+  restore: (entries: Pick<InventoryItem, 'itemKey' | 'quantity'>[]) => void;
   remove: (itemKey: string | null) => void;
   getAll: () => InventoryItem[];
   get: (itemKey: string) => InventoryItem | null;
 }> {
-  const itemsMap = new Map<string, InventoryItem>();
+  let itemsMap = new Map<string, InventoryItem>();
+
+  const addItem = (items: Map<string, InventoryItem>, itemKey: string, quantity: number): void => {
+    const existing = items.get(itemKey);
+    if (existing) {
+      existing.quantity += quantity;
+    } else {
+      items.set(itemKey, { ...GameRegistry.items.get(itemKey), quantity });
+    }
+  };
 
   return {
     add(itemKey: string, quantity = 1): void {
-      const existing = itemsMap.get(itemKey);
+      addItem(itemsMap, itemKey, quantity);
+    },
 
-      if (existing) {
-        existing.quantity += quantity;
-      } else {
-        itemsMap.set(itemKey, {
-          ...GameRegistry.items.get(itemKey),
-          quantity,
-        });
+    restore(entries): void {
+      const restored = new Map<string, InventoryItem>();
+      for (const { itemKey, quantity } of entries) {
+        addItem(restored, itemKey, quantity);
       }
+      itemsMap = restored;
     },
 
     remove(itemKey: string | null): void {

@@ -6,12 +6,15 @@ import { GRID_SIZE } from '../../lib/Game/game.constants';
 import { GameObject } from '../../lib/GameObject';
 import { GameRegistry } from '../../lib/GameRegistry';
 import { HOLD_THRESHOLD } from '../../lib/Input/input.constants';
+import { Inventory } from '../../lib/Inventory';
+import { GameLoader } from '../../lib/Loaders';
 import { Progress } from '../../lib/Progress';
 import { Storage } from '../../lib/Storage';
 import type { GridUnits2D } from '../../lib/Vector2/vector2.types';
 import { CollectibleItem } from '../Item';
 import type { CollectibleItemData } from '../Item/item.types';
 import { Level } from '../Level/Level';
+import { CHANGE_LEVEL } from '../Level/level.constants';
 import { LevelBuilder } from '../LevelBuilder';
 import { PauseMenu } from '../PauseMenu';
 import { PAUSE_OFF, PAUSE_ON, PAUSE_SAVE_GAME } from '../PauseMenu/pauseMenu.constants';
@@ -19,6 +22,7 @@ import { SelectionBox } from '../SelectionBox';
 import { SettingsMenu } from '../SettingsMenu';
 import { TextBox } from '../TextBox';
 import { TEXT_BOX_END, TEXT_BOX_OPEN } from '../TextBox/textBox.constants';
+import { TitleScreen } from '../TitleScreen';
 import { Hero } from './Hero';
 import { HERO_COLLECTS_ITEM, HERO_ENTERS_CELL } from './hero.constants';
 
@@ -269,6 +273,53 @@ describe('Hero movement', () => {
     textBox.step(10);
     expect(onEnd).toHaveBeenCalledTimes(2);
     textBox.destroy();
+  });
+
+  it('restores saved inventory once when Load Game is confirmed twice during the transition', async () => {
+    const container = document.createElement('div');
+    container.id = 'load-test';
+    document.body.appendChild(container);
+    Game.configure({ containerId: container.id });
+    vi.spyOn(GameLoader, 'retainLevelNeighborhood').mockResolvedValue();
+    const potion = GameRegistry.items.get('potion');
+    const previousInventory = Inventory.getAll();
+    const title = new TitleScreen({
+      saveFile: {
+        levelId: 'hero-movement',
+        storyFlags: [],
+        levelsState: {},
+        hero: { position: { x: 0, y: 0 }, facingDirection: 'down', inventory: [{ ...potion, quantity: 3 }] },
+      },
+    });
+    const observer = new GameObject({ id: 'load-test-observer' });
+    Events.on<Level>(CHANGE_LEVEL, observer, (loaded) => {
+      level = loaded;
+    });
+
+    try {
+      Inventory.restore([{ itemKey: 'potion', quantity: 8 }]);
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        document.dispatchEvent(new KeyboardEvent('keydown', { code: 'Enter' }));
+        title.step(16.67);
+        document.dispatchEvent(new KeyboardEvent('keyup', { code: 'Enter' }));
+        Game.input.update();
+      }
+
+      expect(Inventory.get('potion')?.quantity).toBe(8);
+      expect(container.children).toHaveLength(1);
+      const overlay = container.firstElementChild;
+      overlay?.dispatchEvent(new Event('animationend'));
+      await vi.waitFor(() => {
+        expect(level?.id).toBe('hero-movement');
+      });
+      expect(Inventory.get('potion')?.quantity).toBe(3);
+      overlay?.dispatchEvent(new Event('animationend'));
+    } finally {
+      title.destroy();
+      observer.destroy();
+      container.remove();
+      Inventory.restore(previousInventory);
+    }
   });
 
   it('selects the next text speed from the persisted value when opening settings', async () => {

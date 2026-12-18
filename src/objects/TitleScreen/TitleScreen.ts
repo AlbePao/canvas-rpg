@@ -14,8 +14,7 @@ import { SelectionBox } from '../SelectionBox';
 import type { TitleScreenConfig, TitleScreenOption, TitleScreenOptionValue } from './titleScreen.types';
 
 export class TitleScreen extends SelectionBox<TitleScreenOptionValue> {
-  private readonly _saveFile: ProgressData | null = null;
-  private _isStarting = false;
+  private readonly _saveFile: ProgressData | null;
 
   constructor(config: TitleScreenConfig) {
     const { saveFile } = config;
@@ -49,52 +48,51 @@ export class TitleScreen extends SelectionBox<TitleScreenOptionValue> {
 
   private _loadGame(): void {
     if (!this._saveFile) {
-      return;
+      throw new DOMException('TitleScreen: no save file to load.', 'InvalidStateError');
     }
 
     const {
       levelId,
-      storyFlags,
-      levelsState,
-      hero: { position, facingDirection, inventory },
+      hero: { position, facingDirection },
     } = this._saveFile;
 
-    LevelStateManager.state = levelsState;
-
-    for (const flag of storyFlags) {
-      StoryFlags.add(flag);
-    }
-
-    for (const { itemKey, quantity } of inventory) {
-      Inventory.add(itemKey, quantity);
-    }
-
-    this._startGame({
-      id: levelId,
-      heroStartPosition: position,
-      heroFacingDirection: facingDirection,
-    });
+    this._startGame({ id: levelId, heroStartPosition: position, heroFacingDirection: facingDirection }, this._saveFile);
   }
 
-  private _startGame(config: LevelBuilderConfig): void {
-    if (this._isStarting) {
-      return;
-    }
-
-    this._isStarting = true;
+  private _startGame(config: LevelBuilderConfig, saveFile?: ProgressData): void {
+    this.lockIndicator();
 
     new ScreenTransition(
       async () => {
         try {
           await GameLoader.retainLevelNeighborhood(config.id);
-          Events.emit<LevelBuilder>(CHANGE_LEVEL, new LevelBuilder(config));
+          const level = saveFile ? this._restoreLevel(config, saveFile) : new LevelBuilder(config);
+          Events.emit<LevelBuilder>(CHANGE_LEVEL, level);
           this.destroy();
         } catch (error) {
-          this._isStarting = false;
+          this.unlockIndicator();
           throw error;
         }
       },
       { transition: 'fadeBlack' },
     );
+  }
+
+  private _restoreLevel(config: LevelBuilderConfig, saveFile: ProgressData): LevelBuilder {
+    const previousInventory = Inventory.getAll();
+    const previousFlags = StoryFlags.flags;
+    const previousLevels = LevelStateManager.state;
+
+    try {
+      Inventory.restore(saveFile.hero.inventory);
+      StoryFlags.restore(saveFile.storyFlags);
+      LevelStateManager.state = saveFile.levelsState;
+      return new LevelBuilder(config);
+    } catch (error) {
+      Inventory.restore(previousInventory);
+      StoryFlags.restore(previousFlags);
+      LevelStateManager.state = previousLevels;
+      throw error;
+    }
   }
 }
