@@ -13,8 +13,4 @@ export class Vector2 implements PixelUnits2D {
   duplicate(): Vector2 {
     return new Vector2(this.x, this.y);
   }
-
-  matches({ x, y }: PixelUnits2D): boolean {
-    return this.x === x && this.y === y;
-  }
 }

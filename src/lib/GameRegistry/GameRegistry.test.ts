@@ -6,14 +6,12 @@ describe('GameRegistry', () => {
     expect(GameRegistry.getAnimationConfig('hero')).toBeNull();
   });
 
-  it('loads level ids and exposes the first id and an independent id list', () => {
+  it('loads level ids for first-level and membership lookups', () => {
     GameRegistry.loadLevelsIdsRegistry(['village', 'forest']);
 
     expect(GameRegistry.getFirstLevelId()).toBe('village');
-    const levelIds = GameRegistry.getLevelIds();
-    expect(levelIds).toEqual(['village', 'forest']);
-    levelIds.pop();
-    expect(GameRegistry.getLevelIds()).toEqual(['village', 'forest']);
+    expect(GameRegistry.hasLevelId('forest')).toBe(true);
+    expect(GameRegistry.hasLevelId('missing')).toBe(false);
   });
 
   it('returns all or a selected tile animation config', () => {

@@ -22,7 +22,6 @@ describe('Camera coordinates', () => {
     GameRegistry.assets.load({ hero: { resource }, shadow: { resource } });
     const camera = new Camera();
     const level = new Level({ id: 'camera-test' });
-    level.heroStartPosition = { x: 1, y: -2 };
     level.addChild(new Hero({ id: 'hero', x: 1, y: -2 }));
 
     Events.emit(CHANGE_LEVEL, level);

@@ -12,7 +12,6 @@ export class Level extends GameObject {
   private readonly _spatialGrid = new Map<GridCoords, Set<GameObject>>();
   private readonly _registeredCells = new Map<GameObject, GridCoords>();
   hero: Hero | null = null;
-  heroStartPosition?: GridUnits2D;
   background: Sprite | null = null;
   readonly walls: Walls = new Set<GridCoords>();
 
@@ -97,12 +96,12 @@ export class Level extends GameObject {
   }
 
   // A cell can be entered only if it's not a wall and no solid object occupies it
-  isWalkable(position: GridUnits2D, ignore?: GameObject): boolean {
-    return !this.walls.has(`${position.x},${position.y}`) && !this.hasSolidObjectAt(position, ignore);
+  isWalkable(position: GridUnits2D): boolean {
+    const key: GridCoords = `${position.x},${position.y}`;
+    return !this.walls.has(key) && !this._hasSolidObjectAt(key);
   }
 
-  hasSolidObjectAt(position: GridUnits2D, ignore?: GameObject): boolean {
-    const key: GridCoords = `${position.x},${position.y}`;
+  private _hasSolidObjectAt(key: GridCoords): boolean {
     const cell = this._spatialGrid.get(key);
 
     if (!cell) {
@@ -110,7 +109,7 @@ export class Level extends GameObject {
     }
 
     for (const gameObject of cell) {
-      if (gameObject !== ignore && gameObject.isSolid) {
+      if (gameObject.isSolid) {
         return true;
       }
     }

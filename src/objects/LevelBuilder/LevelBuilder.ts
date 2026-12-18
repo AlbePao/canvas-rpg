@@ -66,7 +66,6 @@ export class LevelBuilder extends Level {
     }
 
     const { heroStartPosition = heroDefaultPosition, heroFacingDirection } = config;
-    this.heroStartPosition = heroStartPosition;
 
     // Add game objects
     for (const gameObject of gameObjects) {
@@ -81,7 +80,7 @@ export class LevelBuilder extends Level {
     // Add hero
     const hero = new Hero({
       id: `${id}-hero`,
-      ...this.heroStartPosition,
+      ...heroStartPosition,
       facingDirection: heroFacingDirection,
     });
     this.addChild(hero);

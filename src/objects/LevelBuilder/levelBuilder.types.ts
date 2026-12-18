@@ -8,6 +8,7 @@ import type { GridCoords, LevelConfig } from '../Level/level.types';
 import type { NpcConfig } from '../Npc/npc.types';
 
 export type LevelBuilderConfig = LevelConfig & {
+  heroStartPosition?: GridUnits2D;
   heroFacingDirection?: Directions;
 };
 
