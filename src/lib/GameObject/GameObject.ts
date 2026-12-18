@@ -36,9 +36,20 @@ export class GameObject {
   private _hasReadyBeenCalled = false;
   private readonly _pendingTimeouts = new Set<number>();
 
-  // Floor children are kept separate; default children are copied and sorted for each draw.
-  private _floorChildren: GameObject[] = [];
-  private _defaultChildren: GameObject[] = [];
+  private _firstDrawPass: GameObject[] = [];
+  private _secondDrawPass: GameObject[] = [];
+
+  protected get firstDrawPass(): readonly GameObject[] {
+    return this._firstDrawPass;
+  }
+
+  protected get secondDrawPass(): readonly GameObject[] {
+    return this._secondDrawPass;
+  }
+
+  protected isFirstDrawPass(child: GameObject): boolean {
+    return child.drawLayer === 'floor';
+  }
 
   constructor(config: GameObjectConfig) {
     const { id, x = 0, y = 0 } = config;
@@ -82,7 +93,7 @@ export class GameObject {
     this.drawImage(ctx, drawPosX, drawPosY);
 
     // floor children first (insertion order — static tiles)
-    for (const child of this._floorChildren) {
+    for (const child of this._firstDrawPass) {
       child.draw(ctx, drawPosX, drawPosY);
     }
 
@@ -92,12 +103,12 @@ export class GameObject {
     }
   }
 
-  private _getDrawChildrenOrdered(): GameObject[] {
-    if (this._defaultChildren.length < 2) {
-      return this._defaultChildren;
+  private _getDrawChildrenOrdered(): readonly GameObject[] {
+    if (this._secondDrawPass.length < 2) {
+      return this._secondDrawPass;
     }
 
-    return [...this._defaultChildren].sort((a, b) => {
+    return [...this._secondDrawPass].sort((a, b) => {
       // worldTop layer renders last (above Y-sorted objects)
       if (a.drawLayer === 'worldTop' && b.drawLayer !== 'worldTop') {
         return 1;
@@ -134,31 +145,20 @@ export class GameObject {
   addChild(gameObject: GameObject): void {
     gameObject._parent = this;
     this._children.push(gameObject);
-    this._addToLayerBucket(gameObject);
+    const bucket = this.isFirstDrawPass(gameObject) ? this._firstDrawPass : this._secondDrawPass;
+    bucket.push(gameObject);
   }
 
   protected removeChild(gameObject: GameObject): void {
     this._children = this._children.filter((g) => gameObject !== g);
-    this._removeFromLayerBucket(gameObject);
+    if (this.isFirstDrawPass(gameObject)) {
+      this._firstDrawPass = this._firstDrawPass.filter((child) => child !== gameObject);
+    } else {
+      this._secondDrawPass = this._secondDrawPass.filter((child) => child !== gameObject);
+    }
 
     if (gameObject._parent === this) {
       gameObject._parent = null;
-    }
-  }
-
-  private _addToLayerBucket(child: GameObject): void {
-    if (child.drawLayer === 'floor') {
-      this._floorChildren.push(child);
-    } else {
-      this._defaultChildren.push(child);
-    }
-  }
-
-  private _removeFromLayerBucket(child: GameObject): void {
-    if (child.drawLayer === 'floor') {
-      this._floorChildren = this._floorChildren.filter((g) => g !== child);
-    } else {
-      this._defaultChildren = this._defaultChildren.filter((g) => g !== child);
     }
   }
 

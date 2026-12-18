@@ -34,29 +34,14 @@ export class Main extends GameObject {
 
   private _activePauseMenu: PauseMenu | null = null;
 
-  // Cached HUD/non-HUD split so drawObjects/drawForeground don't re-filter `children` every frame
-  private _hudChildren: GameObject[] = [];
-  private _nonHudChildren: GameObject[] = [];
-
   constructor() {
     super({
       id: 'main',
     });
   }
 
-  override addChild(gameObject: GameObject): void {
-    super.addChild(gameObject);
-    if (gameObject.drawLayer === 'hud') {
-      this._hudChildren.push(gameObject);
-    } else {
-      this._nonHudChildren.push(gameObject);
-    }
-  }
-
-  protected override removeChild(gameObject: GameObject): void {
-    super.removeChild(gameObject);
-    this._hudChildren = this._hudChildren.filter((child) => child !== gameObject);
-    this._nonHudChildren = this._nonHudChildren.filter((child) => child !== gameObject);
+  protected override isFirstDrawPass(child: GameObject): boolean {
+    return child.drawLayer !== 'hud';
   }
 
   override ready(): void {
@@ -246,13 +231,13 @@ export class Main extends GameObject {
   }
 
   drawObjects(ctx: CanvasRenderingContext2D): void {
-    for (const child of this._nonHudChildren) {
+    for (const child of this.firstDrawPass) {
       child.draw(ctx, 0, 0);
     }
   }
 
   drawForeground(ctx: CanvasRenderingContext2D): void {
-    for (const child of this._hudChildren) {
+    for (const child of this.secondDrawPass) {
       child.draw(ctx, 0, 0);
     }
   }
