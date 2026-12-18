@@ -1,5 +1,4 @@
 import type { StandingFrame, WalkingFrame } from '../../lib/Animations/animations.types';
-import { SCREEN_TRANSITION_END, SCREEN_TRANSITION_START } from '../../lib/ScreenTransition/screenTransition.constants';
 import type { Directions } from '../../types/directions';
 import { BATTLE_END, BATTLE_START } from '../Battle/battle.constants';
 import { PAUSE_OFF, PAUSE_ON } from '../PauseMenu/pauseMenu.constants';
@@ -35,5 +34,4 @@ export const MOVABLE_OBJECT_LOCK_SOURCES: readonly MovableObjectLockSource[] = [
   ['battle', BATTLE_START, BATTLE_END],
   ['cutscene', CUTSCENE_START, CUTSCENE_END],
   ['pause', PAUSE_ON, PAUSE_OFF],
-  ['transition', SCREEN_TRANSITION_START, SCREEN_TRANSITION_END],
 ];

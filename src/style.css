@@ -9,3 +9,49 @@ body {
   justify-content: center;
   align-items: center;
 }
+
+.ScreenTransition {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+
+.ScreenTransition[data-transition='none'] {
+  --screen-transition-duration: 0s;
+}
+
+.ScreenTransition[data-transition='fadeWhite'] {
+  --screen-transition-duration: 0.2s;
+  background: #fff;
+}
+
+.ScreenTransition[data-transition='fadeBlack'] {
+  --screen-transition-duration: 0.3s;
+  background: #000;
+}
+
+.ScreenTransition.fade-in {
+  animation: screen-transition-fade-in var(--screen-transition-duration) forwards;
+}
+
+.ScreenTransition.fade-out {
+  animation: screen-transition-fade-out var(--screen-transition-duration) forwards;
+}
+
+@keyframes screen-transition-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes screen-transition-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}

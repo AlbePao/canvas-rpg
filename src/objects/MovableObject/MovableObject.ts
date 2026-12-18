@@ -7,6 +7,8 @@ import {
   pixelsToGridCellExact,
 } from '../../lib/Game/game.utils';
 import { GameRegistry } from '../../lib/GameRegistry';
+import type { ScreenTransition } from '../../lib/ScreenTransition';
+import { SCREEN_TRANSITION_END, SCREEN_TRANSITION_START } from '../../lib/ScreenTransition/screenTransition.constants';
 import type { Vector2 } from '../../lib/Vector2';
 import type { GridUnits2D } from '../../lib/Vector2/vector2.types';
 import type { Directions } from '../../types/directions';
@@ -38,7 +40,7 @@ export abstract class MovableObject extends InteractiveObject {
   protected walkingSpeed = DEFAULT_WALKING_SPEED;
 
   // Tracks which lock sources are currently active, so movement only unlocks once ALL of them have cleared
-  private readonly _activeLocks = new Set<MovableObjectLockReason | TextBox>();
+  private readonly _activeLocks = new Set<MovableObjectLockReason | ScreenTransition | TextBox>();
 
   protected get isLocked(): boolean {
     return this._activeLocks.size > 0;
@@ -82,13 +84,19 @@ export abstract class MovableObject extends InteractiveObject {
     Events.on<TextBox>(TEXT_BOX_CLOSE, this, (box) => {
       this._unlockMovement(box);
     });
+    Events.on<ScreenTransition>(SCREEN_TRANSITION_START, this, (transition) => {
+      this._lockMovement(transition);
+    });
+    Events.on<ScreenTransition>(SCREEN_TRANSITION_END, this, (transition) => {
+      this._unlockMovement(transition);
+    });
 
     this.changeFacingDirection(this.defaultFacingDirection);
 
     this._setBehaviorLoop();
   }
 
-  private _lockMovement(reason: MovableObjectLockReason | TextBox): void {
+  private _lockMovement(reason: MovableObjectLockReason | ScreenTransition | TextBox): void {
     const wasLocked = this.isLocked;
     this._activeLocks.add(reason);
     if (!wasLocked) {
@@ -96,7 +104,7 @@ export abstract class MovableObject extends InteractiveObject {
     }
   }
 
-  private _unlockMovement(reason: MovableObjectLockReason | TextBox): void {
+  private _unlockMovement(reason: MovableObjectLockReason | ScreenTransition | TextBox): void {
     if (this._activeLocks.delete(reason) && !this.isLocked) {
       this.body.animations?.resume();
     }

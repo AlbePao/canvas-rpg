@@ -9,6 +9,7 @@ import { HOLD_THRESHOLD } from '../../lib/Input/input.constants';
 import { Inventory } from '../../lib/Inventory';
 import { GameLoader } from '../../lib/Loaders';
 import { Progress } from '../../lib/Progress';
+import { ScreenTransition } from '../../lib/ScreenTransition';
 import { Storage } from '../../lib/Storage';
 import type { GridUnits2D } from '../../lib/Vector2/vector2.types';
 import { createAsciiFontFixture, loadTestImage } from '../../test/assetFixtures';
@@ -251,6 +252,41 @@ describe('Hero movement', () => {
     hero.step(16.67);
     expect(hero.position.x).toBeGreaterThan(0);
     hero.destroy();
+  });
+
+  it('keeps the hero locked until both overlapping transitions finish', async () => {
+    const container = document.createElement('div');
+    container.id = 'overlapping-transitions';
+    document.body.appendChild(container);
+    Game.configure({ containerId: container.id });
+    const hero = new Hero({ id: 'hero' });
+    hero.ready();
+    hero.setNewDestination(GRID_SIZE, 0);
+
+    try {
+      const callback = vi.fn();
+      new ScreenTransition(callback, { transition: 'fadeWhite' });
+      new ScreenTransition(callback, { transition: 'fadeBlack' });
+      const overlays = Array.from(container.children);
+      expect(overlays).toHaveLength(2);
+      for (const [index, overlay] of overlays.entries()) {
+        overlay.dispatchEvent(new Event('animationend'));
+        await vi.waitFor(() => {
+          expect(overlay.classList.contains('fade-out')).toBe(true);
+          expect(callback).toHaveBeenCalledTimes(index + 1);
+        });
+        hero.step(16.67);
+        expect(hero.position.x).toBe(0);
+        overlay.dispatchEvent(new Event('animationend'));
+      }
+
+      expect(container.children).toHaveLength(0);
+      hero.step(16.67);
+      expect(hero.position.x).toBeGreaterThan(0);
+    } finally {
+      hero.destroy();
+      container.remove();
+    }
   });
 
   it('uses grid coordinates for UI constructors while preserving their default pixel layout', () => {
