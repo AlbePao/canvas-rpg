@@ -58,4 +58,19 @@ describe('Events', () => {
     expect(second).toHaveBeenCalledTimes(2);
     Events.unsubscribe(owner);
   });
+
+  it('waits for the matching event and unsubscribes before a nested emission', () => {
+    const owner = new GameObject({ id: 'owner' });
+    const target = new GameObject({ id: 'target' });
+    const callback = vi.fn(() => {
+      Events.emit('CLOSE', target);
+    });
+    Events.once<GameObject>('CLOSE', owner, (closed) => closed === target, callback);
+
+    Events.emit('CLOSE', owner);
+    expect(callback).not.toHaveBeenCalled();
+    Events.emit('CLOSE', target);
+    expect(callback).toHaveBeenCalledExactlyOnceWith(target);
+    owner.destroy();
+  });
 });
