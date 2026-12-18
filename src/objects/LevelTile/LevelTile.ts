@@ -19,7 +19,7 @@ export class LevelTile extends GameObject {
       hFrames,
       vFrames,
       frame: tiles.get(tileName),
-      animations: this.createAnimations('tiles', tileName),
+      animations: this.createAnimations(GameRegistry.getAnimationConfig('tiles', tileName)),
     });
     this.addChild(body);
   }

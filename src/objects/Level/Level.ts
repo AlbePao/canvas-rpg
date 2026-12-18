@@ -40,45 +40,35 @@ export class Level extends GameObject {
     const key = this._registeredCells.get(gameObject);
     if (key !== undefined) {
       this._removePositionFromCell(key, gameObject);
+      this._registeredCells.delete(gameObject);
     }
   }
 
   registerPosition(cell: GridUnits2D, gameObject: GameObject): void {
     const key: GridCoords = `${cell.x},${cell.y}`;
     const previousKey = this._registeredCells.get(gameObject);
-    if (previousKey !== undefined && previousKey !== key) {
+    if (previousKey === key) {
+      return;
+    }
+    if (previousKey !== undefined) {
       this._removePositionFromCell(previousKey, gameObject);
     }
 
-    if (!this._spatialGrid.has(key)) {
-      this._spatialGrid.set(key, new Set());
+    let occupants = this._spatialGrid.get(key);
+    if (!occupants) {
+      occupants = new Set();
+      this._spatialGrid.set(key, occupants);
     }
-    this._spatialGrid.get(key)!.add(gameObject);
+    occupants.add(gameObject);
     this._registeredCells.set(gameObject, key);
   }
 
-  unregisterPosition(position: GridUnits2D, gameObject: GameObject): void {
-    const key: GridCoords = `${position.x},${position.y}`;
-    this._removePositionFromCell(key, gameObject);
-  }
-
   private _removePositionFromCell(key: GridCoords, gameObject: GameObject): void {
-    const cell = this._spatialGrid.get(key);
-    if (cell) {
-      cell.delete(gameObject);
-
-      if (cell.size === 0) {
-        this._spatialGrid.delete(key);
-      }
+    const occupants = this._spatialGrid.get(key);
+    occupants?.delete(gameObject);
+    if (occupants?.size === 0) {
+      this._spatialGrid.delete(key);
     }
-    if (this._registeredCells.get(gameObject) === key) {
-      this._registeredCells.delete(gameObject);
-    }
-  }
-
-  updateObjectPosition(previous: GridUnits2D, next: GridUnits2D, gameObject: GameObject): void {
-    this.unregisterPosition(previous, gameObject);
-    this.registerPosition(next, gameObject);
   }
 
   getFirstObjectAt(position: GridUnits2D): GameObject | null {

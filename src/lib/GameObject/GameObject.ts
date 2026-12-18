@@ -1,9 +1,9 @@
+import type { ReadonlyRecord } from '../../types/readonlyRecord';
 import { Animations } from '../Animations';
 import { Events } from '../Events';
 import { FrameIndexPattern } from '../FrameIndexPattern';
+import type { AnimationConfig } from '../FrameIndexPattern/frameIndexPattern.types';
 import { gridUnitsToPixels } from '../Game/game.utils';
-import { GameRegistry } from '../GameRegistry';
-import type { AnimationObjectType } from '../GameRegistry/gameRegistry.types';
 import { Vector2 } from '../Vector2';
 import type { GameObjectConfig, GameObjectDrawLayer } from './gameObject.types';
 
@@ -12,6 +12,9 @@ export class GameObject {
   position: Vector2;
   private _children: GameObject[] = [];
   private _parent: GameObject | null = null;
+  protected get parent(): GameObject | null {
+    return this._parent;
+  }
   isSolid = false;
 
   get drawLayer(): GameObjectDrawLayer | null {
@@ -168,21 +171,12 @@ export class GameObject {
     return timeoutId;
   }
 
-  protected createAnimations(objectType: AnimationObjectType, key?: string): Animations | null {
-    const animationConfig = GameRegistry.getAnimationConfig(objectType, key);
-    let animations: Animations | null = null;
-
-    if (animationConfig && Object.keys(animationConfig).length > 0) {
-      const patterns = new Map<string, FrameIndexPattern>();
-
-      // Keys are already validated by the animations schema (character frames or tile names)
-      for (const [key, value] of Object.entries(animationConfig)) {
-        patterns.set(key, new FrameIndexPattern(value));
-      }
-
-      animations = new Animations(patterns);
+  protected createAnimations(config: ReadonlyRecord<string, AnimationConfig> | null): Animations | null {
+    if (!config) {
+      return null;
     }
 
-    return animations;
+    const patterns = new Map(Object.entries(config).map(([key, value]) => [key, new FrameIndexPattern(value)]));
+    return patterns.size ? new Animations(patterns) : null;
   }
 }

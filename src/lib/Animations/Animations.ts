@@ -3,20 +3,21 @@ import type { AnimationsPatterns } from './animations.types';
 
 export class Animations {
   private _activeKey: string;
+  private _activePattern: FrameIndexPattern;
   private _isPaused = false;
 
   constructor(private readonly _patterns: AnimationsPatterns) {
-    const firstKey = this._patterns.keys().next().value;
+    const first = this._patterns.entries().next().value;
 
-    if (firstKey === undefined) {
+    if (!first) {
       throw new DOMException('Animations: no frame patterns are available', 'NotFoundError');
     }
 
-    this._activeKey = firstKey;
+    [this._activeKey, this._activePattern] = first;
   }
 
   get frame(): number {
-    return this._getCurrentFramePattern().frame;
+    return this._activePattern.frame;
   }
 
   play(key: string, startAtTime = 0): void {
@@ -25,9 +26,14 @@ export class Animations {
       return;
     }
 
-    // Switch
+    const pattern = this._patterns.get(key);
+    if (!pattern) {
+      throw new DOMException(`Animations: frame pattern "${key}" does not exist`, 'NotFoundError');
+    }
+
+    pattern.currentTime = startAtTime;
     this._activeKey = key;
-    this._getCurrentFramePattern().currentTime = startAtTime;
+    this._activePattern = pattern;
   }
 
   step(delta: number): void {
@@ -35,7 +41,7 @@ export class Animations {
       return;
     }
 
-    this._getCurrentFramePattern().step(delta);
+    this._activePattern.step(delta);
   }
 
   pause(): void {
@@ -44,15 +50,5 @@ export class Animations {
 
   resume(): void {
     this._isPaused = false;
-  }
-
-  private _getCurrentFramePattern(): FrameIndexPattern {
-    const currentFramePattern = this._patterns.get(this._activeKey);
-
-    if (!currentFramePattern) {
-      throw new DOMException('Animations: selected frame pattern does not exist', 'NotFoundError');
-    }
-
-    return currentFramePattern;
   }
 }

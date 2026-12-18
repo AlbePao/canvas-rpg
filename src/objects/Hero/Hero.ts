@@ -1,7 +1,6 @@
 import { Events } from '../../lib/Events';
 import { Game } from '../../lib/Game';
-import { GRID_SIZE } from '../../lib/Game/game.constants';
-import { neighborCell, pixelsToGridCellExact } from '../../lib/Game/game.utils';
+import { neighborCell, pixelsToGridCellExact, pixelsToGridCellIfAligned } from '../../lib/Game/game.utils';
 import { GameObject } from '../../lib/GameObject';
 import { GameRegistry } from '../../lib/GameRegistry';
 import { DIRECTION_TAP } from '../../lib/Input/input.constants';
@@ -52,7 +51,7 @@ export class Hero extends MovableObject {
       hFrames,
       vFrames,
       position,
-      animations: this.createAnimations('hero'),
+      animations: this.createAnimations(GameRegistry.getAnimationConfig('hero')),
     });
     this.addChild(this.body);
   }
@@ -88,32 +87,31 @@ export class Hero extends MovableObject {
     }
 
     // Check for input
-    if (userPressEnterKeys() && this.position.x % GRID_SIZE === 0 && this.position.y % GRID_SIZE === 0) {
-      const cell = neighborCell(pixelsToGridCellExact(this.position), this.facingDirection);
-
-      // Look for an object at the next space (according to where Hero is facing)
-      const objectAtPosition = Game.level?.getFirstInteractableAt(cell);
-
-      if (objectAtPosition) {
-        Events.emit<GameObject>(HERO_REQUESTS_ACTION, objectAtPosition);
+    if (userPressEnterKeys()) {
+      const currentCell = pixelsToGridCellIfAligned(this.position);
+      if (currentCell) {
+        const object = Game.level?.getFirstInteractableAt(neighborCell(currentCell, this.facingDirection));
+        if (object) {
+          Events.emit<GameObject>(HERO_REQUESTS_ACTION, object);
+        }
       }
     }
 
     const distance = moveTowards(this, this.destinationPosition, this.walkingSpeed);
-    const hasArrived = distance === 0;
+    const cell = pixelsToGridCellIfAligned(this.position);
 
     // Attempt to move again if the hero is at his position
-    if (hasArrived) {
-      if (this.position.x % GRID_SIZE === 0 && this.position.y % GRID_SIZE === 0) {
-        this._lastReachedCell = pixelsToGridCellExact(this.position);
+    if (distance === 0) {
+      if (cell) {
+        this._lastReachedCell = cell;
       }
       this.tryMove();
     }
 
-    this._tryEmitPosition();
+    this._tryEmitPosition(cell);
   }
 
-  private _tryEmitPosition(): void {
+  private _tryEmitPosition(cell: GridUnits2D | null): void {
     if (this._lastX === this.position.x && this._lastY === this.position.y) {
       return;
     }
@@ -123,12 +121,9 @@ export class Hero extends MovableObject {
 
     Events.emit<Vector2>(HERO_POSITION, this.position);
 
-    if (this.position.x % GRID_SIZE === 0 && this.position.y % GRID_SIZE === 0) {
-      const cell = pixelsToGridCellExact(this.position);
-      if (cell.x !== this._lastEmittedCell?.x || cell.y !== this._lastEmittedCell.y) {
-        this._lastEmittedCell = cell;
-        Events.emit<GridUnits2D>(HERO_ENTERS_CELL, cell);
-      }
+    if (cell && (cell.x !== this._lastEmittedCell?.x || cell.y !== this._lastEmittedCell.y)) {
+      this._lastEmittedCell = cell;
+      Events.emit<GridUnits2D>(HERO_ENTERS_CELL, cell);
     }
   }
 
@@ -139,48 +134,13 @@ export class Hero extends MovableObject {
     } = Game;
 
     if (!direction) {
-      if (this.facingDirection === 'left') {
-        this.body.animations?.play('standLeft');
-      }
-
-      if (this.facingDirection === 'right') {
-        this.body.animations?.play('standRight');
-      }
-
-      if (this.facingDirection === 'up') {
-        this.body.animations?.play('standUp');
-      }
-
-      if (this.facingDirection === 'down') {
-        this.body.animations?.play('standDown');
-      }
-
+      this.changeFacingDirection(this.facingDirection);
       return;
     }
 
-    let nextX = this.destinationPosition.x;
-    let nextY = this.destinationPosition.y;
-
-    if (direction === 'down') {
-      nextY += GRID_SIZE;
-      this.body.animations?.play('walkDown');
-    } else if (direction === 'up') {
-      nextY -= GRID_SIZE;
-      this.body.animations?.play('walkUp');
-    } else if (direction === 'left') {
-      nextX -= GRID_SIZE;
-      this.body.animations?.play('walkLeft');
-    } else if (direction === 'right') {
-      nextX += GRID_SIZE;
-      this.body.animations?.play('walkRight');
-    }
-
-    this.facingDirection = direction;
-
-    // The destination must be free of walls and solid objects (the floor isn't solid)
-    const nextCell = pixelsToGridCellExact({ x: nextX, y: nextY });
-    if (level?.isWalkable(nextCell) ?? false) {
-      this.setNewDestination(nextX, nextY); // O(1) automatic grid update
+    const nextCell = this.prepareWalkingStep(direction);
+    if (level?.isWalkable(nextCell)) {
+      this.walkToCell(nextCell);
     }
   }
 

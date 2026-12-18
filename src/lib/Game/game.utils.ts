@@ -30,13 +30,18 @@ export function pixelsToContainingCell(position: PixelUnits2D): GridUnits2D {
   return { x: Math.floor(pixelsToGridUnits(position.x)), y: Math.floor(pixelsToGridUnits(position.y)) };
 }
 
-export function pixelsToGridCellExact(position: PixelUnits2D): GridUnits2D {
+export function pixelsToGridCellIfAligned(position: PixelUnits2D): GridUnits2D | null {
   const x = pixelsToGridUnits(position.x);
   const y = pixelsToGridUnits(position.y);
-  if (!Number.isInteger(x) || !Number.isInteger(y)) {
+  return Number.isInteger(x) && Number.isInteger(y) ? { x, y } : null;
+}
+
+export function pixelsToGridCellExact(position: PixelUnits2D): GridUnits2D {
+  const cell = pixelsToGridCellIfAligned(position);
+  if (!cell) {
     throw new RangeError(`Position (${position.x}, ${position.y}) is not aligned to the grid`);
   }
-  return { x, y };
+  return cell;
 }
 
 export function neighborCell(cell: GridUnits2D, direction: Directions): GridUnits2D {

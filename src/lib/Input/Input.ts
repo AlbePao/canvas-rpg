@@ -15,7 +15,6 @@ export class Input {
   };
 
   private readonly _heldDirections: Directions[] = [];
-  private readonly _heldDirectionSet = new Set<Directions>();
   private readonly _pressedDirections = new Set<Directions>();
 
   constructor() {
@@ -32,7 +31,7 @@ export class Input {
     const now = performance.now();
 
     for (const direction of this._pressedDirections) {
-      if (this._heldDirectionSet.has(direction)) {
+      if (this._heldDirections.includes(direction)) {
         continue;
       }
 
@@ -100,7 +99,7 @@ export class Input {
 
     const pressedAt = this._directionPressTime[direction];
     const heldDuration = pressedAt > 0 ? performance.now() - pressedAt : 0;
-    const wasAlreadyMoving = this._heldDirectionSet.has(direction);
+    const wasAlreadyMoving = this._heldDirections.includes(direction);
 
     if (heldDuration < HOLD_THRESHOLD && !wasAlreadyMoving) {
       Events.emit<Directions>(DIRECTION_TAP, direction);
@@ -112,25 +111,15 @@ export class Input {
   };
 
   private _pushDirectionFront(direction: Directions): void {
-    if (this._heldDirectionSet.has(direction)) {
-      this._removeDirection(direction);
-    }
-
+    this._removeDirection(direction);
     this._heldDirections.unshift(direction);
-    this._heldDirectionSet.add(direction);
   }
 
   private _removeDirection(direction: Directions): void {
-    if (!this._heldDirectionSet.has(direction)) {
-      return;
-    }
-
     const index = this._heldDirections.indexOf(direction);
     if (index !== -1) {
       this._heldDirections.splice(index, 1);
     }
-
-    this._heldDirectionSet.delete(direction);
   }
 
   private readonly _reset = (): void => {
@@ -138,7 +127,6 @@ export class Input {
     this._justPressedKeys.clear();
     this._pressedDirections.clear();
     this._heldDirections.length = 0;
-    this._heldDirectionSet.clear();
 
     this._directionPressTime.up = 0;
     this._directionPressTime.down = 0;

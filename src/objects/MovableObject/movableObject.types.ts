@@ -11,6 +11,6 @@ export type MovableObjectBehavior<T = unknown, E = Record<string, unknown>> = {
   direction: Directions;
 } & E;
 
-export type MovableObjectLockReason = 'battle' | 'cutscene' | 'pause' | 'textBox' | 'transition';
+export type MovableObjectLockReason = 'battle' | 'cutscene' | 'pause' | 'transition';
 
-export type MovableObjectLockSource = [string, MovableObjectLockReason];
+export type MovableObjectLockSource = readonly [MovableObjectLockReason, string, string];

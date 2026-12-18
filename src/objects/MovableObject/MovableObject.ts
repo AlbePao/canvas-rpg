@@ -1,19 +1,27 @@
 import { Events } from '../../lib/Events';
 import { Game } from '../../lib/Game';
-import { pixelsToContainingCell } from '../../lib/Game/game.utils';
+import {
+  gridUnitsToPixels,
+  neighborCell,
+  pixelsToContainingCell,
+  pixelsToGridCellExact,
+} from '../../lib/Game/game.utils';
 import { GameRegistry } from '../../lib/GameRegistry';
 import type { Vector2 } from '../../lib/Vector2';
+import type { GridUnits2D } from '../../lib/Vector2/vector2.types';
 import type { Directions } from '../../types/directions';
 import { InteractiveObject } from '../InteractiveObject';
 import { Sprite } from '../Sprite';
+import type { TextBox } from '../TextBox';
+import { TEXT_BOX_CLOSE, TEXT_BOX_OPEN } from '../TextBox/textBox.constants';
 import {
   BEHAVIOR_END,
   BEHAVIOR_SCHEDULE_DELAY,
   CUTSCENE_BEHAVIOR_RETRY_DELAY,
   DEFAULT_WALKING_SPEED,
   MOVABLE_OBJECT_LOCK_SOURCES,
-  MOVABLE_OBJECT_UNLOCK_SOURCES,
   STANDING_FRAMES,
+  WALKING_FRAMES,
 } from './movableObject.constants';
 import type { MovableObjectBehavior, MovableObjectConfig, MovableObjectLockReason } from './movableObject.types';
 
@@ -27,11 +35,14 @@ export abstract class MovableObject extends InteractiveObject {
   protected readonly defaultFacingDirection: Directions = 'down';
   facingDirection = this.defaultFacingDirection;
   protected abstract readonly body: Sprite;
-  protected isLocked = false;
   protected walkingSpeed = DEFAULT_WALKING_SPEED;
 
   // Tracks which lock sources are currently active, so movement only unlocks once ALL of them have cleared
-  private readonly _activeLocks = new Set<MovableObjectLockReason>();
+  private readonly _activeLocks = new Set<MovableObjectLockReason | TextBox>();
+
+  protected get isLocked(): boolean {
+    return this._activeLocks.size > 0;
+  }
 
   protected readonly behaviorConfig: MovableObjectBehavior[];
   protected behaviorIndex = 0;
@@ -57,43 +68,61 @@ export abstract class MovableObject extends InteractiveObject {
 
   override ready(): void {
     // Lock movement + freeze animation while paused, a text box is open, or the level is transitioning
-    for (const [event, reason] of MOVABLE_OBJECT_LOCK_SOURCES) {
-      Events.on(event, this, () => {
-        this._activeLocks.add(reason);
-        this.isLocked = true;
-        this.body.animations?.pause();
+    for (const [reason, lockEvent, unlockEvent] of MOVABLE_OBJECT_LOCK_SOURCES) {
+      Events.on(lockEvent, this, () => {
+        this._lockMovement(reason);
+      });
+      Events.on(unlockEvent, this, () => {
+        this._unlockMovement(reason);
       });
     }
-
-    // Unlock movement + resume animation only once every lock source has cleared
-    for (const [event, reason] of MOVABLE_OBJECT_UNLOCK_SOURCES) {
-      Events.on(event, this, () => {
-        this._activeLocks.delete(reason);
-
-        if (this._activeLocks.size === 0) {
-          this.isLocked = false;
-          this.body.animations?.resume();
-        }
-      });
-    }
+    Events.on<TextBox>(TEXT_BOX_OPEN, this, (box) => {
+      this._lockMovement(box);
+    });
+    Events.on<TextBox>(TEXT_BOX_CLOSE, this, (box) => {
+      this._unlockMovement(box);
+    });
 
     this.changeFacingDirection(this.defaultFacingDirection);
 
     this._setBehaviorLoop();
+  }
 
-    // Register this object in the level's spatial grid at its initial position
-    Game.level?.registerPosition(pixelsToContainingCell(this.destinationPosition), this);
+  private _lockMovement(reason: MovableObjectLockReason | TextBox): void {
+    const wasLocked = this.isLocked;
+    this._activeLocks.add(reason);
+    if (!wasLocked) {
+      this.body.animations?.pause();
+    }
+  }
+
+  private _unlockMovement(reason: MovableObjectLockReason | TextBox): void {
+    if (this._activeLocks.delete(reason) && !this.isLocked) {
+      this.body.animations?.resume();
+    }
   }
 
   // Centralized method for changing destination.
   // Subclasses MUST use this instead of modifying this.destinationPosition.x manually.
   setNewDestination(newX: number, newY: number): void {
-    const previous = pixelsToContainingCell(this.destinationPosition);
-    const next = pixelsToContainingCell({ x: newX, y: newY });
-    Game.level?.updateObjectPosition(previous, next, this);
+    const level = Game.level;
+    if (level && this.parent === level) {
+      level.registerPosition(pixelsToContainingCell({ x: newX, y: newY }), this);
+    }
 
     this._destinationPosition.x = newX;
     this._destinationPosition.y = newY;
+  }
+
+  protected prepareWalkingStep(direction: Directions): GridUnits2D {
+    const cell = neighborCell(pixelsToGridCellExact(this.destinationPosition), direction);
+    this.facingDirection = direction;
+    this.body.animations?.play(WALKING_FRAMES[direction]);
+    return cell;
+  }
+
+  protected walkToCell({ x, y }: GridUnits2D): void {
+    this.setNewDestination(gridUnitsToPixels(x), gridUnitsToPixels(y));
   }
 
   protected startBehavior(_behavior: MovableObjectBehavior): void {

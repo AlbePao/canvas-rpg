@@ -21,7 +21,7 @@ import { PAUSE_OFF, PAUSE_ON, PAUSE_SAVE_GAME } from '../PauseMenu/pauseMenu.con
 import { SelectionBox } from '../SelectionBox';
 import { SettingsMenu } from '../SettingsMenu';
 import { TextBox } from '../TextBox';
-import { TEXT_BOX_END, TEXT_BOX_OPEN } from '../TextBox/textBox.constants';
+import { TEXT_BOX_CLOSE, TEXT_BOX_END, TEXT_BOX_OPEN } from '../TextBox/textBox.constants';
 import { TitleScreen } from '../TitleScreen';
 import { Hero } from './Hero';
 import { HERO_COLLECTS_ITEM, HERO_ENTERS_CELL } from './hero.constants';
@@ -233,6 +233,27 @@ describe('Hero movement', () => {
     hero.destroy();
     expect(level.isWalkable({ x: 2, y: 0 })).toBe(true);
     observer.destroy();
+  });
+
+  it('resumes movement only after both dialogue and pause locks have cleared', () => {
+    const hero = new Hero({ id: 'hero' });
+    hero.ready();
+    hero.setNewDestination(GRID_SIZE, 0);
+    const first = new TextBox({ id: 'dialogue', text: ['A'] });
+    const second = new TextBox({ id: 'dialogue', text: ['B'] });
+    Events.emit(TEXT_BOX_OPEN, first);
+    Events.emit(TEXT_BOX_OPEN, second);
+    Events.emit(PAUSE_ON);
+
+    Events.emit(TEXT_BOX_CLOSE, first);
+    Events.emit(PAUSE_OFF);
+    hero.step(16.67);
+    expect(hero.position.x).toBe(0);
+
+    Events.emit(TEXT_BOX_CLOSE, second);
+    hero.step(16.67);
+    expect(hero.position.x).toBeGreaterThan(0);
+    hero.destroy();
   });
 
   it('uses grid coordinates for UI constructors while preserving their default pixel layout', () => {

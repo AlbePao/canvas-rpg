@@ -1,8 +1,6 @@
 import { validateAnimationFrames } from '../../lib/Animations/animations.utils';
 import { Events } from '../../lib/Events';
 import { Game } from '../../lib/Game';
-import { GRID_SIZE } from '../../lib/Game/game.constants';
-import { pixelsToGridCellExact } from '../../lib/Game/game.utils';
 import type { GameObject } from '../../lib/GameObject';
 import { GameRegistry } from '../../lib/GameRegistry';
 import { ScreenTransition } from '../../lib/ScreenTransition';
@@ -52,7 +50,7 @@ export class Npc extends MovableObject {
       hFrames,
       vFrames,
       position,
-      animations: this.createAnimations('npc'),
+      animations: this.createAnimations(animationConfig),
     });
     this.addChild(this.body);
   }
@@ -216,32 +214,10 @@ export class Npc extends MovableObject {
 
       const { direction, speed } = behavior;
 
-      // Calculate the walk target based on direction and distance
-      let nextX = this.destinationPosition.x;
-      let nextY = this.destinationPosition.y;
-
-      if (direction === 'down') {
-        nextY += GRID_SIZE;
-        this.body.animations?.play('walkDown');
-      } else if (direction === 'up') {
-        nextY -= GRID_SIZE;
-        this.body.animations?.play('walkUp');
-      } else if (direction === 'left') {
-        nextX -= GRID_SIZE;
-        this.body.animations?.play('walkLeft');
-      } else if (direction === 'right') {
-        nextX += GRID_SIZE;
-        this.body.animations?.play('walkRight');
-      }
-
+      const cell = this.prepareWalkingStep(direction);
       this.walkingSpeed = (speed ?? 1) * DEFAULT_WALKING_SPEED;
-      this.facingDirection = direction;
 
-      // Validate the walk target is free of walls and solid objects
-      const cell = pixelsToGridCellExact({ x: nextX, y: nextY });
-      const isBlocked = !(Game.level?.isWalkable(cell) ?? false);
-
-      if (isBlocked) {
+      if (!Game.level?.isWalkable(cell)) {
         this.changeFacingDirection(direction);
         this.scheduleTimeout(() => {
           this.startBehavior(behavior);
@@ -250,7 +226,7 @@ export class Npc extends MovableObject {
       }
 
       this._isWalking = true;
-      this.setNewDestination(nextX, nextY); // O(1) automatic grid update
+      this.walkToCell(cell);
     }
   }
 }

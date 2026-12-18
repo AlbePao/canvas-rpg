@@ -1,9 +1,8 @@
-import type { StandingFrame } from '../../lib/Animations/animations.types';
+import type { StandingFrame, WalkingFrame } from '../../lib/Animations/animations.types';
 import { SCREEN_TRANSITION_END, SCREEN_TRANSITION_START } from '../../lib/ScreenTransition/screenTransition.constants';
 import type { Directions } from '../../types/directions';
 import { BATTLE_END, BATTLE_START } from '../Battle/battle.constants';
 import { PAUSE_OFF, PAUSE_ON } from '../PauseMenu/pauseMenu.constants';
-import { TEXT_BOX_CLOSE, TEXT_BOX_OPEN } from '../TextBox/textBox.constants';
 import type { MovableObjectLockSource } from './movableObject.types';
 
 // Behavior events
@@ -25,19 +24,16 @@ export const STANDING_FRAMES: Record<Directions, StandingFrame> = {
   right: 'standRight',
 };
 
-// Locking events
-export const MOVABLE_OBJECT_LOCK_SOURCES: MovableObjectLockSource[] = [
-  [BATTLE_START, 'battle'],
-  [CUTSCENE_START, 'cutscene'],
-  [PAUSE_ON, 'pause'],
-  [TEXT_BOX_OPEN, 'textBox'],
-  [SCREEN_TRANSITION_START, 'transition'],
-];
+export const WALKING_FRAMES: Record<Directions, WalkingFrame> = {
+  up: 'walkUp',
+  down: 'walkDown',
+  left: 'walkLeft',
+  right: 'walkRight',
+};
 
-export const MOVABLE_OBJECT_UNLOCK_SOURCES: MovableObjectLockSource[] = [
-  [BATTLE_END, 'battle'],
-  [CUTSCENE_END, 'cutscene'],
-  [PAUSE_OFF, 'pause'],
-  [TEXT_BOX_CLOSE, 'textBox'],
-  [SCREEN_TRANSITION_END, 'transition'],
+export const MOVABLE_OBJECT_LOCK_SOURCES: readonly MovableObjectLockSource[] = [
+  ['battle', BATTLE_START, BATTLE_END],
+  ['cutscene', CUTSCENE_START, CUTSCENE_END],
+  ['pause', PAUSE_ON, PAUSE_OFF],
+  ['transition', SCREEN_TRANSITION_START, SCREEN_TRANSITION_END],
 ];

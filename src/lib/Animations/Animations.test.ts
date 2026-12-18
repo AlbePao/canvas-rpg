@@ -53,12 +53,15 @@ describe('Animations', () => {
     expect(animations.frame).toBe(2);
   });
 
-  it('throws when asked to play an unknown pattern', () => {
+  it('rejects an unknown pattern without replacing the active animation', () => {
     const animations = new Animations(createPatterns());
+    animations.play('walk');
 
     expect(() => {
       animations.play('missing');
     }).toThrowError(expect.objectContaining({ name: 'NotFoundError' }));
+    animations.step(5);
+    expect(animations.frame).toBe(2);
   });
 });
 

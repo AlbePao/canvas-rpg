@@ -12,7 +12,7 @@ Introduced to deduplicate identical logic between `Hero.ts` and `Npc.ts`. Houses
 - `destinationPosition: Vector2` (exposed through a getter; call `setNewDestination()` to update the target and keep the level spatial grid synchronized)
 - `protected abstract readonly body: Sprite` — subclasses must supply their own body sprite
 - `protected isLocked` / `protected walkingSpeed` (mutable — Npc changes `walkingSpeed` per behavior)
-- `setNewDestination(x, y)`: updates the registered spatial-grid cell immediately; the object's rendered position then interpolates toward the reserved cell. Never mutate `destinationPosition` directly.
+- `setNewDestination(x, y)`: updates the active level's spatial grid immediately for its direct children; the object's rendered position then interpolates toward the reserved cell. The level handles initial registration and releasing the reserved cell on removal. Never mutate `destinationPosition` directly.
 - `override ready()`: registers the initial spatial position and subscribes to battle, cutscene, pause, text-box, and screen-transition start/end events. Each lock source is tracked independently, so movement and `body.animations` resume only after every active lock has cleared. Subclasses MUST call `super.ready()` first.
 - `protected changeFacingDirection(direction)`: updates `facingDirection` + plays the matching standing-direction animation
 - `protected createShadowSprite(id)`: shared shadow Sprite factory using the frame size and pixel offset of the `shadow` asset in `assets.json` (currently 32x32 at `(-8,-19)`)
@@ -21,7 +21,7 @@ Introduced to deduplicate identical logic between `Hero.ts` and `Npc.ts`. Houses
 
 **Inheritance direction decision**: `MovableObject extends InteractiveObject` (not the reverse) so that `Chest` (which extends `InteractiveObject` directly, and is stationary) is NOT polluted with movement fields. Tradeoff: `Hero` inherits dialogue capability (`getContent()`) it doesn't use, but doesn't need to pass a dummy `interactionConfig` anymore — `interactionConfig` is optional on `InteractiveObjectConfig` and defaults to empty content.
 
-Npc keeps its own `_isWalking`, `_isAwaitingTextBoxClose` fields and `step()`/`startBehavior()` methods (not shared, behavior-driven walk logic differs from Hero's input-driven `tryMove()`).
+Npc keeps its own `_isWalking` field and `step()`/`startBehavior()` methods. NPC patrols still differ from the hero's input-driven `tryMove()` even though they share cell and animation lookup. Each dialogue now captures its own pending reward and matches close events by instance.
 
 ## Data Flow Examples
 

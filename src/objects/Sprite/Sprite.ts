@@ -1,4 +1,5 @@
 import type { Animations } from '../../lib/Animations';
+import { isFrameInBounds } from '../../lib/Animations/animations.utils';
 import { GRID_SIZE } from '../../lib/Game/game.constants';
 import { GameObject } from '../../lib/GameObject';
 import type { AssetResource } from '../../lib/GameRegistry/gameRegistry.types';
@@ -30,7 +31,7 @@ export class Sprite extends GameObject {
       id,
     });
 
-    if (frame < 0 || (vFrames !== undefined && frame >= hFrames * vFrames)) {
+    if (!isFrameInBounds(frame, hFrames, vFrames)) {
       throw new RangeError(`Sprite "${id}": initial frame ${frame} is out of bounds`);
     }
 
