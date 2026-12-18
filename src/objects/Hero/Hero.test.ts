@@ -270,4 +270,24 @@ describe('Hero movement', () => {
     expect(onEnd).toHaveBeenCalledTimes(2);
     textBox.destroy();
   });
+
+  it('selects the next text speed from the persisted value when opening settings', async () => {
+    await Game.updateSetting('textSpeed', 80);
+    const settings = new SettingsMenu();
+    try {
+      for (const code of ['ArrowDown', 'ArrowRight']) {
+        document.dispatchEvent(new KeyboardEvent('keydown', { code }));
+        settings.step(16.67);
+        document.dispatchEvent(new KeyboardEvent('keyup', { code }));
+        Game.input.update();
+      }
+
+      await vi.waitFor(() => {
+        expect(Game.settings.textSpeed).toBe(120);
+      });
+    } finally {
+      settings.destroy();
+      await Game.updateSetting('textSpeed', 80);
+    }
+  });
 });

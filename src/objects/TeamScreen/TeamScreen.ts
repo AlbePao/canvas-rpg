@@ -10,7 +10,7 @@ import {
 import type { TeamMember } from './teamScreen.types';
 
 export class TeamScreen extends MenuScreen<TeamMember> {
-  private readonly _listLines: Line[] = [];
+  private readonly _listLines: Line[];
 
   constructor() {
     super({

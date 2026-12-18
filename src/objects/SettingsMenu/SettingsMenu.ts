@@ -1,5 +1,6 @@
 import { Events } from '../../lib/Events';
 import { Game } from '../../lib/Game';
+import type { GameSettingsKey } from '../../lib/Game/game.types';
 import { GameObject } from '../../lib/GameObject';
 import { userPressDirectionKeys, userPressEnterKeys, userPressExitKeys } from '../../lib/Input/input.utils';
 import { calculateTextWidth, createSpriteTextLines, drawTextLine, type Line } from '../../lib/Text';
@@ -26,7 +27,7 @@ import {
 
 export class SettingsMenu extends GameObject {
   private readonly _settingsList = SETTINGS_MENU_ITEMS;
-  private readonly _settingsListLines: Line[] = [];
+  private readonly _settingsListLines: Line[];
   private readonly _optionsTextCache = new Map<string, Line>();
   private _currentIndex = 0;
   private _isSaving = false;
@@ -70,21 +71,27 @@ export class SettingsMenu extends GameObject {
 
     let maxOptionWidth = 0;
 
-    for (const { key, options } of this._settingsList.filter(({ key }) => key !== MENU_SCREEN_GO_BACK_KEY)) {
+    for (const { key, options } of this._settingsList) {
+      if (key === MENU_SCREEN_GO_BACK_KEY) {
+        continue;
+      }
+
       options.forEach(({ text }, index) => {
-        const lines = createSpriteTextLines([text], key);
-        const line = lines[0];
-
-        if (!line) {
-          throw new RangeError(`SettingsMenu: no text line was created for "${key}" option ${index}`);
-        }
-
-        this._optionsTextCache.set(`${key}_${index}`, line);
+        this._cacheOptionLine(`${key}_${index}`, text);
       });
 
+      const currentValue = Game.settings[key];
+      const currentValueText = String(currentValue);
+      const hasPreset = options.some(({ value }) => value === currentValue);
+      if (!hasPreset) {
+        this._cacheOptionLine(`${key}_custom`, currentValueText);
+      }
+
       const longestForSetting =
-        options.reduce((max, { text }) => Math.max(max, calculateTextWidth(text)), 0) +
-        SETTINGS_MENU_OPTION_WIDTH_PADDING;
+        options.reduce(
+          (max, { text }) => Math.max(max, calculateTextWidth(text)),
+          hasPreset ? 0 : calculateTextWidth(currentValueText),
+        ) + SETTINGS_MENU_OPTION_WIDTH_PADDING;
 
       maxOptionWidth = Math.max(maxOptionWidth, longestForSetting);
     }
@@ -139,14 +146,16 @@ export class SettingsMenu extends GameObject {
   }
 
   private async _changeOption(direction: -1 | 1): Promise<void> {
-    const currentSetting = this._getCurrentSetting();
-    const { key, selectedIndex, options } = currentSetting;
+    const { key, options } = this._getCurrentSetting();
 
     if (key === MENU_SCREEN_GO_BACK_KEY) {
       return;
     }
 
-    const nextIndex = (selectedIndex + direction + options.length) % options.length;
+    const selectedIndex = this._getSelectedIndex(key, options);
+    const firstPresetIndex = direction === 1 ? 0 : options.length - 1;
+    const nextIndex =
+      selectedIndex === -1 ? firstPresetIndex : (selectedIndex + direction + options.length) % options.length;
     const nextOption = options[nextIndex];
 
     if (!nextOption) {
@@ -158,7 +167,6 @@ export class SettingsMenu extends GameObject {
 
     try {
       await Game.updateSetting(key, value);
-      currentSetting.selectedIndex = nextIndex;
       this._isSaving = false;
     } catch (error) {
       console.error('SettingsMenu: failed to save setting.', error);
@@ -196,7 +204,7 @@ export class SettingsMenu extends GameObject {
         throw new RangeError(`SettingsMenu: no setting exists at index ${index}`);
       }
 
-      const { key, selectedIndex } = setting;
+      const { key, options } = setting;
 
       if (key === MENU_SCREEN_GO_BACK_KEY) {
         return;
@@ -212,24 +220,34 @@ export class SettingsMenu extends GameObject {
 
       // Now draw the current selected option value for this setting item
       optionX += SELECTION_INDICATOR_X_OFFSET;
-      const cachedLine = this._optionsTextCache.get(`${key}_${selectedIndex}`);
+      const selectedIndex = this._getSelectedIndex(key, options);
+      const cacheKey = selectedIndex === -1 ? `${key}_custom` : `${key}_${selectedIndex}`;
+      const cachedLine = this._optionsTextCache.get(cacheKey);
 
       if (!cachedLine) {
-        throw new DOMException(
-          `SettingsMenu: missing cached option text for "${key}_${selectedIndex}"`,
-          'InvalidStateError',
-        );
+        throw new DOMException(`SettingsMenu: missing cached option text for "${cacheKey}"`, 'InvalidStateError');
       }
 
-      const optionTextWidth = drawTextLine(ctx, cachedLine.words, optionX, cursorY);
-      optionX += optionTextWidth + SELECTION_INDICATOR_X_OFFSET;
+      drawTextLine(ctx, cachedLine.words, optionX, cursorY);
 
       if (index === this._currentIndex) {
         // Where to draw the right arrow for the current option
-        const rightArrowX = optionX + this._longestOptionTextWidth - optionTextWidth;
+        const rightArrowX = optionX + SELECTION_INDICATOR_X_OFFSET + this._longestOptionTextWidth;
         this._rightArrow.drawImage(ctx, rightArrowX, cursorY);
       }
     });
+  }
+
+  private _getSelectedIndex(key: GameSettingsKey, options: (typeof this._settingsList)[number]['options']): number {
+    return options.findIndex(({ value }) => value === Game.settings[key]);
+  }
+
+  private _cacheOptionLine(key: string, text: string): void {
+    const [line] = createSpriteTextLines([text], key);
+    if (!line) {
+      throw new RangeError(`SettingsMenu: no text line was created for "${key}"`);
+    }
+    this._optionsTextCache.set(key, line);
   }
 
   private _getCurrentSetting(): (typeof this._settingsList)[number] {
