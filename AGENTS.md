@@ -481,6 +481,7 @@ In-game pause overlay. Extends `SelectionBox`.
 
 - **Toggle**: `PAUSE_ON` / `PAUSE_OFF` events (Escape key)
 - **Options**: Inventory, Team, Save, Settings, Exit
+- **Input lock**: Selecting Inventory, Team, Save, or Settings locks pause-menu input. Exit emits `PAUSE_OFF` without locking input.
 - **Save flow**: `PAUSE_SAVE_GAME` → `Progress.save()` → confirmation or error TextBox
 - **Sub-menu**: `PAUSE_SUB_MENU_OPEN` / `PAUSE_SUB_MENU_CLOSE` prevents closing while sub-menu is open
 

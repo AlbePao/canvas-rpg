@@ -134,37 +134,34 @@ export class PauseMenu extends SelectionBox<PauseMenuItemValue> {
   protected override onOptionSelect(): void {
     const { key } = this.getSelectedOption();
 
-    // Emit pause off to close pause menu
-    if (key === 'exit') {
-      Events.emit(PAUSE_OFF);
-      return;
+    if (key !== 'exit') {
+      this.lockIndicator();
     }
 
-    // Lock indicator when other options are selected
-    this.lockIndicator();
+    switch (key) {
+      case 'exit':
+        Events.emit(PAUSE_OFF);
+        return;
 
-    // Open inventory screen
-    if (key === 'inventory') {
-      this._openMenuScreen(new InventoryScreen());
-      return;
-    }
+      case 'inventory':
+        // Open inventory screen
+        this._openMenuScreen(new InventoryScreen());
+        return;
 
-    // Open team management screen
-    if (key === 'team') {
-      this._openMenuScreen(new TeamScreen());
-      return;
-    }
+      case 'team':
+        // Open team management screen
+        this._openMenuScreen(new TeamScreen());
+        return;
 
-    // Save game progress and open text box
-    if (key === 'save') {
-      Events.emit(PAUSE_SAVE_GAME);
-      return;
-    }
+      // Save game progress and open text box
+      case 'save':
+        Events.emit(PAUSE_SAVE_GAME);
+        return;
 
-    // Open settings submenu
-    if (key === 'settings') {
-      Events.emit<SettingsMenu>(PAUSE_SUB_MENU_OPEN, new SettingsMenu());
-      return;
+      // Open settings submenu
+      case 'settings':
+        Events.emit<SettingsMenu>(PAUSE_SUB_MENU_OPEN, new SettingsMenu());
+        return;
     }
   }
 
