@@ -14,11 +14,4 @@ export interface BattleRewardsData {
   experience: number;
 }
 
-export interface Weapon {
-  name: string;
-  damage: number;
-  type: 'one-handed' | 'two-handed';
-  attackType: 'melee' | 'distance';
-}
-
 export type BattleActionsValue = 'attack' | 'useItem' | 'flee';
