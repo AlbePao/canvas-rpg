@@ -3,6 +3,14 @@ import { Registry } from './Registry';
 import type { ReadonlyRegistry } from './registry.types';
 
 describe('Registry', () => {
+  it('returns stored false and empty string values instead of reporting them missing', () => {
+    const registry = new Registry<boolean | string>('Values');
+    registry.load({ disabled: false, blank: '' });
+
+    expect(registry.get('disabled')).toBe(false);
+    expect(registry.get('blank')).toBe('');
+  });
+
   it('loads a copy once and preserves it when another load is attempted', () => {
     const registry = new Registry<number>('Numbers');
     const data = new Map([['zero', 0]]);

@@ -22,8 +22,7 @@ export class Registry<V> implements ReadonlyRegistry<V> {
 
   get(key: string): V {
     const value = this.map.get(key);
-
-    if (!value && value !== 0) {
+    if (value === undefined) {
       throw new DOMException(`Key "${key}" does not exist in registry "${this._name}".`, 'NotFoundError');
     }
 
