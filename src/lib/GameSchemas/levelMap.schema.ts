@@ -9,7 +9,12 @@ export const createLevelMapSchema = (schemas: LevelSchemas): z.ZodType<LevelMap>
   const tileKeysSchema = z.enum(schemas.tileKeys) satisfies z.ZodType<LevelSchemas['tileKeys'][number]>;
   const assetKeysSchema = z.enum(schemas.assetKeys) satisfies z.ZodType<LevelSchemas['assetKeys'][number]>;
 
-  const LevelObjectsSchema = createLevelObjectsSchema(schemas) satisfies z.ZodType<LevelObjects>;
+  const LevelObjectsSchema = createLevelObjectsSchema({
+    assetKey: assetKeysSchema,
+    decorationKey: z.enum(schemas.decorationKeys),
+    itemKey: z.enum(schemas.itemKeys),
+    levelId: levelsIdsSchema,
+  }) satisfies z.ZodType<LevelObjects>;
 
   const LevelBackgroundSchema = z
     .object({

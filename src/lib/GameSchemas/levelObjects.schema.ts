@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import { CHEST_STATUSES } from '../../objects/Chest/chest.constants';
-import type { InteractionConfig } from '../../objects/InteractiveObject/interactiveObject.types';
 import type {
   LevelChestItem,
   LevelCollectibleItem,
@@ -12,22 +11,22 @@ import type {
 import type { NpcBehavior } from '../../objects/Npc/npc.types';
 import { DIRECTIONS } from '../../types/directions';
 import { GAME_OBJECT_DRAW_LAYERS } from '../GameObject/gameObject.constants';
-import { GridCellSchema, MovableObjectBehaviorSchema } from './common.schema';
-import type { LevelSchemas } from './gameSchemas.types';
-import { createInteractionConfigSchema } from './interactions.schema';
+import { GridCellSchema, GridCellShape } from './common.schema';
+import { createChestInteractionConfigSchema, createInteractionConfigSchema } from './interactions.schema';
 
-export const createLevelObjectsSchema = (schemas: LevelSchemas): z.ZodType<LevelObjects> => {
-  const { assetKeys, decorationKeys, itemKeys, levelsIds } = schemas;
-  const assetKeysSchema = z.enum(assetKeys) satisfies z.ZodType<LevelSchemas['assetKeys'][number]>;
-  const decorationKeysSchema = z.enum(decorationKeys) satisfies z.ZodType<LevelSchemas['decorationKeys'][number]>;
-  const itemKeysSchema = z.enum(itemKeys) satisfies z.ZodType<LevelSchemas['itemKeys'][number]>;
-  const levelsIdsSchema = z.enum(levelsIds) satisfies z.ZodType<LevelSchemas['levelsIds'][number]>;
+const objectShape = { id: z.string(), ...GridCellShape };
 
-  const interactionConfigSchema = createInteractionConfigSchema(
-    itemKeysSchema,
-    assetKeysSchema,
-  ) satisfies z.ZodType<InteractionConfig>;
-
+export const createLevelObjectsSchema = ({
+  assetKey,
+  decorationKey,
+  itemKey,
+  levelId,
+}: {
+  assetKey: z.ZodType<string>;
+  decorationKey: z.ZodType<string>;
+  itemKey: z.ZodType<string>;
+  levelId: z.ZodType<string>;
+}): z.ZodType<LevelObjects> => {
   const NpcBehaviorSchema = z.discriminatedUnion('type', [
     z
       .object({ type: z.literal('walk'), direction: z.enum(DIRECTIONS), speed: z.number().positive().optional() })
@@ -37,63 +36,49 @@ export const createLevelObjectsSchema = (schemas: LevelSchemas): z.ZodType<Level
       .strict() satisfies z.ZodType<NpcBehavior>,
   ]) satisfies z.ZodType<NpcBehavior>;
 
-  return z.union([
+  return z.discriminatedUnion('type', [
     z
       .object({
         type: z.literal('CollectibleItem'),
-        id: z.string(),
-        itemKey: itemKeysSchema,
-        x: z.number().int(),
-        y: z.number().int(),
-        behaviorConfig: z.array(MovableObjectBehaviorSchema).optional(),
+        ...objectShape,
+        itemKey,
         skipCollectAnimation: z.boolean().optional(),
       })
       .strict() satisfies z.ZodType<LevelCollectibleItem>,
     z
       .object({
         type: z.literal('Decoration'),
-        id: z.string(),
-        key: decorationKeysSchema,
-        x: z.number().int(),
-        y: z.number().int(),
+        ...objectShape,
+        key: decorationKey,
         isSolid: z.boolean().optional(),
         drawLayer: z.enum(GAME_OBJECT_DRAW_LAYERS).optional(),
-        behaviorConfig: z.array(MovableObjectBehaviorSchema).optional(),
       })
       .strict() satisfies z.ZodType<LevelDecoration>,
     z
       .object({
         type: z.literal('Exit'),
-        id: z.string(),
-        newLevelId: levelsIdsSchema,
-        x: z.number().int(),
-        y: z.number().int(),
-        behaviorConfig: z.array(MovableObjectBehaviorSchema).optional(),
+        ...objectShape,
+        newLevelId: levelId,
         newHeroPosition: GridCellSchema,
       })
       .strict() satisfies z.ZodType<LevelExit>,
     z
       .object({
         type: z.literal('Chest'),
-        id: z.string(),
-        x: z.number().int(),
-        y: z.number().int(),
-        behaviorConfig: z.array(MovableObjectBehaviorSchema).optional(),
+        ...objectShape,
         status: z.enum(CHEST_STATUSES).optional(),
         removeAfterLoot: z.boolean().optional(),
-        interactionConfig: interactionConfigSchema,
+        interactionConfig: createChestInteractionConfigSchema(itemKey),
       })
       .strict() satisfies z.ZodType<LevelChestItem>,
     z
       .object({
         type: z.literal('Npc'),
-        id: z.string(),
-        x: z.number().int(),
-        y: z.number().int(),
+        ...objectShape,
         behaviorConfig: z.array(NpcBehaviorSchema).optional(),
-        npc: assetKeysSchema,
+        npc: assetKey,
         facingDirection: z.enum(DIRECTIONS).optional(),
-        interactionConfig: interactionConfigSchema,
+        interactionConfig: createInteractionConfigSchema(itemKey, assetKey),
       })
       .strict() satisfies z.ZodType<LevelNpc>,
   ]) satisfies z.ZodType<LevelObjects>;

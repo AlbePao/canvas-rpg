@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { validateAnimationFrames } from '../Animations/animations.utils';
-import { BASE_RESOURCE_KEYS } from '../GameRegistry/gameRegistry.constants';
 import {
+  BASE_RESOURCE_KEYS,
   parseAnimations,
   parseAssets,
   parseDecorationsFrameMap,
@@ -22,14 +22,18 @@ describe('config schema key extraction', () => {
     }).toThrow('Animation "walk": frame 10 is out of bounds for asset "npc"');
   });
 
-  it('rejects item keys that refer to a different registered item', () => {
+  it('derives runtime item IDs from the JSON registry keys', () => {
     const data = {
-      potion: { itemKey: 'sword', name: 'Potion', type: 'consumable', frame: 0 },
-      sword: { itemKey: 'sword', name: 'Sword', type: 'equipable', frame: 1 },
+      potion: { name: 'Potion', type: 'consumable', frame: 0 },
+      sword: { name: 'Sword', type: 'equipable', frame: 1 },
     };
-    expect(() => parseItemsRegistry(data)).toThrow('does not match registry key');
-    const validData = { ...data, potion: { ...data.potion, itemKey: 'potion' } };
-    expect(parseItemsRegistry(validData).data).toEqual(validData);
+    expect(parseItemsRegistry(data)).toEqual({
+      keys: ['potion', 'sword'],
+      data: {
+        potion: { ...data.potion, itemKey: 'potion' },
+        sword: { ...data.sword, itemKey: 'sword' },
+      },
+    });
   });
 
   it('returns validated data and its keys', () => {
@@ -56,6 +60,13 @@ describe('config schema key extraction', () => {
     );
 
     expect(() => parseAssets(assets)).toThrow('hero');
+  });
+
+  it('validates additional assets against the same strict asset schema', () => {
+    const assets = Object.fromEntries(BASE_RESOURCE_KEYS.map((key) => [key, { src: `${key}.png` }]));
+
+    expect(parseAssets({ ...assets, npcScout: { src: 'npc.png' } }).data['npcScout']).toEqual({ src: 'npc.png' });
+    expect(() => parseAssets({ ...assets, npcScout: { src: 'npc.png', unexpected: true } })).toThrow('unexpected');
   });
 
   it.each([1.5, Number.MAX_SAFE_INTEGER + 1])('rejects frame index %s at the configuration boundary', (frame) => {

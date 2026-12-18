@@ -9,8 +9,8 @@ import {
   ANIMATION_WALKING_FRAMES,
 } from '../Animations/animations.constants';
 import type { AnimationFrame } from '../Animations/animations.types';
+import { isFrameInBounds } from '../Animations/animations.utils';
 import type { AnimationConfig, FrameData } from '../FrameIndexPattern/frameIndexPattern.types';
-import type { BASE_RESOURCE_KEYS } from '../GameRegistry/gameRegistry.constants';
 import { ITEM_TYPES } from '../GameRegistry/gameRegistry.constants';
 import type {
   AnimationRegistry,
@@ -26,7 +26,7 @@ import { GridSizeSchema, PixelPositionSchema, SizeSchema } from './common.schema
 import type { ParsedConfigWithKeys } from './gameSchemas.types';
 import { parseConfigWithKeys } from './schema.utils';
 
-export const parseAnimations = (data: unknown): ParsedConfigWithKeys<AnimationRegistry> => {
+export const parseAnimations = (data: unknown): AnimationRegistry => {
   const AnimationFrameSchema = z
     .object({
       time: z.number().int(),
@@ -61,30 +61,26 @@ export const parseAnimations = (data: unknown): ParsedConfigWithKeys<AnimationRe
     })
     .strict() satisfies z.ZodType<AnimationRegistry>;
 
-  return parseConfigWithKeys(AnimationRegistrySchema, data);
+  return AnimationRegistrySchema.parse(data);
 };
 
-export const parseArrowDirectionFrameMap = (data: unknown): ParsedConfigWithKeys<ReadonlyRecord<string, number>> => {
+export const parseArrowDirectionFrameMap = (data: unknown): ReadonlyRecord<string, number> => {
   const ArrowDirectionFrameMapSchema = z.record(z.enum(DIRECTIONS), z.number().int()) satisfies z.ZodType<
     ReadonlyRecord<string, number>
   >;
-  return parseConfigWithKeys(ArrowDirectionFrameMapSchema, data);
+  return ArrowDirectionFrameMapSchema.parse(data);
 };
 
-type ParsedAssets = AssetsToLoad & Record<(typeof BASE_RESOURCE_KEYS)[number], AssetData>;
+const AssetDataSchema = z.strictObject({
+  src: z.string(),
+  frameSize: SizeSchema.optional(),
+  position: PixelPositionSchema.optional(),
+  hFrames: z.number().int().positive().optional(),
+  vFrames: z.number().int().positive().optional(),
+}) satisfies z.ZodType<AssetData>;
 
-export const parseAssets = (data: unknown): ParsedConfigWithKeys<ParsedAssets> => {
-  const AssetDataSchema = z
-    .object({
-      src: z.string(),
-      frameSize: SizeSchema.optional(),
-      position: PixelPositionSchema.optional(),
-      hFrames: z.number().int().positive().optional(),
-      vFrames: z.number().int().positive().optional(),
-    })
-    .strict() satisfies z.ZodType<AssetData>;
-
-  const requiredAssets = {
+const AssetsToLoadSchema = z
+  .object({
     chest: AssetDataSchema,
     exit: AssetDataSchema,
     hero: AssetDataSchema,
@@ -95,25 +91,30 @@ export const parseAssets = (data: unknown): ParsedConfigWithKeys<ParsedAssets> =
     backdrop: AssetDataSchema,
     tileset: AssetDataSchema,
     arrows: AssetDataSchema,
-  } satisfies Record<(typeof BASE_RESOURCE_KEYS)[number], typeof AssetDataSchema>;
-  const AssetsToLoadSchema = z.object(requiredAssets).catchall(AssetDataSchema) satisfies z.ZodType<ParsedAssets>;
+  })
+  .catchall(AssetDataSchema) satisfies z.ZodType<AssetsToLoad>;
 
-  return parseConfigWithKeys(AssetsToLoadSchema, data);
+type ParsedAssets = z.output<typeof AssetsToLoadSchema>;
+
+export const BASE_RESOURCE_KEYS = AssetsToLoadSchema.keyof().options;
+
+export const parseAssets = (data: unknown): ParsedConfigWithKeys<ParsedAssets> => {
+  const assets = AssetsToLoadSchema.parse(data);
+  return { data: assets, keys: Object.keys(assets) };
 };
 
-export const parseCharsFrameMap = (data: unknown): ParsedConfigWithKeys<CharsFrameMapRegistry> => {
-  const CharsFrameMapSchema = z.record(
-    z.string(),
-    z.object({ frame: z.number().int(), width: z.number().int() }).strict() satisfies z.ZodType<CharFrameData>,
-  ) satisfies z.ZodType<CharsFrameMapRegistry>;
-  return parseConfigWithKeys(CharsFrameMapSchema, data);
+export const parseCharsFrameMap = (data: unknown): CharsFrameMapRegistry => {
+  const CharsFrameMapSchema = z
+    .record(z.string(), z.strictObject({ frame: z.int(), width: z.int() }) satisfies z.ZodType<CharFrameData>)
+    .refine((chars) => Object.keys(chars).length > 0, 'Character frame map must contain at least one entry');
+  return CharsFrameMapSchema.parse(data);
 };
 
-export const parseChestStatusFrameMap = (data: unknown): ParsedConfigWithKeys<ReadonlyRecord<string, number>> => {
+export const parseChestStatusFrameMap = (data: unknown): ReadonlyRecord<string, number> => {
   const ChestStatusFrameMapSchema = z.record(z.enum(CHEST_STATUSES), z.number().int()) satisfies z.ZodType<
     ReadonlyRecord<string, number>
   >;
-  return parseConfigWithKeys(ChestStatusFrameMapSchema, data);
+  return ChestStatusFrameMapSchema.parse(data);
 };
 
 export const parseDecorationsFrameMap = (data: unknown): ParsedConfigWithKeys<DecorationFramesMapRegistry> => {
@@ -129,38 +130,29 @@ export const parseDecorationsFrameMap = (data: unknown): ParsedConfigWithKeys<De
     DecorationSchema,
   ) satisfies z.ZodType<DecorationFramesMapRegistry>;
 
-  return parseConfigWithKeys(DecorationFramesMapSchema, data);
+  return parseConfigWithKeys(DecorationFramesMapSchema, data, 'Decoration frame map');
 };
 
 export const parseItemsRegistry = (data: unknown): ParsedConfigWithKeys<ItemsRegistry> => {
   const ItemDataSchema = z
     .object({
-      itemKey: z.string(),
       name: z.string(),
       type: z.enum(ITEM_TYPES),
       frame: z.number().int(),
     })
-    .strict() satisfies z.ZodType<ItemData>;
-  const schema = z.record(z.string(), ItemDataSchema).superRefine((items, ctx) => {
-    for (const [key, item] of Object.entries(items)) {
-      if (item.itemKey !== key) {
-        ctx.addIssue({
-          code: 'custom',
-          path: [key, 'itemKey'],
-          message: `Item key "${item.itemKey}" does not match registry key "${key}"`,
-        });
-      }
-    }
-  }) satisfies z.ZodType<ItemsRegistry>;
-
-  return parseConfigWithKeys(schema, data);
+    .strict() satisfies z.ZodType<Omit<ItemData, 'itemKey'>>;
+  const { data: items, keys } = parseConfigWithKeys(z.record(z.string(), ItemDataSchema), data, 'Item registry');
+  return {
+    data: Object.fromEntries(Object.entries(items).map(([itemKey, item]) => [itemKey, { ...item, itemKey }])),
+    keys,
+  };
 };
 
 export const parseTilesFrameMap = (data: unknown): ParsedConfigWithKeys<ReadonlyRecord<string, number>> => {
   const TilesFrameMapSchema = z.record(z.string(), z.number().int()) satisfies z.ZodType<
     ReadonlyRecord<string, number>
   >;
-  return parseConfigWithKeys(TilesFrameMapSchema, data);
+  return parseConfigWithKeys(TilesFrameMapSchema, data, 'Tile frame map');
 };
 
 export function validateConfigFrames(
@@ -171,7 +163,7 @@ export function validateConfigFrames(
 ): void {
   const validateFrame = (assetKey: keyof typeof assets, entry: string, frame: number): void => {
     const { hFrames = 1, vFrames } = assets[assetKey];
-    if (frame < 0 || (vFrames !== undefined && frame >= hFrames * vFrames)) {
+    if (!isFrameInBounds(frame, hFrames, vFrames)) {
       throw new RangeError(`${entry}: frame ${frame} is out of bounds for asset "${assetKey}"`);
     }
   };

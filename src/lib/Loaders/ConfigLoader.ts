@@ -44,11 +44,11 @@ export class ConfigLoader {
       this._fetcher.fetchJson('/json/config/tilesFrameMap.json'),
     ]);
 
-    const { data: animations } = parseAnimations(animationsData);
-    const { data: arrowDirections } = parseArrowDirectionFrameMap(arrowDirectionData);
+    const animations = parseAnimations(animationsData);
+    const arrowDirections = parseArrowDirectionFrameMap(arrowDirectionData);
     const { data: assets, keys: assetKeys } = parseAssets(assetsData);
-    const { data: chars } = parseCharsFrameMap(charsData);
-    const { data: chestStatuses } = parseChestStatusFrameMap(chestStatusData);
+    const chars = parseCharsFrameMap(charsData);
+    const chestStatuses = parseChestStatusFrameMap(chestStatusData);
     const { data: decorations, keys: decorationKeys } = parseDecorationsFrameMap(decorationsData);
     const { data: items, keys: itemKeys } = parseItemsRegistry(itemsData);
     const levelsIds = LevelsIdsSchema.parse(levelsIdsData);

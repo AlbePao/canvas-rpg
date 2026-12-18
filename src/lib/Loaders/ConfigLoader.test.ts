@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import '../Game';
 import { GameRegistry } from '../GameRegistry';
-import { BASE_RESOURCE_KEYS } from '../GameRegistry/gameRegistry.constants';
+import { BASE_RESOURCE_KEYS } from '../GameSchemas/config.schema';
 import { loadAssetResources } from './AssetLoader';
 import { ConfigLoader } from './ConfigLoader';
 
@@ -17,7 +17,7 @@ const configs: Record<string, unknown> = {
   '/json/config/charsFrameMap.json': { A: { frame: 0, width: 5 } },
   '/json/config/chestStatusFrameMap.json': { open: 0, closed: 1 },
   '/json/config/decorationsFrameMap.json': { tree: { baseFrame: 0 } },
-  '/json/config/items.json': { potion: { itemKey: 'potion', name: 'Potion', type: 'consumable', frame: 0 } },
+  '/json/config/items.json': { potion: { name: 'Potion', type: 'consumable', frame: 0 } },
   '/json/config/levelsIds.json': ['level1'],
   '/json/config/tilesFrameMap.json': { grass: 0 },
 };
@@ -41,7 +41,7 @@ describe('ConfigLoader', () => {
   it('rejects out-of-bounds frames before loading assets', async () => {
     const loader = createLoader({
       ...configs,
-      '/json/config/items.json': { potion: { itemKey: 'potion', name: 'Potion', type: 'consumable', frame: 4 } },
+      '/json/config/items.json': { potion: { name: 'Potion', type: 'consumable', frame: 4 } },
     });
     await expect(loader.loadAll()).rejects.toThrow('Item "potion": frame 4 is out of bounds for asset "items"');
     expect(loadAssetResources).not.toHaveBeenCalled();
@@ -78,21 +78,21 @@ describe('ConfigLoader', () => {
     });
   });
 
-  it('rejects inconsistent item keys before loading assets', async () => {
+  it('rejects an itemKey override in item configuration before loading assets', async () => {
     const loader = createLoader({
       ...configs,
       '/json/config/items.json': {
         potion: { itemKey: 'sword', name: 'Potion', type: 'consumable', frame: 0 },
-        sword: { itemKey: 'sword', name: 'Sword', type: 'equipable', frame: 1 },
+        sword: { name: 'Sword', type: 'equipable', frame: 1 },
       },
     });
 
     await expect(loader.loadAll()).rejects.toMatchObject({
       issues: [
         {
-          code: 'custom',
-          path: ['potion', 'itemKey'],
-          message: 'Item key "sword" does not match registry key "potion"',
+          code: 'unrecognized_keys',
+          path: ['potion'],
+          keys: ['itemKey'],
         },
       ],
     });

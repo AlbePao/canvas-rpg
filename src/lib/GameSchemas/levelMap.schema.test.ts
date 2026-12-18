@@ -39,6 +39,33 @@ describe('levelMap.schema - Business Logic Validation', () => {
     expect(schema.safeParse(levelWithAssets).success).toBe(true);
   });
 
+  it('rejects behavior that an Exit would ignore', () => {
+    const exit = {
+      type: 'Exit',
+      id: 'exit1',
+      x: 1,
+      y: 1,
+      newLevelId: 'level2',
+      newHeroPosition: { x: 0, y: 0 },
+      behaviorConfig: [{ type: 'walk', direction: 'left' }],
+    };
+    expect(schema.safeParse({ ...levelWithAssets, gameObjects: [exit] }).success).toBe(false);
+  });
+
+  it.each([{ battle }, { options: [{ key: 'take', text: 'Take' }] }])(
+    'rejects unsupported chest dialogue: %j',
+    (scenario) => {
+      const chest = {
+        type: 'Chest',
+        id: 'chest1',
+        x: 1,
+        y: 1,
+        interactionConfig: { content: [{ text: ['Open'], ...scenario }] },
+      };
+      expect(schema.safeParse({ ...levelWithAssets, gameObjects: [chest] }).success).toBe(false);
+    },
+  );
+
   it('rejects noncanonical coordinate keys in tiles and walls', () => {
     expect(schema.safeParse({ ...levelWithAssets, tiles: { '1,2': 'grass', '01,2': 'water' } }).success).toBe(false);
     expect(schema.safeParse({ ...levelWithAssets, walls: ['1,2', '01,2'] }).success).toBe(false);

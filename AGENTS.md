@@ -303,7 +303,7 @@ new Npc({
 });
 ```
 
-**Important**: Always define flags in [storyFlags.constants.ts](src/lib/StoryFlags/storyFlags.constants.ts) first. A content entry can combine `addsFlag` and `itemKey`, provide `options` (opens a `SelectionBox`), or provide `battle` (starts a `Battle`). These three variants are mutually exclusive. Individual options may combine `response`, `addsFlag`, and `itemKey`.
+**Important**: Always define flags in [storyFlags.constants.ts](src/lib/StoryFlags/storyFlags.constants.ts) first. NPC content can combine `addsFlag` and `itemKey`, provide `options` (opens a `SelectionBox` when the text finishes), or provide `battle` (starts a `Battle`). These three variants are mutually exclusive. Individual options may combine `response`, `addsFlag`, and `itemKey`. Chest content only accepts the text/flag/item variant; only NPCs accept a `behaviorConfig` in level JSON.
 
 In level JSON, an option stores `key`, `text`, `response`, `addsFlag`, and `itemKey` as flat fields. Validation moves the outcome fields into `payload`; when constructing a `SelectionOption` in TypeScript, provide those fields inside `payload` instead.
 
@@ -321,7 +321,7 @@ Events.on<CollectibleItemData>(HERO_COLLECTS_ITEM, this, ({ itemKey }) => {
 });
 ```
 
-Item definitions themselves (name, type, frame) live in [public/json/config/items.json](public/json/config/items.json) and are loaded into `GameRegistry.items`. Each entry's `itemKey` must match its registry key. There is no `itemsRegistry.ts` file anymore.
+Item definitions (name, type, frame) live in [public/json/config/items.json](public/json/config/items.json) and are loaded into `GameRegistry.items`. The loader derives the runtime `itemKey` from the JSON entry's key; do not repeat it in the definition.
 
 ### 4. Adding Animations
 

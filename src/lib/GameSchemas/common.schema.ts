@@ -1,17 +1,11 @@
 import { z } from 'zod';
 import type { GridCoords } from '../../objects/Level/level.types';
-import type { MovableObjectBehavior } from '../../objects/MovableObject/movableObject.types';
-import { DIRECTIONS } from '../../types/directions';
 import type { GridUnits2D, PixelUnits2D, Units2D } from '../Vector2/vector2.types';
 
 export const LevelsIdsSchema = z.array(z.string()) satisfies z.ZodType<string[]>;
 
-const CoordinateSchema = z
-  .object({
-    x: z.number().int(),
-    y: z.number().int(),
-  })
-  .strict() satisfies z.ZodType<Units2D>;
+export const GridCellShape = { x: z.int(), y: z.int() } as const;
+const CoordinateSchema = z.strictObject(GridCellShape) satisfies z.ZodType<Units2D>;
 
 export const GridCellSchema: z.ZodType<GridUnits2D> = CoordinateSchema;
 export const PixelPositionSchema: z.ZodType<PixelUnits2D> = CoordinateSchema;
@@ -33,10 +27,3 @@ export const WallCoordSchema = z.templateLiteral([z.number().int(), z.literal(',
     }),
   'Grid coordinates must use canonical safe integers (x,y)',
 ) satisfies z.ZodType<GridCoords>;
-
-export const MovableObjectBehaviorSchema = z
-  .object({
-    type: z.unknown(),
-    direction: z.enum(DIRECTIONS),
-  })
-  .strict() satisfies z.ZodType<MovableObjectBehavior>;

@@ -7,6 +7,27 @@ import type {
 import type { SelectionOption } from '../../objects/SelectionBox/selectionBox.types';
 import type { TeamMember } from '../TeamMembers/teamMembers.types';
 
+const contentFields = {
+  text: z.array(z.string()),
+  requires: z.array(z.string()).optional(),
+  bypass: z.array(z.string()).optional(),
+};
+
+function dialogueConfig(content: z.ZodType<InteractionContentConfig>): z.ZodType<InteractionConfig> {
+  return z.strictObject({
+    portraitFrame: z.int().nullable().optional(),
+    content: z.array(content),
+  });
+}
+
+function basicContent(itemKey: z.ZodType<string>): z.ZodType<InteractionContentConfig> {
+  return z.strictObject({ ...contentFields, addsFlag: z.string().optional(), itemKey: itemKey.optional() });
+}
+
+export function createChestInteractionConfigSchema(itemKey: z.ZodType<string>): z.ZodType<InteractionConfig> {
+  return dialogueConfig(basicContent(itemKey));
+}
+
 export const createInteractionConfigSchema = (
   itemKeysSchema: z.ZodType<string>,
   assetKeysSchema: z.ZodType<string>,
@@ -63,18 +84,8 @@ export const createInteractionConfigSchema = (
       .strict() satisfies z.ZodType<BattleRewardsData>,
   }) satisfies z.ZodType<BattleConfig>;
 
-  const contentFields = {
-    text: z.array(z.string()),
-    requires: z.array(z.string()).optional(),
-    bypass: z.array(z.string()).optional(),
-  };
-
   const InteractionContentConfigSchema = z.union([
-    z.strictObject({
-      ...contentFields,
-      addsFlag: z.string().optional(),
-      itemKey: itemKeysSchema.optional(),
-    }) satisfies z.ZodType<InteractionContentConfig>,
+    basicContent(itemKeysSchema),
     z.strictObject({
       ...contentFields,
       options: z.array(SelectionOptionSchema),
@@ -85,10 +96,5 @@ export const createInteractionConfigSchema = (
     }) satisfies z.ZodType<InteractionContentConfig>,
   ]) satisfies z.ZodType<InteractionContentConfig>;
 
-  return z
-    .object({
-      portraitFrame: z.number().int().nullable().optional(),
-      content: z.array(InteractionContentConfigSchema),
-    })
-    .strict() satisfies z.ZodType<InteractionConfig>;
+  return dialogueConfig(InteractionContentConfigSchema);
 };
