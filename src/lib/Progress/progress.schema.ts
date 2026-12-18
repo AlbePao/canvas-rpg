@@ -13,7 +13,7 @@ const InventoryItemSchema = z
     name: z.string(),
     type: z.enum(ITEM_TYPES),
     frame: z.number().int().min(0),
-    quantity: z.number().int().min(1).max(Number.MAX_SAFE_INTEGER),
+    quantity: z.number().int().positive(),
   })
   .strict() satisfies z.ZodType<InventoryItem>;
 

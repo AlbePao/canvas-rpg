@@ -38,16 +38,10 @@ describe('Inventory', () => {
     expect(Inventory.get(itemKeys[0])).toBeNull();
   });
 
-  it('ignores null and unknown removals and rejects invalid quantities', () => {
+  it('ignores null and unknown removals', () => {
     Inventory.remove(null);
     Inventory.remove('missing-item');
 
-    expect(() => {
-      Inventory.add(itemKeys[0], 0);
-    }).toThrow(RangeError);
-    expect(() => {
-      Inventory.add(itemKeys[0], 1.5);
-    }).toThrow(RangeError);
     expect(Inventory.getAll()).toEqual([]);
   });
 });

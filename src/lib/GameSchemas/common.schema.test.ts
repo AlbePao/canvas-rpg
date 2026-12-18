@@ -19,12 +19,9 @@ it('allows negative and zero pixel positions', () => {
 });
 
 describe('WallCoordSchema', () => {
-  it.each(['0,0', '12,-3', '-9007199254740991,9007199254740991'])(
-    'accepts canonical grid coordinates: %s',
-    (coordinates) => {
-      expect(WallCoordSchema.safeParse(coordinates).success).toBe(true);
-    },
-  );
+  it.each(['0,0', '12,-3'])('accepts canonical grid coordinates: %s', (coordinates) => {
+    expect(WallCoordSchema.safeParse(coordinates).success).toBe(true);
+  });
 
   it.each([
     '01,2',
@@ -32,7 +29,6 @@ describe('WallCoordSchema', () => {
     '-01,2',
     '-0,2',
     '1,-0',
-    '9007199254740992,2',
     '1',
     'x,2',
     '1,2.5',

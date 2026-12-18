@@ -11,17 +11,9 @@ function createInventory(): Readonly<{
 
   return {
     add(itemKey: string, quantity = 1): void {
-      if (!Number.isSafeInteger(quantity) || quantity < 1) {
-        throw new RangeError(`Inventory: quantity must be a positive safe integer, received ${quantity}`);
-      }
-
       const existing = itemsMap.get(itemKey);
 
       if (existing) {
-        if (!Number.isSafeInteger(existing.quantity + quantity)) {
-          throw new RangeError(`Inventory: quantity for "${itemKey}" exceeds the safe integer range`);
-        }
-
         existing.quantity += quantity;
       } else {
         itemsMap.set(itemKey, {
