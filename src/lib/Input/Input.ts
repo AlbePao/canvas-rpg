@@ -44,10 +44,6 @@ export class Input {
     this._justPressedKeys.clear();
   }
 
-  isPressed(keyCode: string): boolean {
-    return this._pressedKeys.has(keyCode);
-  }
-
   getActionJustPressed = (keyCode: string): boolean => this._justPressedKeys.has(keyCode);
 
   destroy(): void {

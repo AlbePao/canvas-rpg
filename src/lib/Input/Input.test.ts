@@ -32,16 +32,19 @@ describe('Input', () => {
 
   it('tracks a key press once and clears just-pressed state on update', () => {
     document.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space' }));
-    document.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', repeat: true }));
 
-    expect(input.isPressed('Space')).toBe(true);
     expect(input.getActionJustPressed('Space')).toBe(true);
 
     input.update();
 
     expect(input.getActionJustPressed('Space')).toBe(false);
+    document.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', repeat: true }));
+    document.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space' }));
+    expect(input.getActionJustPressed('Space')).toBe(false);
+
     document.dispatchEvent(new KeyboardEvent('keyup', { code: 'Space' }));
-    expect(input.isPressed('Space')).toBe(false);
+    document.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space' }));
+    expect(input.getActionJustPressed('Space')).toBe(true);
   });
 
   it('emits a direction tap for a short press but not a held direction', () => {
@@ -68,12 +71,20 @@ describe('Input', () => {
   });
 
   it('clears pressed and held keys when the window loses focus', () => {
+    const now = vi.spyOn(performance, 'now').mockReturnValue(1000);
     document.dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowLeft' }));
+    now.mockReturnValue(1000 + HOLD_THRESHOLD);
+    input.update();
+    expect(input.direction).toBe('left');
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space' }));
     window.dispatchEvent(new Event('blur'));
 
-    expect(input.isPressed('ArrowLeft')).toBe(false);
-    expect(input.getActionJustPressed('ArrowLeft')).toBe(false);
+    expect(input.getActionJustPressed('Space')).toBe(false);
     expect(input.direction).toBeNull();
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowLeft' }));
+    expect(input.getActionJustPressed('ArrowLeft')).toBe(true);
   });
 
   it.each(['ArrowUp', 'KeyW'])('recognizes %s as a new up action', (code) => {
