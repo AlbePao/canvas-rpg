@@ -117,7 +117,7 @@ export class LevelBuilder extends Level {
   private _transitionToLevel(newLevelId: string, newHeroPosition: GridUnits2D): void {
     new ScreenTransition(async () => {
       try {
-        await GameLoader.prepareLevelTransition(this.id, newLevelId);
+        await GameLoader.retainLevelNeighborhood(newLevelId, this.id);
         Events.emit<Level>(
           CHANGE_LEVEL,
           new LevelBuilder({

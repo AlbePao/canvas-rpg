@@ -23,11 +23,7 @@ export const GameLoader = {
     await levelLoader.loadLevelsFromTitleScreen(startLevelIds);
   },
 
-  async retainLevelNeighborhood(levelId: string): Promise<void> {
-    await levelLoader.retainLevelNeighborhood(levelId);
-  },
-
-  async prepareLevelTransition(fromLevelId: string, toLevelId: string): Promise<void> {
-    await levelLoader.retainLevelNeighborhood(toLevelId, fromLevelId);
+  retainLevelNeighborhood(destinationLevelId: string, previousLevelId?: string): Promise<void> {
+    return levelLoader.retainLevelNeighborhood(destinationLevelId, previousLevelId);
   },
 } as const;

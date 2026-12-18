@@ -133,10 +133,10 @@ describe('GameLoader level transitions', () => {
   it('retains the destination and previous level, and propagates load failures', async () => {
     const retain = vi.spyOn(LevelLoader.prototype, 'retainLevelNeighborhood').mockResolvedValue(undefined);
 
-    await GameLoader.prepareLevelTransition('a', 'b');
+    await GameLoader.retainLevelNeighborhood('b', 'a');
     expect(retain).toHaveBeenCalledWith('b', 'a');
 
     retain.mockRejectedValueOnce(new Error('Level load failed'));
-    await expect(GameLoader.prepareLevelTransition('a', 'b')).rejects.toThrow('Level load failed');
+    await expect(GameLoader.retainLevelNeighborhood('b', 'a')).rejects.toThrow('Level load failed');
   });
 });
