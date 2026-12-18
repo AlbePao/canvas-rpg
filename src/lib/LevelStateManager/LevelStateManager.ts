@@ -43,7 +43,7 @@ function createLevelStateManager(): {
     },
 
     getObjectState(levelId: string, objectId: string): LevelObjectState | null {
-      return getLevel(levelId).get(objectId) ?? null;
+      return state.get(levelId)?.get(objectId) ?? null;
     },
 
     setObjectState(levelId: string, objectId: string, objState: LevelObjectState): void {

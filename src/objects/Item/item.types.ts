@@ -16,6 +16,5 @@ export interface ItemData {
 }
 
 export type CollectibleItemData = ItemData & {
-  id: string;
   skipCollectAnimation: boolean;
-};
+} & ({ source: 'level'; id: string } | { source: 'reward' });

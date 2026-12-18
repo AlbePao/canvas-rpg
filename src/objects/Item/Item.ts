@@ -5,13 +5,15 @@ import type { ItemConfig } from './item.types';
 import { createItemSprite } from './item.utils';
 
 export class Item extends GameObject {
+  protected readonly itemFrame: number;
+
   constructor(config: ItemConfig) {
     super(config);
 
     const { id, itemKey } = config;
-    const { frame } = GameRegistry.items.get(itemKey);
+    this.itemFrame = GameRegistry.items.get(itemKey).frame;
 
-    const sprite = createItemSprite(`${id}-item-sprite`, frame, new Vector2(0, -20));
+    const sprite = createItemSprite(`${id}-item-sprite`, this.itemFrame, new Vector2(0, -20));
     this.addChild(sprite);
   }
 }

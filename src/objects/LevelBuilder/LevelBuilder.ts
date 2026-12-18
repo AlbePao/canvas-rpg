@@ -94,11 +94,11 @@ export class LevelBuilder extends Level {
   }
 
   override ready(): void {
-    Events.on<CollectibleItemData>(HERO_COLLECTS_ITEM, this, ({ id, itemKey }) => {
-      // Add collected item to inventory list
-      Inventory.add(itemKey);
-      // Update level item status
-      LevelStateManager.setObjectState(this.id, id, { type: 'CollectibleItem', removed: true });
+    Events.on<CollectibleItemData>(HERO_COLLECTS_ITEM, this, (collection) => {
+      Inventory.add(collection.itemKey);
+      if (collection.source === 'level') {
+        LevelStateManager.setObjectState(this.id, collection.id, { type: 'CollectibleItem', removed: true });
+      }
     });
 
     Events.on<Chest>(HERO_OPENS_CHEST, this, ({ id, removeAfterLoot, status }) => {

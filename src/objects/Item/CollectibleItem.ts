@@ -1,6 +1,5 @@
 import { Events } from '../../lib/Events';
 import { pixelsToGridCellExact } from '../../lib/Game/game.utils';
-import { GameRegistry } from '../../lib/GameRegistry';
 import type { GridUnits2D } from '../../lib/Vector2/vector2.types';
 import { HERO_COLLECTS_ITEM, HERO_ENTERS_CELL } from '../Hero/hero.constants';
 import { Item } from './Item';
@@ -13,12 +12,11 @@ export class CollectibleItem extends Item {
     super(config);
 
     const { id, itemKey, skipCollectAnimation = false } = config;
-    const { frame } = GameRegistry.items.get(itemKey);
-
     this.data = {
+      source: 'level',
       id,
       itemKey,
-      frame,
+      frame: this.itemFrame,
       position: this.position,
       skipCollectAnimation,
     };

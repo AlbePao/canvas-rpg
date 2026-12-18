@@ -18,7 +18,7 @@ describe('hero utilities', () => {
     emitHeroItemCollect('hero-utils-test-item');
 
     expect(onCollect).toHaveBeenCalledWith({
-      id: 'collected-hero-utils-test-item',
+      source: 'reward',
       itemKey: 'hero-utils-test-item',
       frame: 7,
       skipCollectAnimation: false,

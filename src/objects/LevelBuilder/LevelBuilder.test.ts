@@ -99,6 +99,7 @@ describe('LevelBuilder state restoration', () => {
     Events.emit<GameObject>(HERO_REQUESTS_ACTION, otherObject);
     expect(chest.status).toBe('closed');
     Events.emit<GameObject>(HERO_REQUESTS_ACTION, chest);
+    expect(LevelStateManager.state['alpha']).toEqual({ chest: { type: 'Chest', status: 'open', removed: false } });
     otherObject.destroy();
     Events.emit(HERO_ENTERS_CELL, { x: 2, y: 0 });
 

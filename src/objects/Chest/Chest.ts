@@ -16,7 +16,7 @@ export class Chest extends InteractiveObject {
   get status(): ChestStatus {
     return this._status;
   }
-  private _status: ChestStatus = 'closed';
+  private _status: ChestStatus;
 
   get removeAfterLoot(): boolean {
     return this._removeAfterLoot;

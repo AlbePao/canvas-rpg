@@ -29,8 +29,6 @@ export class Exit extends GameObject {
     this.drawLayer = 'floor';
 
     this._exitData = {
-      id,
-      position: this.position,
       newLevelId,
       newHeroPosition,
     };

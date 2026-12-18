@@ -32,8 +32,9 @@ describe('LevelStateManager', () => {
     expect(LevelStateManager.getObjectState('forest', 'chest')).toEqual({ type: 'Chest', status: 'open' });
   });
 
-  it('returns null for objects without saved state', () => {
+  it('returns null for objects without creating state for their level', () => {
     expect(LevelStateManager.getObjectState('unvisited-level', 'chest')).toBeNull();
+    expect(LevelStateManager.state).toEqual({});
   });
 
   it('restores serialized state and excludes unsafe level keys', () => {

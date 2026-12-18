@@ -95,7 +95,7 @@ Common events (each defined in the relevant feature's `*.constants.ts` file):
 - `HERO_POSITION` ([hero.constants.ts](src/objects/Hero/hero.constants.ts)) - Hero moved (world pixels)
 - `HERO_ENTERS_CELL` ([hero.constants.ts](src/objects/Hero/hero.constants.ts)) - Hero reached a grid cell
 - `HERO_REQUESTS_ACTION` ([hero.constants.ts](src/objects/Hero/hero.constants.ts)) - Hero pressed Space or Enter
-- `HERO_COLLECTS_ITEM` ([hero.constants.ts](src/objects/Hero/hero.constants.ts)) - Item collected
+- `HERO_COLLECTS_ITEM` ([hero.constants.ts](src/objects/Hero/hero.constants.ts)) - Item collected from a level (`source: 'level'`, with object ID) or granted as a reward (`source: 'reward'`, no object ID)
 - `HERO_EXITS` ([hero.constants.ts](src/objects/Hero/hero.constants.ts)) - Level transition trigger
 - `HERO_OPENS_CHEST` ([hero.constants.ts](src/objects/Hero/hero.constants.ts)) - Chest opened
 - `CHANGE_LEVEL` ([level.constants.ts](src/objects/Level/level.constants.ts)) - New level loaded
