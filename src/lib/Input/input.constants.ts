@@ -1,6 +1,5 @@
 import type { Directions } from '../../types/directions';
 import type { ReadonlyRecord } from '../../types/readonlyRecord';
-import { objectKeys } from '../Game/game.utils';
 
 // Input events
 export const DIRECTION_TAP = 'DIRECTION_TAP';
@@ -18,4 +17,4 @@ export const KEY_TO_DIRECTION: ReadonlyRecord<string, Directions> = {
   KeyD: 'right',
 };
 
-export const DIRECTION_KEYS = new Set(objectKeys(KEY_TO_DIRECTION));
+export const DIRECTION_KEYS = new Set(Object.keys(KEY_TO_DIRECTION));

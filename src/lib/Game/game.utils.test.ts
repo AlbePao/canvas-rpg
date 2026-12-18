@@ -1,10 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
-  checkDuplicateIds,
   gridUnitsToPixels,
   isUnsafeObjectKey,
   neighborCell,
-  objectKeys,
   pixelsToContainingCell,
   pixelsToGridCellExact,
   pixelsToGridUnits,
@@ -30,16 +28,6 @@ describe('game utilities', () => {
     ['down', { x: -1, y: 3 }],
   ] as const)('finds the %s cell', (direction, expected) => {
     expect(neighborCell({ x: -1, y: 2 }, direction)).toEqual(expected);
-  });
-
-  it('returns the own keys of a record', () => {
-    expect(objectKeys({ first: 1, second: 2 })).toEqual(['first', 'second']);
-  });
-
-  it('detects only repeated object ids', () => {
-    expect(checkDuplicateIds([])).toBe(false);
-    expect(checkDuplicateIds([{ id: 'one' }, { id: 'two' }])).toBe(false);
-    expect(checkDuplicateIds([{ id: 'one' }, { id: 'one' }])).toBe(true);
   });
 
   it('identifies unsafe object keys and removes them when parsing JSON', () => {

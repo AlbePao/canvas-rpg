@@ -799,7 +799,7 @@ Events and constants are **scoped to their feature directory** — not centraliz
 
 ### Helpers
 
-- [src/lib/Game/game.utils.ts](src/lib/Game/game.utils.ts) - grid/pixel conversions, `objectKeys`, and `checkDuplicateIds`
+- [src/lib/Game/game.utils.ts](src/lib/Game/game.utils.ts) - Grid/pixel conversions
 - [src/lib/Text/text.utils.ts](src/lib/Text/text.utils.ts) - Sprite-text width calculation and line/word wrapping
 - [src/objects/LevelBuilder/levelBuilder.utils.ts](src/objects/LevelBuilder/levelBuilder.utils.ts) - `parseGridCoordinates()` validates grid-coordinate strings; `createLevelObject()` builds objects from validated level data
 - [src/objects/BoxBackdrop/boxBackdrop.utils.ts](src/objects/BoxBackdrop/boxBackdrop.utils.ts) - `createBackdropFrames()` constructs the typed 3×3 backdrop sprite tuple

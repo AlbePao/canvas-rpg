@@ -1,5 +1,4 @@
 import type { Directions } from '../../types/directions';
-import type { GameObjectConfig } from '../GameObject/gameObject.types';
 import type { GridUnits2D, PixelUnits2D } from '../Vector2/vector2.types';
 import { GRID_SIZE } from './game.constants';
 
@@ -17,10 +16,6 @@ export function safeJsonParse<T>(value: string): T {
 
 export function isUnsafeObjectKey(key: string): boolean {
   return UNSAFE_OBJECT_KEYS.has(key);
-}
-
-export function objectKeys<T extends object>(obj: T): (keyof T)[] {
-  return Object.keys(obj) as (keyof T)[];
 }
 
 export function gridUnitsToPixels(value: number): number {
@@ -55,17 +50,4 @@ export function neighborCell(cell: GridUnits2D, direction: Directions): GridUnit
     case 'down':
       return { x: cell.x, y: cell.y + 1 };
   }
-}
-
-export function checkDuplicateIds(gameObjects: GameObjectConfig[]): boolean {
-  const seenIds = new Set<string>();
-  const hasDuplicatedIds = gameObjects.some(({ id }) => {
-    if (seenIds.has(id)) {
-      return true;
-    }
-    seenIds.add(id);
-    return false;
-  });
-
-  return hasDuplicatedIds;
 }

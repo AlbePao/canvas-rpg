@@ -1,6 +1,5 @@
 import { Events } from '../../lib/Events';
 import { Game } from '../../lib/Game';
-import { checkDuplicateIds } from '../../lib/Game/game.utils';
 import { GameObject } from '../../lib/GameObject';
 import { GameRegistry } from '../../lib/GameRegistry';
 import { userPressExitKeys } from '../../lib/Input/input.utils';
@@ -19,7 +18,7 @@ import type { SelectionOption } from '../SelectionBox/selectionBox.types';
 import { Sprite } from '../Sprite';
 import { BATTLE_END } from './battle.constants';
 import type { BattleActionsValue, BattleConfig, BattleRewardsData } from './battle.types';
-import { createStartingPosition } from './battle.utils';
+import { checkCombatantsDuplicateIds, createStartingPosition } from './battle.utils';
 
 export class Battle extends GameObject {
   protected readonly indicator = new ArrowIndicator({
@@ -56,7 +55,7 @@ export class Battle extends GameObject {
     this.opponentTeam = team.map((memberConfig) => new Combatant(memberConfig, 'opponent'));
     this.team = TeamMembers.getAll().map((memberConfig) => new Combatant(memberConfig, 'player'));
 
-    const hasDuplicatedIds = checkDuplicateIds([...this.opponentTeam, ...this.team]);
+    const hasDuplicatedIds = checkCombatantsDuplicateIds([...this.opponentTeam, ...this.team]);
 
     if (hasDuplicatedIds) {
       throw new Error('Battle: two or more combatants have the same id');
