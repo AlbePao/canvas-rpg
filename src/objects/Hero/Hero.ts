@@ -42,15 +42,8 @@ export class Hero extends MovableObject {
     // Shadow under feet is separated from body to stay in place when hero is doing some actions, like walking or jumping
     this.addChild(this.createShadowSprite(`${id}-hero-shadow-sprite`));
 
-    const { hFrames, vFrames, frameSize, position, resource } = GameRegistry.assets.get('hero');
-
-    this.body = new Sprite({
+    this.body = Sprite.fromAsset(GameRegistry.assets.get('hero'), {
       id: `${id}-hero-body-sprite`,
-      resource,
-      frameSize,
-      hFrames,
-      vFrames,
-      position,
       animations: this.createAnimations(GameRegistry.getAnimationConfig('hero')),
     });
     this.addChild(this.body);

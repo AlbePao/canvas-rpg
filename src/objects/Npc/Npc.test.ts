@@ -15,6 +15,7 @@ import {
 } from '../../lib/GameSchemas/config.schema';
 import { createLevelMapSchema } from '../../lib/GameSchemas/levelMap.schema';
 import { StoryFlags } from '../../lib/StoryFlags';
+import { createAsciiFontFixture, loadTestImage } from '../../test/assetFixtures';
 import { HERO_COLLECTS_ITEM, HERO_REQUESTS_ACTION } from '../Hero/hero.constants';
 import type { CollectibleItemData } from '../Item/item.types';
 import { createLevelObject } from '../LevelBuilder/levelBuilder.utils';
@@ -30,8 +31,8 @@ async function readJson(path: string): Promise<unknown> {
 }
 
 describe('NPC dialogue options', () => {
-  beforeAll(() => {
-    const resource = { image: new Image(), isLoaded: false };
+  beforeAll(async () => {
+    const resource = await loadTestImage();
     GameRegistry.assets.load({
       shadow: { resource },
       ow4: { resource },
@@ -41,11 +42,7 @@ describe('NPC dialogue options', () => {
       font: { resource },
     });
     GameRegistry.arrowDirections.load({ up: 0, down: 1, left: 2, right: 3 });
-    GameRegistry.chars.load(
-      Object.fromEntries(
-        Array.from({ length: 95 }, (_, index) => [String.fromCharCode(index + 32), { frame: 0, width: 5 }]),
-      ),
-    );
+    GameRegistry.chars.load(createAsciiFontFixture());
     GameRegistry.items.load({ sword: { itemKey: 'sword', name: 'Sword', type: 'equipable', frame: 0 } });
   });
 

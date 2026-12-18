@@ -11,6 +11,7 @@ import { GameLoader } from '../../lib/Loaders';
 import { Progress } from '../../lib/Progress';
 import { Storage } from '../../lib/Storage';
 import type { GridUnits2D } from '../../lib/Vector2/vector2.types';
+import { createAsciiFontFixture, loadTestImage } from '../../test/assetFixtures';
 import { CollectibleItem } from '../Item';
 import type { CollectibleItemData } from '../Item/item.types';
 import { Level } from '../Level/Level';
@@ -29,8 +30,8 @@ import { HERO_COLLECTS_ITEM, HERO_ENTERS_CELL } from './hero.constants';
 describe('Hero movement', () => {
   let level: Level | null = null;
 
-  beforeAll(() => {
-    const resource = { image: new Image(), isLoaded: false };
+  beforeAll(async () => {
+    const resource = await loadTestImage();
     GameRegistry.assets.load({
       hero: { resource },
       items: { resource },
@@ -40,11 +41,7 @@ describe('Hero movement', () => {
       font: { resource },
     });
     GameRegistry.arrowDirections.load({ up: 0, down: 0, left: 0, right: 0 });
-    GameRegistry.chars.load(
-      Object.fromEntries(
-        Array.from({ length: 95 }, (_, index) => [String.fromCharCode(index + 32), { frame: 0, width: 5 }]),
-      ),
-    );
+    GameRegistry.chars.load(createAsciiFontFixture());
     GameRegistry.items.load({
       potion: { itemKey: 'potion', name: 'Potion', type: 'consumable', frame: 0 },
     });

@@ -4,6 +4,7 @@ import '../../lib/Game';
 import { Game } from '../../lib/Game';
 import { GameRegistry } from '../../lib/GameRegistry';
 import { Vector2 } from '../../lib/Vector2';
+import { loadTestImage } from '../../test/assetFixtures';
 import { CHANGE_LEVEL } from '../Level/level.constants';
 import { LevelBuilder } from '../LevelBuilder';
 import { LevelTile } from '../LevelTile';
@@ -12,9 +13,9 @@ import { Battle } from './Battle';
 import { BATTLE_END, BATTLE_START } from './battle.constants';
 
 describe('battlefield layout', () => {
-  beforeAll(() => {
+  beforeAll(async () => {
     Game.configure({ containerId: 'game', canvasWidth: 320, canvasHeight: 180 });
-    const resource = { image: new Image(), isLoaded: false };
+    const resource = await loadTestImage();
     GameRegistry.assets.load({
       arrows: { resource },
       tileset: { resource },
@@ -35,7 +36,8 @@ describe('battlefield layout', () => {
       rewardsData: { text: [], money: 0, itemKeys: [], experience: 0 },
     });
 
-    battle.draw({} as CanvasRenderingContext2D, 0, 0);
+    const drawImage: CanvasRenderingContext2D['drawImage'] = vi.fn();
+    battle.draw({ drawImage } as CanvasRenderingContext2D, 0, 0);
 
     expect(drawTiles).toHaveBeenCalledTimes(11);
     const tilePositions = drawTiles.mock.instances.map((instance) => {

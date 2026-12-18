@@ -20,7 +20,8 @@ export class Decoration extends GameObject {
 
     const { decorations, assets } = GameRegistry;
     const { baseFrame, size } = decorations.get(key);
-    const { hFrames = 1, vFrames, resource } = assets.get('tileset');
+    const asset = assets.get('tileset');
+    const { hFrames = 1, vFrames } = asset;
     const width = size?.x ?? 1;
     const height = size?.y ?? 1;
     const firstFrame = baseFrame - (height - 1) * hFrames;
@@ -33,13 +34,10 @@ export class Decoration extends GameObject {
       throw new RangeError(`Decoration "${key}": frame region is outside the tileset`);
     }
 
-    const body = new Sprite({
+    const body = Sprite.fromAsset(asset, {
       id,
-      resource,
       frameSize: new Vector2(gridUnitsToPixels(width), gridUnitsToPixels(height)),
       frameOriginSize: new Vector2(GRID_SIZE, GRID_SIZE),
-      hFrames,
-      vFrames,
       frame: firstFrame,
       // Anchor `x`/`y` to the decoration's bottom row (its "feet"), extending the
       // artwork upward for decorations taller than 1 cell. Keeps Y-sorting and

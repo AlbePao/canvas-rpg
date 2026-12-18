@@ -1,11 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import { GameRegistry } from '../../lib/GameRegistry';
+import { loadTestImage } from '../../test/assetFixtures';
 import { BoxBackdrop } from './BoxBackdrop';
 
 describe('BoxBackdrop pixel dimensions', () => {
-  it('clips partial tiles to the requested bounds and places the corners once', () => {
+  it('clips partial tiles to the requested bounds and places the corners once', async () => {
     GameRegistry.assets.load({
-      backdrop: { resource: { image: new Image(), isLoaded: true }, hFrames: 3, vFrames: 3 },
+      backdrop: { resource: await loadTestImage(), hFrames: 3, vFrames: 3 },
     });
     const rect = vi.fn();
     const drawImage = vi.fn();

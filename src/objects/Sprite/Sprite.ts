@@ -2,18 +2,25 @@ import type { Animations } from '../../lib/Animations';
 import { isFrameInBounds } from '../../lib/Animations/animations.utils';
 import { GRID_SIZE } from '../../lib/Game/game.constants';
 import { GameObject } from '../../lib/GameObject';
-import type { AssetResource } from '../../lib/GameRegistry/gameRegistry.types';
+import type { AssetLoaded } from '../../lib/GameRegistry/gameRegistry.types';
 import { Vector2 } from '../../lib/Vector2';
 import type { SpriteConfig } from './sprite.types';
 
 export class Sprite extends GameObject {
-  private readonly _resource: AssetResource;
+  private readonly _image: CanvasImageSource;
   private readonly _frameSize: Vector2;
   private readonly _frameOriginSize: Vector2;
   private readonly _hFrames: number;
   frame: number;
   private readonly _scale: number;
   readonly animations: Animations | null;
+
+  static fromAsset(
+    { hFrames, vFrames, frameSize, position, resource }: AssetLoaded,
+    config: Omit<SpriteConfig, 'resource'>,
+  ): Sprite {
+    return new Sprite({ hFrames, vFrames, frameSize, position, ...config, resource });
+  }
 
   constructor({
     id, // id for the sprite
@@ -35,7 +42,7 @@ export class Sprite extends GameObject {
       throw new RangeError(`Sprite "${id}": initial frame ${frame} is out of bounds`);
     }
 
-    this._resource = resource;
+    this._image = resource.image;
     this._frameSize = frameSize;
     this._frameOriginSize = frameOriginSize;
     this._hFrames = hFrames;
@@ -64,10 +71,6 @@ export class Sprite extends GameObject {
   }
 
   override drawImage(ctx: CanvasRenderingContext2D, drawPosX: number, drawPosY: number): void {
-    if (!this._resource.isLoaded) {
-      return;
-    }
-
     const frameCoordX = this._frameOriginX(this.frame);
     const frameCoordY = this._frameOriginY(this.frame);
 
@@ -75,7 +78,7 @@ export class Sprite extends GameObject {
     const frameSizeY = this._frameSize.y;
 
     ctx.drawImage(
-      this._resource.image,
+      this._image,
       frameCoordX, // Top X corner of frame
       frameCoordY, // Top Y corner of frame
       frameSizeX, // How much to crop from the sprite sheet (X)

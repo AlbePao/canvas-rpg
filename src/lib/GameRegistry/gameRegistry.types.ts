@@ -2,6 +2,7 @@ import type { DecorationFrames } from '../../objects/Decoration/decoration.types
 import type { ReadonlyRecord } from '../../types/readonlyRecord';
 import type { AnimationFrame } from '../Animations/animations.types';
 import type { AnimationConfig } from '../FrameIndexPattern/frameIndexPattern.types';
+import type { AssetResource } from '../Loaders/AssetResource';
 import type { Vector2 } from '../Vector2';
 import type { PixelUnits2D } from '../Vector2/vector2.types';
 import type { ITEM_TYPES } from './gameRegistry.constants';
@@ -29,11 +30,6 @@ export type AssetLoaded = Pick<AssetData, 'hFrames' | 'vFrames'> & {
   position?: Vector2;
   resource: AssetResource;
 };
-
-export interface AssetResource {
-  image: HTMLImageElement;
-  isLoaded: boolean;
-}
 
 export type AssetsToLoad = ReadonlyRecord<string, AssetData>;
 export type AssetsRegistry = Map<string, AssetLoaded>;

@@ -4,6 +4,7 @@ import '../../lib/Game';
 import { Game } from '../../lib/Game';
 import { GameRegistry } from '../../lib/GameRegistry';
 import { Vector2 } from '../../lib/Vector2';
+import { loadTestImage } from '../../test/assetFixtures';
 import { Hero } from '../Hero';
 import { HERO_POSITION } from '../Hero/hero.constants';
 import { Level } from '../Level';
@@ -15,9 +16,9 @@ describe('Camera coordinates', () => {
     Events.clear();
   });
 
-  it('centers level grid positions and pixel movement positions consistently', () => {
+  it('centers level grid positions and pixel movement positions consistently', async () => {
     Game.configure({ containerId: 'game', canvasWidth: 320, canvasHeight: 180 });
-    const resource = { image: new Image(), isLoaded: false };
+    const resource = await loadTestImage();
     GameRegistry.assets.load({ hero: { resource }, shadow: { resource } });
     const camera = new Camera();
     const level = new Level({ id: 'camera-test' });

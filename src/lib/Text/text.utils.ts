@@ -25,7 +25,7 @@ function createTextLayout(idPrefix: string): (text: string) => Line {
         wordWidth += charWidth;
         return {
           width: charWidth,
-          sprite: new Sprite({ id: `${idPrefix}-char-${char}`, ...(font ??= assets.get('font')), frame }),
+          sprite: Sprite.fromAsset((font ??= assets.get('font')), { id: `${idPrefix}-char-${char}`, frame }),
         };
       });
       finalCharIndex += wordChars.length;

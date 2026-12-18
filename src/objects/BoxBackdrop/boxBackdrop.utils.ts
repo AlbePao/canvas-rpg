@@ -3,16 +3,11 @@ import { Sprite } from '../Sprite';
 import type { BackdropFrames } from './boxBackdrop.types';
 
 export function createBackdropFrames(): BackdropFrames {
-  const { hFrames, vFrames, frameSize, position, resource } = GameRegistry.assets.get('backdrop');
+  const asset = GameRegistry.assets.get('backdrop');
 
   const createFrame = (frame: number): Sprite =>
-    new Sprite({
+    Sprite.fromAsset(asset, {
       id: `backdrop-frame-${frame}`,
-      resource,
-      hFrames,
-      vFrames,
-      frameSize,
-      position,
       frame,
     });
 

@@ -4,6 +4,7 @@ import '../../lib/Game';
 import { GameObject } from '../../lib/GameObject';
 import { GameRegistry } from '../../lib/GameRegistry';
 import { LevelStateManager } from '../../lib/LevelStateManager';
+import { loadTestImage } from '../../test/assetFixtures';
 import { Chest } from '../Chest';
 import { HERO_ENTERS_CELL, HERO_REQUESTS_ACTION } from '../Hero/hero.constants';
 import { CollectibleItem } from '../Item';
@@ -13,8 +14,8 @@ import { LevelBuilder } from './LevelBuilder';
 import type { LevelMap } from './levelBuilder.types';
 
 describe('LevelBuilder state restoration', () => {
-  beforeAll(() => {
-    const resource = { image: new Image(), isLoaded: false };
+  beforeAll(async () => {
+    const resource = await loadTestImage();
     GameRegistry.assets.load({
       chest: { resource, hFrames: 2, vFrames: 1 },
       hero: { resource },
@@ -185,7 +186,8 @@ describe('LevelBuilder state restoration', () => {
     const level = new LevelBuilder({ id: 'gamma', heroStartPosition: { x: -2, y: 3 } });
 
     expect(level.hero?.position).toMatchObject({ x: -32, y: 48 });
-    level.draw({} as CanvasRenderingContext2D, 0, 0);
+    const drawImage: CanvasRenderingContext2D['drawImage'] = vi.fn();
+    level.draw({ drawImage } as CanvasRenderingContext2D, 0, 0);
     const tilePositions = drawTiles.mock.instances.map((tile) => {
       if (!(tile instanceof LevelTile)) {
         throw new TypeError('Expected a level tile');

@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { validateAnimationFrames } from '../Animations/animations.utils';
 import {
   BASE_RESOURCE_KEYS,
   parseAnimations,
@@ -11,17 +10,6 @@ import {
 } from './config.schema';
 
 describe('config schema key extraction', () => {
-  it('validates animation frames without inventing a vertical frame count', () => {
-    const animation = { walk: { duration: 100, frames: [{ time: 0, frame: 10 }] } };
-
-    expect(() => {
-      validateAnimationFrames('npc', { hFrames: 2 }, animation);
-    }).not.toThrow();
-    expect(() => {
-      validateAnimationFrames('npc', { hFrames: 2, vFrames: 5 }, animation);
-    }).toThrow('Animation "walk": frame 10 is out of bounds for asset "npc"');
-  });
-
   it('derives runtime item IDs from the JSON registry keys', () => {
     const data = {
       potion: { name: 'Potion', type: 'consumable', frame: 0 },

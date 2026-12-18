@@ -6,14 +6,8 @@ import { Sprite } from '../Sprite';
 
 export function createStartingPosition(id: string, { x, y }: PixelUnits2D): Sprite {
   const { assets, tiles } = GameRegistry;
-  const { hFrames, vFrames, frameSize, resource } = assets.get('tileset');
-
-  return new Sprite({
+  return Sprite.fromAsset(assets.get('tileset'), {
     id,
-    resource,
-    frameSize,
-    hFrames,
-    vFrames,
     frame: tiles.get('tallGrassBgSnow'),
     position: new Vector2(x, y),
   });

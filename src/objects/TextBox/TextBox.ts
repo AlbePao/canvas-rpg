@@ -74,14 +74,8 @@ export class TextBox extends GameObject {
     this._autoClose = autoClose;
     this.updateLines({ text, speed });
     if (portraitFrame !== undefined && portraitFrame !== null) {
-      const { hFrames, vFrames, frameSize, position, resource } = GameRegistry.assets.get('portraits');
-      this.portrait = new Sprite({
+      this.portrait = Sprite.fromAsset(GameRegistry.assets.get('portraits'), {
         id: `${this.id}-portrait`,
-        resource,
-        hFrames,
-        vFrames,
-        frameSize,
-        position,
         frame: portraitFrame,
       });
     }

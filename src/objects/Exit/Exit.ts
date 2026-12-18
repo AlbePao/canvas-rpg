@@ -14,15 +14,8 @@ export class Exit extends GameObject {
     super(config);
 
     const { id, newHeroPosition, newLevelId } = config;
-    const { hFrames, vFrames, frameSize, position, resource } = GameRegistry.assets.get('exit');
-
-    const exit = new Sprite({
+    const exit = Sprite.fromAsset(GameRegistry.assets.get('exit'), {
       id: `${id}-exit-sprite`,
-      resource,
-      frameSize,
-      hFrames,
-      vFrames,
-      position,
     });
     this.addChild(exit);
 

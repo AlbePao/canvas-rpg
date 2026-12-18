@@ -35,18 +35,12 @@ export class LevelBuilder extends Level {
     });
 
     if (background) {
-      const { hFrames, vFrames, frameSize, position, resource } = assets.get(background.resource);
-      const { containerSizes } = Game;
+      const asset = assets.get(background.resource);
+      const { canvasWidth, canvasHeight } = Game.containerSizes;
 
-      this.background = new Sprite({
+      this.background = Sprite.fromAsset(asset, {
         id: `${id}-background-sprite`,
-        resource,
-        frameSize: frameSize
-          ? new Vector2(frameSize.x, frameSize.y)
-          : new Vector2(containerSizes.canvasWidth, containerSizes.canvasHeight),
-        hFrames,
-        vFrames,
-        position,
+        frameSize: asset.frameSize?.duplicate() ?? new Vector2(canvasWidth, canvasHeight),
       });
     }
 

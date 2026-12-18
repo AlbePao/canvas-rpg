@@ -11,16 +11,9 @@ export class ArrowIndicator extends GameObject {
 
     const { direction } = config;
     const { assets, arrowDirections } = GameRegistry;
-    const { hFrames, vFrames, frameSize, position, resource } = assets.get('arrows');
-
-    this._body = new Sprite({
+    this._body = Sprite.fromAsset(assets.get('arrows'), {
       id: `${this.id}-arrow-indicator`,
-      resource,
-      frameSize,
-      hFrames,
-      vFrames,
       frame: arrowDirections.get(direction),
-      position,
     });
   }
 

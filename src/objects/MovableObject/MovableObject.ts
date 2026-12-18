@@ -184,15 +184,6 @@ export abstract class MovableObject extends InteractiveObject {
   }
 
   protected createShadowSprite(id: string): Sprite {
-    const { hFrames, vFrames, frameSize, position, resource } = GameRegistry.assets.get('shadow');
-
-    return new Sprite({
-      id,
-      resource,
-      frameSize,
-      position,
-      hFrames,
-      vFrames,
-    });
+    return Sprite.fromAsset(GameRegistry.assets.get('shadow'), { id });
   }
 }

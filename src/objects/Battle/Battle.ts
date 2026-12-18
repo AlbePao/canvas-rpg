@@ -43,7 +43,7 @@ export class Battle extends GameObject {
 
     const { background, team, addsFlag, rewardsData } = config;
     const { canvasWidth, canvasHeight } = Game.containerSizes;
-    const { hFrames, vFrames, frameSize, position, resource } = GameRegistry.assets.get(background);
+    const asset = GameRegistry.assets.get(background);
 
     this.drawLayer = 'hud';
 
@@ -59,13 +59,9 @@ export class Battle extends GameObject {
       throw new Error('Battle: two or more combatants have the same id');
     }
 
-    this.background = new Sprite({
+    this.background = Sprite.fromAsset(asset, {
       id: 'battle-background',
-      resource,
-      frameSize: frameSize ?? new Vector2(canvasWidth, canvasHeight),
-      hFrames,
-      vFrames,
-      position,
+      frameSize: asset.frameSize ?? new Vector2(canvasWidth, canvasHeight),
     });
 
     this._generateBattlefield();

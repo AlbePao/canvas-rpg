@@ -1,19 +1,18 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { loadTestImage } from '../../test/assetFixtures';
 import { GameRegistry } from '../GameRegistry';
 import { Vector2 } from '../Vector2';
 import { createSpriteTextLine, createSpriteTextLines, drawTextLine } from './text.utils';
 
 describe('sprite text utilities', () => {
-  const resource = { image: new Image(), isLoaded: true };
-
-  beforeAll(() => {
+  beforeAll(async () => {
     GameRegistry.chars.load({
       A: { frame: 0, width: 2 },
       B: { frame: 1, width: 4 },
     });
     GameRegistry.assets.load({
       font: {
-        resource,
+        resource: await loadTestImage(),
         hFrames: 2,
         vFrames: 1,
         frameSize: new Vector2(8, 8),

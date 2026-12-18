@@ -5,6 +5,7 @@ import { GameObject } from '../../lib/GameObject';
 import { GameRegistry } from '../../lib/GameRegistry';
 import type { LevelObjectState } from '../../lib/LevelStateManager/levelStateManager.types';
 import { Vector2 } from '../../lib/Vector2';
+import { loadTestImage } from '../../test/assetFixtures';
 import { Chest } from '../Chest';
 import { Decoration } from '../Decoration';
 import { Exit } from '../Exit';
@@ -16,8 +17,8 @@ import type { LevelNpc, LevelObjects } from './levelBuilder.types';
 import { createLevelObject, gridKeyToCell, prepareLevelObject, resolveNpcSpawnPosition } from './levelBuilder.utils';
 
 describe('createLevelObject', () => {
-  beforeAll(() => {
-    const resource = { image: new Image(), isLoaded: false };
+  beforeAll(async () => {
+    const resource = await loadTestImage();
     GameRegistry.assets.load({
       chest: { resource, hFrames: 2, vFrames: 1 },
       exit: { resource },
@@ -97,7 +98,6 @@ describe('createLevelObject', () => {
 
   it('uses decoration size in cells for sprite dimensions and its vertical anchor', () => {
     const resource = GameRegistry.assets.get('tileset').resource;
-    resource.isLoaded = true;
     const decoration = createLevelObject({ type: 'Decoration', id: 'tree', x: -2, y: 3, key: 'tree' });
     const drawImage = vi.fn();
 
@@ -105,12 +105,10 @@ describe('createLevelObject', () => {
 
     expect(drawImage).toHaveBeenCalledWith(resource.image, 32, 0, 32, 48, -32, 16, 32, 48);
     decoration.destroy();
-    resource.isLoaded = false;
   });
 
   it('uses the base frame directly for a single-cell decoration', () => {
     const resource = GameRegistry.assets.get('tileset').resource;
-    resource.isLoaded = true;
     const decoration = createLevelObject({ type: 'Decoration', id: 'grass', x: 1, y: 2, key: 'grass' });
     const drawImage = vi.fn();
 
@@ -118,7 +116,6 @@ describe('createLevelObject', () => {
 
     expect(drawImage).toHaveBeenCalledWith(resource.image, 16, 16, 16, 16, 16, 32, 16, 16);
     decoration.destroy();
-    resource.isLoaded = false;
   });
 
   it.each(['aboveSheet', 'beyondSheet', 'acrossRow'])('rejects a decoration outside the tileset: %s', (key) => {

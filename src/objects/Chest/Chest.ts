@@ -32,15 +32,8 @@ export class Chest extends InteractiveObject {
     this._status = status;
     this._removeAfterLoot = removeAfterLoot;
 
-    const { hFrames, vFrames, frameSize, position, resource } = assets.get('chest');
-
-    this._body = new Sprite({
+    this._body = Sprite.fromAsset(assets.get('chest'), {
       id: `${id}-chest-sprite`,
-      resource,
-      hFrames,
-      vFrames,
-      frameSize,
-      position,
       frame: chestStatuses.get(status),
     });
     this.addChild(this._body);

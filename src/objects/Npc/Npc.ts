@@ -37,19 +37,12 @@ export class Npc extends MovableObject {
     if (animationConfig) {
       validateAnimationFrames(npc, asset, animationConfig);
     }
-    const { hFrames, vFrames, frameSize, position, resource } = asset;
-
     // Shadow under feet is separated from body to stay in place when npc is doing some actions, like walking or jumping
     this.addChild(this.createShadowSprite(`${id}-npc-shadow-sprite`));
 
     // Body sprite
-    this.body = new Sprite({
+    this.body = Sprite.fromAsset(asset, {
       id: `${id}-npc-body-sprite`,
-      resource,
-      frameSize,
-      hFrames,
-      vFrames,
-      position,
       animations: this.createAnimations(animationConfig),
     });
     this.addChild(this.body);

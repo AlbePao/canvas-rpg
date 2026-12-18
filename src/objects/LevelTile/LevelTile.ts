@@ -10,14 +10,9 @@ export class LevelTile extends GameObject {
 
     const { id, tileName } = config;
     const { assets, tiles } = GameRegistry;
-    const { hFrames, vFrames, frameSize, resource } = assets.get('tileset');
-
-    const body = new Sprite({
+    const body = Sprite.fromAsset(assets.get('tileset'), {
       id,
-      resource,
-      frameSize,
-      hFrames,
-      vFrames,
+      position: undefined, // Map tiles are aligned to the grid, regardless of the tileset offset.
       frame: tiles.get(tileName),
       animations: this.createAnimations(GameRegistry.getAnimationConfig('tiles', tileName)),
     });
