@@ -13,7 +13,7 @@ Introduced to deduplicate identical logic between `Hero.ts` and `Npc.ts`. Houses
 - `protected abstract readonly body: Sprite` — subclasses must supply their own body sprite
 - `protected isLocked` / `protected walkingSpeed` (mutable — Npc changes `walkingSpeed` per behavior)
 - `setNewDestination(x, y)`: updates the active level's spatial grid immediately for its direct children; the object's rendered position then interpolates toward the reserved cell. The level handles initial registration and releasing the reserved cell on removal. Never mutate `destinationPosition` directly.
-- `override ready()`: registers the initial spatial position and subscribes to battle, cutscene, pause, text-box, and screen-transition start/end events. Each lock source is tracked independently, so movement and `body.animations` resume only after every active lock has cleared. Subclasses MUST call `super.ready()` first.
+- `override ready()`: subscribes to battle, cutscene, pause, text-box, and screen-transition start/end events, sets the initial facing animation, and starts the optional behavior loop. `Level.addChild()` registers the initial spatial position before the first frame; `setNewDestination()` updates the spatial grid as movement starts. Battle, cutscene, and pause use separate lock reasons, while each text box and transition is tracked by instance. Movement and `body.animations` resume only after every active lock has cleared. Subclasses MUST call `super.ready()` first.
 - `protected changeFacingDirection(direction)`: updates `facingDirection` + plays the matching standing-direction animation
 - `protected createShadowSprite(id)`: shared shadow Sprite factory using the frame size and pixel offset of the `shadow` asset in `assets.json` (currently 32x32 at `(-8,-19)`)
 
@@ -28,10 +28,12 @@ Npc keeps its own `_isWalking` field and `step()`/`startBehavior()` methods. NPC
 ### On-demand Map Loading
 
 1. Startup loads global configuration, then preloads the saved level (when available) and the New Game starting level, together with each map referenced by their `Exit` objects.
-2. Entering a map loads its direct exits before creating the next level. The registry then retains the current map, the map just left, and the current map's exits; unrelated maps are removed.
+2. Before building the selected map, `GameLoader.retainLevelNeighborhood(destinationLevelId, previousLevelId?)` ensures the destination and its direct exits are loaded. The cache drops unrelated maps only after loading succeeds. An exit also passes the map just left; entering from the title screen does not.
 3. `LevelLoader` validates every fetched map using the configured level schema and coalesces concurrent requests for the same map.
 
 Configuration schemas require the base assets, positive integer frame counts when provided, and integer frame indices. Before images are loaded, item, tile, and character frame indices are checked against the `items`, `tileset`, and `font` assets respectively. An asset without `vFrames` has no declared upper frame bound, matching `Sprite`.
+
+Global images load before registration. `Sprite.fromAsset()` inherits sheet dimensions and the pixel offset; constructors override only the geometry they need. For example, `LevelTile` uses the sheet dimensions but clears the offset to align with the map grid, and `Decoration` specifies the crop, sheet-cell stride, and bottom anchor separately.
 
 ### Player Input → Movement
 
@@ -58,10 +60,11 @@ coordinates; sprite asset frame sizes and offsets remain in pixels.
 
 ### Level Transition
 
-1. Hero walks onto an `Exit` gameObject
-2. `Exit` detects arrival via `HERO_ENTERS_CELL`, emits `HERO_EXITS` with `newLevelId`/`newHeroPosition`
-3. Listener destroys the current `LevelBuilder` instance and creates `new LevelBuilder({ id: newLevelId })`
-4. `Camera` resets position on `CHANGE_LEVEL`
+1. The hero reaches an `Exit` cell. The exit listens to `HERO_ENTERS_CELL` and emits `HERO_EXITS` with `newLevelId` and `newHeroPosition`.
+2. The current level starts a screen transition. Once the overlay is opaque, it awaits the destination neighborhood, builds the new level at `newHeroPosition`, and emits `CHANGE_LEVEL`.
+3. `Main` destroys the old level and attaches the new one; `Camera` centers on the new hero. If loading fails, the current scene stays active, the error is logged, and the transition still fades out.
+
+Variants share CSS keyframes in [style.css](src/style.css); the duration per phase is 0 ms for `none`, 200 ms for `fadeWhite`, and 300 ms for `fadeBlack`. Successful or failed callbacks are followed by overlay removal when fade-out ends.
 
 ### Battle Start and Return
 
@@ -79,9 +82,10 @@ coordinates; sprite asset frame sizes and offsets remain in pixels.
 - Decoration frame-map `baseFrame` identifies the bottom-left cell in the tileset, and `size` is measured in cells extending up and right. When `size` is omitted, the decoration occupies one cell. `frameOriginSize` keeps the crop aligned to the tileset's base cells; the artwork is anchored to its bottom row.
 - Tall/wide decorations may also be composed from individually positioned `Upper`/`Middle`/`Lower` and `Left`/`Right` pieces when they need separate layers or collision.
 - Collision only checks direct children of `Level` (top-level siblings) for `isSolid` at their registered cell — nested children inside a `Decoration` are invisible to collision. A multi-cell image does not automatically make every covered cell solid; add the necessary top-level colliders explicitly.
-- The `worldTop` draw layer bucket only guarantees "always drawn above Hero" when the item is a top-level sibling of Hero in `Level`'s children (Level buckets `floor` → Y-sorted default → `worldTop`, drawn in that order). Nesting a `worldTop` child inside a `Decoration` only affects draw order within that Decoration's own subtree, NOT relative to Hero — so canopy/upper pieces must ALSO be separate top-level `Decoration` entries with `drawLayer: 'worldTop'` (non-solid, purely visual), not nested Sprite children.
+- `GameObject` draws children in two passes: `floor` in insertion order, then the remaining children sorted by layer precedence (`worldTop` last) and Y. `worldTop` guarantees precedence over the hero only when the item is a direct sibling of the hero at level scope. An upper piece inside a `Decoration` subtree cannot change its order relative to the hero.
 - Within the same Y-sorted draw layer, children at the same Y are drawn in reverse insertion order. `floor` children are drawn first in insertion order, while `worldTop` children are drawn after Y-sorted children.
-- Example (small tree = 2 tiles tall): base piece at (x,y) `key: treeSmGreenLower`, `isSolid: true`; canopy piece at (x, y-1) `key: treeSmGreenUpper`, `drawLayer: 'worldTop'`, no `isSolid`.
+- `Main` reuses `GameObject`'s two draw lists, but splits its direct children into world and HUD passes. Both use insertion order. The camera transform only applies to the world pass.
+- The shipped `treeSmGreen` is one 1×2 decoration anchored at its base. To draw a canopy independently, first define separate base and canopy keys in [decorationsFrameMap.json](public/json/config/decorationsFrameMap.json), then place the solid base at `(x, y)` and the non-solid `worldTop` canopy at `(x, y - 1)`.
 
 ## Indexed Data and Validation
 

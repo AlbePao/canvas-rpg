@@ -20,7 +20,7 @@ You are an expert in TypeScript, game development, and 2D Canvas graphics. Write
 
 See [AGENTS.md](AGENTS.md#core-game-loop) for complete architecture overview.
 
-**Quick reference**: The game uses an **ECS-inspired GameObject hierarchy** with a fixed 16.67ms (60fps) timestep loop. Every GameObject implements `ready()` (once), `step(delta)` (every frame, no `root`/`Main` param — use singletons like `Events`/`GameRegistry`/`Game` instead), and `drawImage()` (every frame).
+**Quick reference**: The game uses an **ECS-inspired GameObject hierarchy** with a fixed `1000 / 60` ms update timestep. Override `ready()` for one-time setup, `step(delta)` for each simulation update (no `root`/`Main` argument), and `drawImage()` for rendering as needed. Rendering runs separately from fixed updates.
 
 Key principles:
 
@@ -28,7 +28,7 @@ Key principles:
 - Deterministic gameplay: same inputs = same outputs
 - Grid-based movement: level JSON, `GameObject` constructor `x/y`, saved positions, walls and spatial lookups use grid units; runtime positions use logical pixels. `GameObject` converts constructor coordinates once. Use `pixelsToGridCellExact` or `pixelsToContainingCell` from `game.utils` as appropriate.
 - Movable-object destinations: `Hero` and `Npc` must set movement targets through `MovableObject.setNewDestination()` so the level spatial grid reserves the target cell before pixel interpolation. Do not mutate `destinationPosition` directly.
-- Independent movement locks: `MovableObject` tracks battle, cutscene, pause, text-box, and transition locks separately; movement and body animation resume only after all active lock sources clear.
+- Independent movement locks: `MovableObject` tracks battle, cutscene, and pause with separate reasons, and tracks each text box and screen transition by instance; movement and body animation resume only after all active locks clear.
 - Event-driven communication: use `Events.on(eventName, this, callback)` — requires `this` as caller for auto-cleanup
 - Data-driven config: assets/animations/items/levels live in `public/json/config/` and `public/json/levels/`, validated by Zod schemas in `src/lib/GameSchemas/` and loaded into `GameRegistry`
 
@@ -72,8 +72,8 @@ See [AGENTS.md - Adding Game Content](AGENTS.md#adding-game-content) for compreh
 **Quick checklist** for every GameObject:
 
 1. ✅ Define config type in `.types.ts` extending `GameObjectConfig`
-2. ✅ Implement `ready()`, `step(delta)`, and `drawImage(ctx, x, y)`
-3. ✅ Unsubscribe from events in cleanup to prevent memory leaks
+2. ✅ Override only the lifecycle hooks the object needs
+3. ✅ Pass the owning object to event subscriptions and destroy it when removed; `destroy()` unsubscribes its listeners and clears its scheduled timeouts
 4. ✅ Keep level and constructor coordinates in grid units; `GameObject` converts them to pixels. Asset frame sizes and offsets use image pixels.
 5. ✅ Set `isSolid = true` only if object blocks movement
 
@@ -87,8 +87,8 @@ See [AGENTS.md - Troubleshooting Guide](AGENTS.md#troubleshooting-guide) for det
 **Key principles**:
 
 - Keep per-frame work cheap; general viewport culling is not currently implemented
-- Batch collision checks: check once per step, cache results
-- Lazy load assets: assets are preloaded once at startup via `GameLoader`/`AssetLoader` into `GameRegistry.assets` — read them with `GameRegistry.assets.get(id)`, don't re-fetch
+- Use the level's spatial grid for cell collision and interaction lookups
+- Reuse preloaded assets: read `GameRegistry.assets.get(id)` and create sprites with `Sprite.fromAsset()`. Only levels are fetched on demand; image assets are ready when registered.
 - Profile rendering: monitor `Main.ts` draw performance
 - Avoid allocations: reuse Vector2 instances when possible
 
@@ -127,5 +127,5 @@ See [AGENTS.md - Troubleshooting Guide](AGENTS.md#troubleshooting-guide) for com
 | GameObject examples | [AGENTS.md - Adding Game Content](AGENTS.md#adding-game-content)                                                       |
 | Event constants     | Feature's `*.constants.ts` (e.g., [hero.constants.ts](src/objects/Hero/hero.constants.ts))                             |
 | Level structure     | [public/json/levels/](public/json/levels/) (validated by [levelMap.schema.ts](src/lib/GameSchemas/levelMap.schema.ts)) |
-| Story flags         | [src/lib/StoryFlags/storyFlags.constants.ts](src/lib/StoryFlags/storyFlags.constants.ts)                               |
+| Story flags         | [src/lib/StoryFlags/StoryFlags.ts](src/lib/StoryFlags/StoryFlags.ts)                                                     |
 | Animations          | [public/json/config/animations.json](public/json/config/animations.json) (data-driven, no per-object animation file)   |

@@ -23,7 +23,7 @@ A TypeScript-based 2D RPG game built with HTML5 Canvas and Vite. This document h
 - `public/json/levels/` - One JSON file per level, validated by [levelMap.schema.ts](src/lib/GameSchemas/levelMap.schema.ts)
 - `public/sprites/` - Sprite sheet assets
 
-**No `src/constants/` or `src/helpers/` directories anymore** — item registries, frame maps, and standing directions are all data-driven through `GameRegistry` (see [Data-Driven Architecture](#data-driven-architecture-configlevels)).
+Item definitions and frame maps are data-driven through `GameRegistry` (see [Data-Driven Architecture](#data-driven-architecture-configlevels)). Direction-to-animation mappings remain feature constants in [movableObject.constants.ts](src/objects/MovableObject/movableObject.constants.ts).
 
 **For New Agents**:
 
@@ -37,42 +37,43 @@ A TypeScript-based 2D RPG game built with HTML5 Canvas and Vite. This document h
 
 ### Core Game Loop
 
-The game uses a **fixed timestep (16.67ms/frame)** update/render cycle:
+The game uses a **fixed timestep (1000/60 ms)** for updates. Rendering runs once per browser animation frame, after zero or more updates:
 
-1. **main.ts**: Entry point — calls `Game.initializeGame({ containerId })` (async)
-2. **[Game.ts](src/lib/Game/Game.ts)**: High-level singleton — awaits [GameLoader](src/lib/Loaders/GameLoader.ts) (which loads+validates global config and preloads only the starting maps and their exits into [GameRegistry](src/lib/GameRegistry/GameRegistry.ts)), then creates the canvas, sets up `Main`, starts `GameLoop`
-3. **[GameLoop.ts](src/lib/GameLoop/GameLoop.ts)**: Low-level frame scheduler — drives fixed-timestep updates and render
-4. **[Main.ts](src/objects/Main/Main.ts)**: Root scene — manages levels, camera, HUD, pause, dialogue, title screen
+1. **[main.ts](src/main.ts)**: Entry point — imports the global stylesheet and calls `startGame({ containerId })`
+2. **[GameBootstrap.ts](src/lib/Game/GameBootstrap.ts)**: `startGame()` configures the [Game](src/lib/Game/Game.ts) runtime singleton, awaits [GameLoader](src/lib/Loaders/GameLoader.ts) to load and validate configuration and preload the starting maps, then creates the canvas and [Main](src/objects/Main/Main.ts) scene
+3. **[GameLoop.ts](src/lib/GameLoop/GameLoop.ts)**: Low-level frame scheduler — drives fixed-timestep updates and rendering
+4. **[Main.ts](src/objects/Main/Main.ts)**: Root scene — manages levels, camera, HUD, pause, dialogue, and title screen
 
-**Flow**: `main.ts → Game.initializeGame() → GameLoader (async config and on-demand map load) → GameLoop → Main.stepEntry()` each frame.
+**Startup**: `main.ts → startGame() → GameLoader`, then `startGame()` starts `GameLoop`. Its update callback calls `Main.stepEntry()` and then updates input; its render callback calls `drawGameFrame()`.
 
-**Pattern**: Every frame calls `step(delta)` on all GameObjects for deterministic gameplay. GameObjects no longer receive a `root`/`Main` argument — reach shared state through singletons (`Events`, `GameRegistry`, `Game`, `StoryFlags`, etc.) instead.
+**Pattern**: Each simulation update calls `step(delta)` on the scene's attached GameObjects. GameObjects do not receive a `root`/`Main` argument — reach shared state through singletons (`Events`, `GameRegistry`, `Game`, `StoryFlags`, etc.) instead.
 
 ### Entity System (ECS-inspired)
 
 All game objects extend [GameObject](src/lib/GameObject/GameObject.ts):
 
 ```typescript
-class GameObject {
+declare class GameObject {
   readonly id: string;
-  position: Vector2; // Logical pixels; config x/y are grid units relative to the parent
-  children: GameObject[] = []; // Composition > inheritance
-  parent: GameObject | null = null;
-  isSolid = false; // Affects collision
-  drawLayer: GameObjectDrawLayer | null = null; // 'floor' | 'worldTop' | 'hud' | null
+  position: Vector2; // Logical pixels; constructor x/y are grid units
+  isSolid: boolean; // Defaults to false
+  drawLayer: GameObjectDrawLayer | null; // Defaults to null
 
-  ready(): void; // Called once on first frame
-  step(delta: number): void; // Called every frame — NO root/Main param, use singletons
+  addChild(gameObject: GameObject): void;
+  destroy(): void;
+  ready(): void; // Called once before the first step
+  step(delta: number): void; // Called once per fixed update
   drawImage(ctx: CanvasRenderingContext2D, x: number, y: number): void;
   protected scheduleTimeout(callback: () => void, delay: number): number; // auto-cleared on destroy()
 }
 ```
 
 **Key principle**: Composition over inheritance. Nest GameObjects to build complex behaviors.
+Children and parent references are kept internal; subclasses can use the protected `parent` getter and `removeChild()` helper. A child's `drawLayer` must be set before it is attached to a parent.
 
 **Base class hierarchy for interactive/movable objects**: `GameObject` → [InteractiveObject](src/objects/InteractiveObject/InteractiveObject.ts) (dialogue/content via `interactionConfig`, used by `Npc`/`Chest`) → [MovableObject](src/objects/MovableObject/MovableObject.ts) (adds `facingDirection`, `destinationPosition`, optional `behaviorConfig` patrol loop, used by `Hero`/`Npc`).
 
-`MovableObject` owns shared movement locking for battle, cutscene, pause, dialogue, and screen-transition events. Lock sources are tracked independently, so clearing one source does not resume movement or animation while another is still active. Its `setNewDestination()` method updates the level's spatial grid before visual interpolation begins; subclasses must use it instead of mutating `destinationPosition` directly.
+`MovableObject` owns shared movement locking for battle, cutscene, pause, dialogue, and screen transitions. Battle, cutscene, and pause use separate lock reasons; each text box and transition is tracked by instance, so ending one does not resume movement or animation while another lock is still active. Its `setNewDestination()` method updates the level's spatial grid before visual interpolation begins; subclasses must use it instead of mutating `destinationPosition` directly.
 
 ### Event System (Singleton)
 
@@ -123,9 +124,9 @@ Grid/movement utilities are **plain exported functions**, not methods on a `Game
 Movement uses **destination-based interpolation** (not frame-by-frame):
 
 ```typescript
-import { moveTowards } from '../MovableObject';
+import { moveTowards } from '../MovableObject/movableObject.utils';
 
-const distance = moveTowards(this, this.destinationPosition, this.walkingSpeed); // Smooth lerp
+const distance = moveTowards(this, this.destinationPosition, this.walkingSpeed); // Remaining distance in pixels
 ```
 
 For `Hero` and `Npc`, always set a movement target with `setNewDestination(x, y)`. It reserves the destination cell in `Level` immediately while the object's rendered position interpolates toward it; changing `destinationPosition` directly leaves collision and interaction lookups out of sync.
@@ -153,15 +154,17 @@ Animation frame data is configured in `public/json/config/animations.json`, not 
 
 ## GameObject Lifecycle
 
-Every GameObject follows this pattern (**called in order each frame**):
+Updating and rendering are separate:
 
 ```
-Frame 1 → ready() [once] → step(delta) → drawImage(ctx, x, y) → Frame 2 → step(delta) → drawImage(ctx, x, y) → ...
+Fixed update: stepEntry(delta) → child updates → ready() [once] → step(delta)
+Render pass:  draw(ctx, x, y) → drawImage(ctx, x, y) → child draws
 ```
 
-- **`ready()`**: Called once on first frame. Subscribe to events, initialize animations, set initial state.
-- **`step(delta)`**: Called every frame (delta=16.67ms). Update position and state; shared state is accessed through the existing singletons.
-- **`drawImage(ctx, x, y)`**: Called every frame with the object's already-translated pixel position.
+- `stepEntry()` processes child objects before the current object. Each object calls its own `ready()` once, immediately before its first `step()`.
+- **`ready()`**: Called once before the first update of an object. Subscribe to events, initialize animations, set initial state.
+- **`step(delta)`**: Called once per fixed update, with `delta` in milliseconds. Use existing singletons for shared state.
+- **`drawImage(ctx, x, y)`**: For an object drawn through `draw()`, the coordinates already include its position.
 - **`destroy()`**: Called on cleanup. Auto-unsubscribes from all events, removes from parent.
 
 ## Adding Game Content
@@ -211,9 +214,7 @@ export class Trap extends GameObject {
 
   override drawImage(ctx: CanvasRenderingContext2D, x: number, y: number): void {
     const { resource } = GameRegistry.assets.get(this._spriteId);
-    if (resource.isLoaded) {
-      ctx.drawImage(resource.image, x, y, 16, 16);
-    }
+    ctx.drawImage(resource.image, x, y, 16, 16);
   }
 
   private _checkHeroCollision(heroX: number, heroY: number): void {
@@ -273,7 +274,7 @@ export class MyThing extends GameObject {
 }
 ```
 
-### 2. Adding NPCs with Dialogue
+### 3. Adding NPCs with Dialogue
 
 [Npc.ts](src/objects/Npc/Npc.ts) extends [MovableObject](src/objects/MovableObject/MovableObject.ts) and handles:
 
@@ -289,7 +290,7 @@ new Npc({
   id: 'npc-name',
   x: 5,
   y: 10,
-  npc: 'npc-name',
+  npc: 'ow1',
   interactionConfig: {
     content: [
       {
@@ -303,54 +304,51 @@ new Npc({
 });
 ```
 
-**Important**: Always define flags in [storyFlags.constants.ts](src/lib/StoryFlags/storyFlags.constants.ts) first. NPC content can combine `addsFlag` and `itemKey`, provide `options` (opens a `SelectionBox` when the text finishes), or provide `battle` (starts a `Battle`). These three variants are mutually exclusive. Individual options may combine `response`, `addsFlag`, and `itemKey`. Chest content only accepts the text/flag/item variant; only NPCs accept a `behaviorConfig` in level JSON.
+**Important**: Story flags are string values stored by `StoryFlags` and referenced by interaction data; there is no central flag-constants file, so keep names consistent between content and code. NPC content can combine `addsFlag` and `itemKey`, provide `options` (opens a `SelectionBox` when the text finishes), or provide `battle` (starts a `Battle`). These three variants are mutually exclusive. Individual options may combine `response`, `addsFlag`, and `itemKey`. Chest content only accepts the text/flag/item variant; only NPCs accept a `behaviorConfig` in level JSON.
 
-In level JSON, an option stores `key`, `text`, `response`, `addsFlag`, and `itemKey` as flat fields. Validation moves the outcome fields into `payload`; when constructing a `SelectionOption` in TypeScript, provide those fields inside `payload` instead.
+In level JSON, an option stores `key`, `text`, `response`, `addsFlag`, and `itemKey` as flat fields. Validation moves the outcome fields into `payload`; when constructing a `SelectionOption` in TypeScript, provide those fields inside `payload` instead. Optional `include` and `exclude` remain on the option: at least one `include` flag must be set if supplied, and any set `exclude` flag hides the option.
 
-### 3. Adding Collectible Items
+### 4. Adding Collectible Items
 
 Use [CollectibleItem.ts](src/objects/Item/CollectibleItem.ts) or [Item.ts](src/objects/Item/Item.ts):
 
 ```typescript
-const rod = new CollectibleItem({ id: 'rod1', x: 3, y: 3, itemKey: 'rod' });
-level.addChild(rod);
-
-// Listen for item collection events
-Events.on<CollectibleItemData>(HERO_COLLECTS_ITEM, this, ({ itemKey }) => {
-  Inventory.add(itemKey);
-});
+const slingshot = new CollectibleItem({ id: 'slingshot1', x: 3, y: 3, itemKey: 'slingshot2' });
+level.addChild(slingshot);
 ```
+
+In a `LevelBuilder` scene, the existing `HERO_COLLECTS_ITEM` handler updates inventory and level state. Do not add a second inventory listener for the same pickup.
 
 Item definitions (name, type, frame) live in [public/json/config/items.json](public/json/config/items.json) and are loaded into `GameRegistry.items`. The loader derives the runtime `itemKey` from the JSON entry's key; do not repeat it in the definition.
 
-### 4. Adding Animations
+### 5. Adding Animations
 
 Animations are **data-driven**, not defined per-object in TypeScript files:
 
 1. Add/edit keyframes in [public/json/config/animations.json](public/json/config/animations.json) (validated by `parseAnimations()` in [config.schema.ts](src/lib/GameSchemas/config.schema.ts))
 2. `ConfigLoader` loads this into `GameRegistry`'s animation registry at startup
 3. GameObjects with a body `Sprite` create an [Animations](src/lib/Animations/Animations.ts) object from `GameRegistry`-provided [FrameIndexPattern](src/lib/FrameIndexPattern/FrameIndexPattern.ts) data
-4. Call `this.body.animations.play('name')` to switch
+4. Call `this.body.animations?.play('name')` to switch
 
 Hero and tile animation frames are checked against their assets during configuration loading. NPC animation frames are checked against the selected asset when the NPC is created. If `vFrames` is omitted, no upper frame bound is assumed.
 
 **Tips**:
 
 - Frame indices refer to positions in the sprite sheet (top-left = 0)
-- Duration is in frames (60fps = 16.67ms per frame)
+- `duration` and keyframe `time` are in milliseconds. Put keyframes in chronological order starting at `time: 0`.
 - Create separate animations for each direction to support 4-directional movement
 - There is no more `heroAnimations.ts`-style per-object animation file — edit the JSON config instead
 
-### 5. Adding JSON-based Levels
+### 6. Adding JSON-based Levels
 
 Levels are loaded on demand — there is no `LevelsMapper` class anymore:
 
 1. Create one JSON file per level: `public/json/levels/{levelId}.json`
 2. Add `"{levelId}"` to [public/json/config/levelsIds.json](public/json/config/levelsIds.json)
-3. On boot, `GameLoader` → `LevelLoader` reads the saved-game level (if present) and the first level used by New Game, then fetches and validates those maps and the maps referenced by their `Exit` objects against `createLevelMapSchema()` ([levelMap.schema.ts](src/lib/GameSchemas/levelMap.schema.ts)). During play, it loads the current map's exits and retains the current map plus the map just left.
-4. Instantiate the level anywhere with `new LevelBuilder({ id: 'levelId' })` — it reads the validated data straight from `GameRegistry.levels.get(id)`
+3. On boot, `startGame()` reads the saved-game level (if available) and the New Game level ID. It passes both to `GameLoader`, which fetches and validates those maps and their direct exits against `createLevelMapSchema()` ([levelMap.schema.ts](src/lib/GameSchemas/levelMap.schema.ts)).
+4. Create `new LevelBuilder({ id: 'levelId' })` only after that map is loaded into `GameRegistry.levels`. When entering through an exit, retain the destination neighborhood before constructing it.
 
-**JSON structure** (see [public/json/levels/tilesetLevel.json](public/json/levels/tilesetLevel.json) for a full example):
+**JSON structure** (register the example's `levelName` ID before loading it; see [tilesetLevel.json](public/json/levels/tilesetLevel.json) for a complete registered map):
 
 ```json
 {
@@ -363,7 +361,7 @@ Levels are loaded on demand — there is no `LevelsMapper` class anymore:
   },
   "walls": ["0,1", "1,1"],
   "gameObjects": [
-    { "type": "Decoration", "id": "tree1", "x": 5, "y": 5, "spriteId": "treeSmGreenLower" },
+    { "type": "Decoration", "id": "tree1", "x": 5, "y": 5, "key": "treeSmGreen" },
     {
       "type": "Chest",
       "id": "chest1",
@@ -371,36 +369,35 @@ Levels are loaded on demand — there is no `LevelsMapper` class anymore:
       "y": 0,
       "interactionConfig": { "content": [{ "text": [], "itemKey": "slingshot2" }] }
     },
-    { "type": "Exit", "id": "exit1", "x": 1, "y": 4, "newLevelId": "otherLevel", "newHeroPosition": { "x": 0, "y": 0 } }
+    { "type": "Exit", "id": "exit1", "x": 1, "y": 4, "newLevelId": "tilesetLevel2", "newHeroPosition": { "x": 0, "y": 0 } }
   ]
 }
 ```
 
-Note: `tiles` values are plain tile-registry key strings (looked up in `GameRegistry.tiles`), not `{ spriteId, collider }` objects; exits are `gameObjects` entries of `"type": "Exit"`, not a separate top-level `exits` array. Spatial values in level JSON are grid cells; asset frame sizes and offsets are configured separately in image pixels. NPC walk `speed` is a multiplier of the default speed.
+Note: `tiles` values are tile-registry keys or `null` for empty cells, not `{ spriteId, collider }` objects. Object IDs must be unique within the level. Decorations use `key` from [decorationsFrameMap.json](public/json/config/decorationsFrameMap.json); exits are `"type": "Exit"` entries in `gameObjects`. Spatial values in level JSON are grid cells; sprite frame sizes and offsets use image pixels.
 
 ## Data-Driven Architecture (Config/Levels)
 
 Asset/level/animation data is no longer hardcoded in TypeScript — it flows through a load → validate → register pipeline:
 
-1. **[Loaders](src/lib/Loaders/)**: `GameLoader` (singleton, called by `Game.initializeGame()`) orchestrates loading:
+1. **[Loaders](src/lib/Loaders/)**: `startGame()` in [GameBootstrap.ts](src/lib/Game/GameBootstrap.ts) uses `GameLoader` to orchestrate loading:
    - `ConfigLoader.loadAll()` fetches and validates all `public/json/config/*.json` files in parallel (animations, assets, items, frame maps, `levelsIds.json`)
-   - `AssetLoader` turns validated asset entries into `Image` objects (`{ resource: { image, isLoaded } }`), loaded asynchronously
+   - `AssetLoader` publishes assets only after their images load. `Sprite.fromAsset(asset, config)` inherits the asset's sheet geometry and pixel offset unless explicitly overridden; drawing does not need a readiness check.
    - `LevelLoader` fetches + validates maps on demand from `public/json/levels/{id}.json`; it preloads title-screen choices and their exits, then maintains only the current map, the previous map, and current exits in memory
+   - `GameLoader.retainLevelNeighborhood(destinationLevelId, previousLevelId?)` updates that cache when entering a level; title-screen preload is separate.
    - `ResourceFetcher` is the underlying `fetchJson(url)` HTTP abstraction
 2. **[GameSchemas](src/lib/GameSchemas/)**: Zod schemas validate config files at startup and each level map when it is loaded (errors are logged, not silently ignored). Level validation checks NPC and level/battle background references against the configured asset keys — see `config.schema.ts` (one `parseX()` per config file) and `levelMap.schema.ts`/`levelObjects.schema.ts`/`interactions.schema.ts` for level data
 3. **[GameRegistry](src/lib/GameRegistry/GameRegistry.ts)**: Singleton holding a single-load `Registry<T>` ([Registry.ts](src/lib/Registry/Registry.ts)) for each configuration type and an [IncrementalRegistry](src/lib/IncrementalRegistry/IncrementalRegistry.ts) for levels loaded on demand. The read-only registry interface exposes `get()`/`getOptional()`/`has()` without mutation methods. All game objects read data through `GameRegistry`, e.g. `GameRegistry.assets.get('hero')`, `GameRegistry.items.get(itemKey)`.
 
 **There is no `Resources` singleton and no `LevelsMapper` class anymore** — both were replaced by the Loaders + GameRegistry pipeline above.
 
-## Undocumented Systems
-
-These systems are fully functional but not described in existing docs. They're important for understanding the full architecture:
+## Game Systems
 
 ### Camera System
 
 **File**: [src/objects/Camera/Camera.ts](src/objects/Camera/Camera.ts)
 
-The camera follows the hero and manages the viewport. It's a child GameObject of [Main](src/objects/Main/Main.ts).
+The camera follows the hero and manages the viewport. [Main](src/objects/Main/Main.ts) holds it as a separate `camera` reference, not as an attached draw child.
 
 - **Triggered by**: `HERO_POSITION` and `CHANGE_LEVEL` events
 - **Updates**: Its own position, centering the hero's 16px cell in the canvas
@@ -437,7 +434,7 @@ const all = Inventory.getAll(); // Sorted array of InventoryItem
 Manages fade-out/fade-in CSS animations between scenes.
 
 - **Triggered by**: `HERO_EXITS` event or title screen navigation
-- **Mechanism**: Creates HTML overlay with CSS animation, emits `SCREEN_TRANSITION_START` / `SCREEN_TRANSITION_END`
+- **Mechanism**: Creates an HTML overlay styled by [style.css](src/style.css) and emits `SCREEN_TRANSITION_START` / `SCREEN_TRANSITION_END` with the transition instance, so overlapping transitions release their movement locks independently.
 - **Important**: This is a CSS-based animation, **not** Canvas-based
 
 ### Progress & Save System
@@ -492,12 +489,12 @@ In-game pause overlay. Extends `SelectionBox`.
 `scheduleTimeout()` (protected method on `GameObject`, tracked and auto-cleared on `destroy()`) underlies delayed actions. On top of it, [MovableObject](src/objects/MovableObject/MovableObject.ts) (not every `GameObject`) supports a sequenced patrol loop via `behaviorConfig: MovableObjectBehavior[]` in its constructor config.
 
 - **Define**: Pass `behaviorConfig` array to `Npc`'s constructor (Hero explicitly omits it via `Omit<MovableObjectConfig, 'behaviorConfig'>`)
-- **Completion**: Emits `BEHAVIOR_END` ([movableObject.constants.ts](src/objects/MovableObject/movableObject.constants.ts)) when the full sequence finishes
+- **Completion**: An NPC emits `BEHAVIOR_END` with its ID after an individual walk or timed stand ends. `MovableObject` advances to the next behavior and wraps the sequence.
 - **Usage**: NPCs use this for walk/stand/patrol behavior loops (see [Npc.ts](src/objects/Npc/Npc.ts))
 
 ### Battle, Combatant & TeamMembers (work in progress)
 
-- **[Battle](src/objects/Battle/Battle.ts)**: Battle prototype — background sprite, opponent/player `Combatant[]` teams, `ArrowIndicator`, and an initial action selection box. Started via an `InteractionContentConfig.battle` entry in NPC/Chest dialogue. Attack and item-use actions are placeholders; the current flow is not a complete combat loop.
+- **[Battle](src/objects/Battle/Battle.ts)**: Battle prototype — background sprite, opponent/player `Combatant[]` teams, `ArrowIndicator`, and an initial action selection box. Started via a `battle` entry in NPC dialogue; the chest JSON schema does not accept battles. Attack and item-use actions are placeholders.
 - **[Combatant](src/objects/Combatant/Combatant.ts)**: A single battle participant (hp/maxHp/xp/maxXp, `side: 'player' | 'opponent'`). Does **not** yet render on the battlefield — see [Known TODOs](#known-todos--blockers).
 - **[TeamMembers](src/lib/TeamMembers/TeamMembers.ts)** (lib singleton): Placeholder API for party ordering; it has no backing registry, and `add()` does not yet create complete member data.
 - **[TeamScreen](src/objects/TeamScreen/TeamScreen.ts)**: Pause sub-menu for viewing party composition; extends `MenuScreen`.
@@ -564,7 +561,7 @@ console.log(`Current: ${this.position.x}, Destination: ${this.destinationPositio
 
 ```typescript
 console.log(GameRegistry.assets.get('your-sprite-id'));
-// Should log { resource: { image, isLoaded: true }, ... }, not throw
+// The registered asset includes a resource whose image has already loaded.
 ```
 
 ### Issue: Animation stutters or loops wrong
@@ -651,7 +648,7 @@ npm test          # single run (also used by CI)
 npm run test:watch
 ```
 
-**Import cycles**: `lib/Game` pulls in the whole object graph, and some modules (`Level`, `Progress`, `LevelLoader`) only resolve their circular imports when `lib/Game` is loaded first, like in the app's boot order. Tests of those modules start with `import '.../lib/Game';` (see [Level.test.ts](src/objects/Level/Level.test.ts)). Leaf `lib` modules should import from `Game/game.utils` or `Game/game.constants` directly instead of the `Game` index, so they stay testable in isolation.
+**Imports**: The scene graph is assembled by `GameBootstrap`, not by the `Game` runtime singleton. Leaf modules that only need grid math or constants should import from `Game/game.utils` or `Game/game.constants` directly to avoid pulling in the runtime.
 
 **Example test**:
 
@@ -671,12 +668,7 @@ describe('StoryFlags', () => {
 
 Tests cover core lifecycle and rendering (`GameLoop`, `GameObject`, `Sprite`, `Camera`), events and input, grid and movement, level loading/building and schemas, registries and persistence, and feature behavior including `Hero`, `Npc`, `Battle`, selection boxes, inventory, and text rendering. Tests live alongside their implementations as `*.test.ts`.
 
-### Still worth testing
-
-1. **Movement math** (`moveTowards()` in [movableObject.utils.ts](src/objects/MovableObject/movableObject.utils.ts)) - Determinism required
-2. **Animation timing** ([FrameIndexPattern.ts](src/lib/FrameIndexPattern/FrameIndexPattern.ts)) - Frame accuracy
-3. **Story flags** ([StoryFlags.ts](src/lib/StoryFlags/StoryFlags.ts)) - State correctness
-4. **Schema validation** ([GameSchemas](src/lib/GameSchemas/)) - Malformed config/level JSON should fail loudly, not silently
+Shared test fixtures live in [src/test/assetFixtures.ts](src/test/assetFixtures.ts). It provides a successfully loaded one-pixel image for asset-dependent tests and the common ASCII font map used by `Hero` and `Npc` tests; keep feature-specific registry and scene setup in the owning test files.
 
 ## TypeScript & Code Quality
 
@@ -739,7 +731,7 @@ export class MyThing extends GameObject {
   }
 
   override drawImage(ctx: CanvasRenderingContext2D, x: number, y: number): void {
-    // Draw at (x + this.position.x, y + this.position.y)
+    // Draw at (x, y); GameObject.draw() already applied this.position.
   }
 
   private _onEvent(): void {
@@ -795,7 +787,7 @@ Events and constants are **scoped to their feature directory** — not centraliz
 - [src/objects/TextBox/textBox.constants.ts](src/objects/TextBox/textBox.constants.ts) - Dialogue events
 - [src/objects/PauseMenu/pauseMenu.constants.ts](src/objects/PauseMenu/pauseMenu.constants.ts) - Pause events
 - [src/objects/MovableObject/movableObject.constants.ts](src/objects/MovableObject/movableObject.constants.ts) - Behavior end / lock-source events
-- [src/lib/StoryFlags/storyFlags.constants.ts](src/lib/StoryFlags/storyFlags.constants.ts) - Global story flags
+- [src/lib/StoryFlags/StoryFlags.ts](src/lib/StoryFlags/StoryFlags.ts) - Global story-flag state and scenario selection
 - [public/json/config/items.json](public/json/config/items.json) - Item definitions (loaded into `GameRegistry.items`, no more `itemsRegistry.ts`)
 - [src/types/directions.ts](src/types/directions.ts) - Direction constants (`DIRECTIONS`, `Directions`)
 
@@ -809,7 +801,7 @@ Events and constants are **scoped to their feature directory** — not centraliz
 ### Singletons
 
 - `Events` ([src/lib/Events/Events.ts](src/lib/Events/Events.ts)) - Global event bus
-- `Game` ([src/lib/Game/Game.ts](src/lib/Game/Game.ts)) - Game init and canvas container sizing
+- `Game` ([src/lib/Game/Game.ts](src/lib/Game/Game.ts)) - Shared input, active level, canvas dimensions, and settings; startup is handled by `GameBootstrap`
 - `GameRegistry` ([src/lib/GameRegistry/GameRegistry.ts](src/lib/GameRegistry/GameRegistry.ts)) - Central data registry (assets, levels, items, tiles, animations, etc.)
 - `GameLoader` ([src/lib/Loaders/GameLoader.ts](src/lib/Loaders/GameLoader.ts)) - Orchestrates config/level loading + validation into `GameRegistry`
 - `StoryFlags` ([src/lib/StoryFlags/StoryFlags.ts](src/lib/StoryFlags/StoryFlags.ts)) - Game state flags

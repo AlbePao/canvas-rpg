@@ -18,7 +18,7 @@ cells, and is driven by JSON configuration and level data.
 
 ## Requirements
 
-- Node.js 22.12 or newer
+- Node.js 22 LTS (22.13 or newer, as required by the lint tooling)
 - npm
 
 ## Getting started
@@ -26,7 +26,7 @@ cells, and is driven by JSON configuration and level data.
 Install dependencies and start the Vite development server:
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
@@ -51,29 +51,30 @@ Open the local URL printed by Vite in a browser.
 | Move the hero and navigate menus | Arrow keys or `WASD` |
 | Interact or confirm              | `Enter` or `Space`   |
 | Open or close the pause menu     | `Escape`             |
-| Leave a secondary screen         | `Q`                  |
+| Go back in supported menus or leave a battle | `Q`     |
 
 ## Architecture
 
-The application starts in [`src/main.ts`](src/main.ts), which initializes the
-game through `Game.initializeGame()`.
+The application starts in [`src/main.ts`](src/main.ts), which calls
+`startGame()` from [`GameBootstrap.ts`](src/lib/Game/GameBootstrap.ts). The
+bootstrap configures the `Game` singleton, loads and validates configuration,
+preloads the initial levels, creates the canvas and `Main` scene, then starts
+the game loop.
 
 ```text
 main.ts
-  -> Game
-    -> GameLoader
-      -> ConfigLoader / LevelLoader
-        -> GameRegistry
-    -> GameLoop
-      -> Main
-        -> LevelBuilder
-          -> Level, Hero, NPCs, items, tiles, and UI
+  -> startGame() / GameBootstrap
+    -> GameLoader -> ConfigLoader / LevelLoader -> GameRegistry
+    -> GameLoop -> Main
+      -> TitleScreen -> LevelBuilder
+        -> Level, Hero, NPCs, items, tiles, and UI
 ```
 
 Key systems include:
 
 - **Game loop:** `GameLoop` schedules updates and rendering using
-  `requestAnimationFrame` and a fixed timestep.
+  `requestAnimationFrame`. Updates use fixed 60 Hz simulation steps;
+  rendering runs once per browser animation frame.
 - **Game objects:** Objects follow the `ready()` → `step()` → `drawImage()`
   lifecycle and are composed through parent/child relationships.
 - **Events:** The shared event bus coordinates movement, interactions, level
@@ -111,12 +112,15 @@ The project keeps game content separate from TypeScript code:
 
 `ConfigLoader` and `LevelLoader` fetch and validate JSON data with the schemas
 in [`src/lib/GameSchemas/`](src/lib/GameSchemas/). Validated data is exposed
-through `GameRegistry`. Levels are loaded on demand, including levels connected
-through exits. Level positions, tile and wall keys, and exit destinations are
+through `GameRegistry`. Global image assets are loaded at startup, before
+sprites are created. Level JSON is loaded separately: startup preloads the
+levels offered by the title screen and their direct exits; during play, the
+cache retains the active map, its direct exits, and the previous map when
+entering through an exit. Level positions, tile and wall keys, and exit destinations are
 integer grid cells, including negative cells. Tile and wall keys use canonical
 integer strings such as `"1,-2"`: leading zeros and `-0` are not allowed.
-NPC walk `speed` is a multiplier
-of the default speed. Pixel-based sprite frame sizes and offsets belong to
+NPC walk `speed` is a multiplier of the default speed. Animation `duration`
+and keyframe `time` values are in milliseconds. Pixel-based sprite frame sizes and offsets belong to
 asset configuration, not level JSON. Asset frame sizes and decoration sizes
 must be positive; decoration sizes are whole grid units. Sprite offsets may
 be negative or zero.
@@ -125,7 +129,7 @@ be negative or zero.
 
 1. Create a JSON file in [`public/json/levels/`](public/json/levels/).
 2. Add its ID to [`public/json/config/levelsIds.json`](public/json/config/levelsIds.json).
-3. Ensure referenced asset, tile, item, animation, and destination-level IDs
+3. Ensure referenced asset, tile, decoration, item, and destination-level IDs
    exist in the corresponding configuration files.
 
 ## Project structure
