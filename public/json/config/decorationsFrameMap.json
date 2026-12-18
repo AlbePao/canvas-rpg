@@ -21,70 +21,70 @@
     "baseFrame": 17
   },
   "spruceGreen": {
-    "baseFrame": 988,
+    "baseFrame": 1092,
     "size": {
       "x": 2,
       "y": 3
     }
   },
   "spruceSnow1": {
-    "baseFrame": 990,
+    "baseFrame": 1094,
     "size": {
       "x": 2,
       "y": 3
     }
   },
   "spruceSnow2": {
-    "baseFrame": 992,
+    "baseFrame": 1096,
     "size": {
       "x": 2,
       "y": 3
     }
   },
   "palmLg1": {
-    "baseFrame": 994,
+    "baseFrame": 1098,
     "size": {
       "x": 2,
       "y": 3
     }
   },
   "palmLg2": {
-    "baseFrame": 1150,
+    "baseFrame": 1254,
     "size": {
       "x": 2,
       "y": 3
     }
   },
   "palmSm": {
-    "baseFrame": 1048,
+    "baseFrame": 1100,
     "size": {
       "x": 1,
       "y": 2
     }
   },
   "treeLgGreen": {
-    "baseFrame": 1145,
+    "baseFrame": 1249,
     "size": {
       "x": 2,
       "y": 3
     }
   },
   "treeLgSnow": {
-    "baseFrame": 1148,
+    "baseFrame": 1252,
     "size": {
       "x": 2,
       "y": 3
     }
   },
   "treeSmGreen": {
-    "baseFrame": 1144,
+    "baseFrame": 1196,
     "size": {
       "x": 1,
       "y": 2
     }
   },
   "treeSmSnow": {
-    "baseFrame": 1147,
+    "baseFrame": 1199,
     "size": {
       "x": 1,
       "y": 2

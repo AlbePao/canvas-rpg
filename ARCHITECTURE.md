@@ -76,7 +76,7 @@ coordinates; sprite asset frame sizes and offsets remain in pixels.
 
 ## Decorations bigger than 16x16 (GRID_SIZE)
 
-- Decoration frame-map `size` is measured in cells. `frameOriginSize` keeps frame indices aligned to the tileset's base cells even when a decoration crops a larger contiguous region; the artwork is anchored to its bottom row.
+- Decoration frame-map `baseFrame` identifies the bottom-left cell in the tileset, and `size` is measured in cells extending up and right. When `size` is omitted, the decoration occupies one cell. `frameOriginSize` keeps the crop aligned to the tileset's base cells; the artwork is anchored to its bottom row.
 - Tall/wide decorations may also be composed from individually positioned `Upper`/`Middle`/`Lower` and `Left`/`Right` pieces when they need separate layers or collision.
 - Collision only checks direct children of `Level` (top-level siblings) for `isSolid` at their registered cell — nested children inside a `Decoration` are invisible to collision. A multi-cell image does not automatically make every covered cell solid; add the necessary top-level colliders explicitly.
 - The `worldTop` draw layer bucket only guarantees "always drawn above Hero" when the item is a top-level sibling of Hero in `Level`'s children (Level buckets `floor` → Y-sorted default → `worldTop`, drawn in that order). Nesting a `worldTop` child inside a `Decoration` only affects draw order within that Decoration's own subtree, NOT relative to Hero — so canopy/upper pieces must ALSO be separate top-level `Decoration` entries with `drawLayer: 'worldTop'` (non-solid, purely visual), not nested Sprite children.

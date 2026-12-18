@@ -4,6 +4,7 @@ import '../../lib/Game';
 import { GameObject } from '../../lib/GameObject';
 import { GameRegistry } from '../../lib/GameRegistry';
 import type { LevelObjectState } from '../../lib/LevelStateManager/levelStateManager.types';
+import { Vector2 } from '../../lib/Vector2';
 import { Chest } from '../Chest';
 import { Decoration } from '../Decoration';
 import { Exit } from '../Exit';
@@ -28,10 +29,16 @@ describe('createLevelObject', () => {
       items: { resource },
       shadow: { resource },
       npc: { resource },
-      tileset: { resource },
+      tileset: { resource, hFrames: 4, vFrames: 4, frameSize: new Vector2(8, 8), position: new Vector2(7, 9) },
     });
     GameRegistry.items.load({ potion: { itemKey: 'potion', name: 'Potion', type: 'consumable', frame: 0 } });
-    GameRegistry.decorations.load({ tree: { baseFrame: 0, size: { x: 2, y: 3 } } });
+    GameRegistry.decorations.load({
+      tree: { baseFrame: 10, size: { x: 2, y: 3 } },
+      grass: { baseFrame: 5 },
+      aboveSheet: { baseFrame: 2, size: { x: 2, y: 3 } },
+      beyondSheet: { baseFrame: 18, size: { x: 2, y: 2 } },
+      acrossRow: { baseFrame: 11, size: { x: 2, y: 2 } },
+    });
     GameRegistry.chestStatuses.load({ closed: 0, open: 1 });
   });
 
@@ -101,9 +108,28 @@ describe('createLevelObject', () => {
 
     decoration.draw({ drawImage } as unknown as CanvasRenderingContext2D, 0, 0);
 
-    expect(drawImage).toHaveBeenCalledWith(resource.image, 0, 0, 32, 48, -32, 16, 32, 48);
+    expect(drawImage).toHaveBeenCalledWith(resource.image, 32, 0, 32, 48, -32, 16, 32, 48);
     decoration.destroy();
     resource.isLoaded = false;
+  });
+
+  it('uses the base frame directly for a single-cell decoration', () => {
+    const resource = GameRegistry.assets.get('tileset').resource;
+    resource.isLoaded = true;
+    const decoration = createLevelObject({ type: 'Decoration', id: 'grass', x: 1, y: 2, key: 'grass' });
+    const drawImage = vi.fn();
+
+    decoration.draw({ drawImage } as unknown as CanvasRenderingContext2D, 0, 0);
+
+    expect(drawImage).toHaveBeenCalledWith(resource.image, 16, 16, 16, 16, 16, 32, 16, 16);
+    decoration.destroy();
+    resource.isLoaded = false;
+  });
+
+  it.each(['aboveSheet', 'beyondSheet', 'acrossRow'])('rejects a decoration outside the tileset: %s', (key) => {
+    expect(() => createLevelObject({ type: 'Decoration', id: key, x: 0, y: 0, key })).toThrow(
+      'frame region is outside the tileset',
+    );
   });
 
   it('converts the exit position and keeps its destination in grid cells', () => {

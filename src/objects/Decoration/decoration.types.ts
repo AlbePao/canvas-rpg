@@ -11,8 +11,8 @@ export interface DecorationFrames {
   baseFrame: number;
   /**
    * Size of this decoration in grid cells (e.g. `{ x: 1, y: 2 }` for a decoration that's
-   * 16px wide and 32px tall). Defaults to `{ x: 1, y: 1 }` (16x16). `key` must point at the
-   * decoration's top-left cell, and the full region must be contiguous in the tileset image.
+   * 16px wide and 32px tall). Defaults to `{ x: 1, y: 1 }` (16x16). `baseFrame` identifies
+   * the bottom-left cell; the full region extends right and up in the tileset image.
    */
   size?: GridUnits2D;
 }

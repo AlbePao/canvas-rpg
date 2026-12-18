@@ -20,20 +20,31 @@ export class Decoration extends GameObject {
 
     const { decorations, assets } = GameRegistry;
     const { baseFrame, size } = decorations.get(key);
-    const { hFrames, vFrames, frameSize, position, resource } = assets.get('tileset');
+    const { hFrames = 1, vFrames, resource } = assets.get('tileset');
+    const width = size?.x ?? 1;
+    const height = size?.y ?? 1;
+    const firstFrame = baseFrame - (height - 1) * hFrames;
+
+    if (
+      firstFrame < 0 ||
+      (vFrames !== undefined && baseFrame >= hFrames * vFrames) ||
+      (baseFrame % hFrames) + width > hFrames
+    ) {
+      throw new RangeError(`Decoration "${key}": frame region is outside the tileset`);
+    }
 
     const body = new Sprite({
       id,
       resource,
-      frameSize: frameSize ?? new Vector2(gridUnitsToPixels(size?.x ?? 1), gridUnitsToPixels(size?.y ?? 1)),
+      frameSize: new Vector2(gridUnitsToPixels(width), gridUnitsToPixels(height)),
       frameOriginSize: new Vector2(GRID_SIZE, GRID_SIZE),
       hFrames,
       vFrames,
-      frame: baseFrame,
+      frame: firstFrame,
       // Anchor `x`/`y` to the decoration's bottom row (its "feet"), extending the
       // artwork upward for decorations taller than 1 cell. Keeps Y-sorting and
       // collision (both based on this GameObject's own position) at ground level.
-      position: position ?? new Vector2(0, size ? gridUnitsToPixels(-(size.y - 1)) : 0),
+      position: new Vector2(0, gridUnitsToPixels(1 - height)),
     });
     this.addChild(body);
 
