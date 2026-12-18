@@ -13,19 +13,26 @@ const CoordinateSchema = z
   })
   .strict() satisfies z.ZodType<Units2D>;
 
-export const GridCellSchema: z.ZodType<GridUnits2D> = CoordinateSchema satisfies z.ZodType<GridUnits2D>;
-export const PixelPositionSchema: z.ZodType<PixelUnits2D> = CoordinateSchema satisfies z.ZodType<PixelUnits2D>;
-export const SizeSchema = CoordinateSchema.extend({
+export const GridCellSchema: z.ZodType<GridUnits2D> = CoordinateSchema;
+export const PixelPositionSchema: z.ZodType<PixelUnits2D> = CoordinateSchema;
+export const SizeSchema = z.strictObject({
   x: z.number().positive(),
   y: z.number().positive(),
-}).strict() satisfies z.ZodType<GridUnits2D>;
+}) satisfies z.ZodType<PixelUnits2D>;
 
-export const WallCoordSchema = z
-  .templateLiteral([z.number().int(), z.literal(','), z.number().int()])
-  .refine(
-    (coordinates) => coordinates.split(',').every((component) => String(Number(component)) === component),
-    'Grid coordinates must use canonical integers (x,y)',
-  ) satisfies z.ZodType<GridCoords>;
+export const GridSizeSchema = z.strictObject({
+  x: z.int().positive(),
+  y: z.int().positive(),
+}) satisfies z.ZodType<GridUnits2D>;
+
+export const WallCoordSchema = z.templateLiteral([z.number().int(), z.literal(','), z.number().int()]).refine(
+  (coordinates) =>
+    coordinates.split(',').every((component) => {
+      const value = Number(component);
+      return Number.isSafeInteger(value) && String(value) === component;
+    }),
+  'Grid coordinates must use canonical safe integers (x,y)',
+) satisfies z.ZodType<GridCoords>;
 
 export const MovableObjectBehaviorSchema = z
   .object({

@@ -19,7 +19,7 @@ it('allows negative and zero pixel positions', () => {
 });
 
 describe('WallCoordSchema', () => {
-  it.each(['0,0', '12,-3'])('accepts canonical grid coordinates: %s', (coordinates) => {
+  it.each(['0,0', '12,-3', '9007199254740991,0'])('accepts canonical grid coordinates: %s', (coordinates) => {
     expect(WallCoordSchema.safeParse(coordinates).success).toBe(true);
   });
 
@@ -38,6 +38,8 @@ describe('WallCoordSchema', () => {
     '1,2,3',
     ',2',
     '1,',
+    '9007199254740992,0',
+    '0,-9007199254740992',
   ])('rejects ambiguous or unsafe grid coordinates: %s', (coordinates) => {
     expect(WallCoordSchema.safeParse(coordinates).success).toBe(false);
   });

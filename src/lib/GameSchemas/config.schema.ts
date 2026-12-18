@@ -22,7 +22,7 @@ import type {
   ItemData,
   ItemsRegistry,
 } from '../GameRegistry/gameRegistry.types';
-import { GridCellSchema, PixelPositionSchema, SizeSchema } from './common.schema';
+import { GridSizeSchema, PixelPositionSchema, SizeSchema } from './common.schema';
 import type { ParsedConfigWithKeys } from './gameSchemas.types';
 import { parseConfigWithKeys } from './schema.utils';
 
@@ -120,7 +120,7 @@ export const parseDecorationsFrameMap = (data: unknown): ParsedConfigWithKeys<De
   const DecorationSchema = z
     .object({
       baseFrame: z.number().int(),
-      size: SizeSchema.and(GridCellSchema).optional(),
+      size: GridSizeSchema.optional(),
     })
     .strict() satisfies z.ZodType<DecorationFrames>;
 

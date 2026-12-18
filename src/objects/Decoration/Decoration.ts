@@ -8,7 +8,7 @@ import type { DecorationConfig } from './decoration.types';
 
 export class Decoration extends GameObject {
   constructor(config: DecorationConfig) {
-    const { id, key, isSolid = false, drawLayer = null, x = 0, y = 0 } = config;
+    const { id, key, isSolid = false, drawLayer = null, x, y } = config;
 
     super({
       id,
