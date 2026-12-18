@@ -346,7 +346,7 @@ Levels are loaded on demand — there is no `LevelsMapper` class anymore:
 1. Create one JSON file per level: `public/json/levels/{levelId}.json`
 2. Add `"{levelId}"` to [public/json/config/levelsIds.json](public/json/config/levelsIds.json)
 3. On boot, `startGame()` reads the saved-game level (if available) and the New Game level ID. It passes both to `GameLoader`, which fetches and validates those maps and their direct exits against `createLevelMapSchema()` ([levelMap.schema.ts](src/lib/GameSchemas/levelMap.schema.ts)).
-4. Create `new LevelBuilder({ id: 'levelId' })` only after that map is loaded into `GameRegistry.levels`. When entering through an exit, retain the destination neighborhood before constructing it.
+4. Create `new LevelBuilder({ id: 'levelId' })` only after that map is loaded into `GameRegistry.levels`. Pass `heroStartPosition` in grid units to override the map's `heroDefaultPosition`. The position is a builder input, not a property of the base `Level`. When entering through an exit, retain the destination neighborhood before constructing it.
 
 **JSON structure** (register the example's `levelName` ID before loading it; see [tilesetLevel.json](public/json/levels/tilesetLevel.json) for a complete registered map):
 
@@ -416,9 +416,9 @@ Events.emit(HERO_POSITION, { x: 5, y: 10 });
 
 Singleton that tracks collected items by `ItemKey`. Not a rendered GameObject.
 
-- **Methods**: `Inventory.add(itemKey)`, `Inventory.get(itemKey)`, `Inventory.getAll()`
+- **Methods**: `Inventory.add(itemKey, quantity?)` adds or aggregates items; `Inventory.remove(itemKey)` removes one unit. `Inventory.getAll()` returns items sorted by name, and `Inventory.restore(entries)` replaces the collection from item keys and quantities.
 - **Item definitions**: loaded from [public/json/config/items.json](public/json/config/items.json) into `GameRegistry.items` (no more `itemsRegistry.ts` file)
-- **UI rendering**: [src/objects/InventoryScreen/](src/objects/InventoryScreen/) (pause sub-screen; renamed from the old "InventoryMenu")
+- **UI rendering**: [InventoryScreen](src/objects/InventoryScreen/InventoryScreen.ts) lists item names. **Throw** removes one unit and refreshes the list; **Use** is not implemented. Counts and icons are not rendered in the list yet.
 
 **Usage**:
 
@@ -445,7 +445,7 @@ Singleton for game persistence through the asynchronous `Storage` API.
 
 - **Backend**: `STORAGE_BACKEND` in [storage.constants.ts](src/lib/Storage/storage.constants.ts) selects `localStorage` (default), `sessionStorage`, or `indexedDB`; switching does not migrate existing saves.
 - **Storage API**: `await Storage.length`, `await Storage.key(index)`, and `await Storage.getItem/setItem/removeItem/clear(...)` provide the same operations across backends. `clear()` removes every key in the selected storage area.
-- **Game settings**: `Game` loads `gameSettings` from the same backend at startup; `await Game.updateSetting(key, value)` persists changes before applying them.
+- **Game settings**: [GameSettingsStore](src/lib/Game/GameSettingsStore.ts) loads `gameSettings` from the same backend at startup; `await Game.updateSetting(key, value)` persists changes before applying them.
 - **Save**: `await Progress.save(data: ProgressData)` — serializes to the `saveData` key
 - **Load**: `await Progress.getSaveFile()` — returns parsed save or `null`
 - **Data**: `{ levelId, storyFlags, levelsState, hero: { position, facingDirection, inventory } }`; `hero.position` is a grid cell. Inventory entries must contain only `{ itemKey, quantity }`. Saves containing legacy item metadata (name, type, frame) are not loaded or migrated. The runtime inventory gets metadata from the current registry.
@@ -494,18 +494,18 @@ In-game pause overlay. Extends `SelectionBox`.
 
 ### Battle, Combatant & TeamMembers (work in progress)
 
-- **[Battle](src/objects/Battle/Battle.ts)**: Battle prototype — background sprite, opponent/player `Combatant[]` teams, `ArrowIndicator`, and an initial action selection box. Started via a `battle` entry in NPC dialogue; the chest JSON schema does not accept battles. Attack and item-use actions are placeholders.
+- **[Battle](src/objects/Battle/Battle.ts)**: Battle prototype — background sprite, opponent/player `Combatant[]` teams, `ArrowIndicator`, and an initial action selection box. Started via a `battle` entry in NPC dialogue; the chest JSON schema does not accept battles. Attack and item-use actions are placeholders, and validated rewards are not granted yet.
 - **[Combatant](src/objects/Combatant/Combatant.ts)**: A single battle participant (hp/maxHp/xp/maxXp, `side: 'player' | 'opponent'`). Does **not** yet render on the battlefield — see [Known TODOs](#known-todos--blockers).
-- **[TeamMembers](src/lib/TeamMembers/TeamMembers.ts)** (lib singleton): Placeholder API for party ordering; it has no backing registry, and `add()` does not yet create complete member data.
-- **[TeamScreen](src/objects/TeamScreen/TeamScreen.ts)**: Pause sub-menu for viewing party composition; extends `MenuScreen`.
+- **[TeamMembers](src/lib/TeamMembers/TeamMembers.ts)** (lib singleton): Placeholder API for party ordering. No gameplay flow populates the player team, and `add()` does not yet create complete member data.
+- **[TeamScreen](src/objects/TeamScreen/TeamScreen.ts)**: Pause sub-menu that extends `MenuScreen`; currently shows only **Go back**.
 
 ### Menu System
 
 - **[MenuScreen](src/objects/MenuScreen/MenuScreen.ts)** (abstract base): Shares keyboard navigation, scrolling, row rendering, and the Go back action between `InventoryScreen` and `TeamScreen`. Subclasses can override `drawRow()` or `onItemSelect()` for item-specific behavior.
 - **[SelectionBox](src/objects/SelectionBox/SelectionBox.ts)**: Arrow-driven menu for preselected options, also extended by `TitleScreen` and `PauseMenu`. NPCs evaluate story flags once, when opening their choices.
-- **[SettingsMenu](src/objects/SettingsMenu/SettingsMenu.ts)**: Pause-menu sub-screen that persists battle-animation and text-speed settings through `Game.updateSetting()`; it extends `GameObject` directly, not `MenuScreen`.
+- **[SettingsMenu](src/objects/SettingsMenu/SettingsMenu.ts)**: Pause-menu sub-screen that persists battle-animation and text-speed settings through `Game.updateSetting()`. Text speed is used by dialogue; the battle-animation setting is not consumed by battle logic yet. The menu extends `GameObject` directly, not `MenuScreen`.
 - **[BoxBackdrop](src/objects/BoxBackdrop/BoxBackdrop.ts)**: Procedural 3×3 sprite compositor for UI box borders + tiled center, used by menus/dialogue boxes.
-- **[ArrowIndicator](src/objects/ArrowIndicator/ArrowIndicator.ts)**: Directional pointer sprite, used for menu selection and Battle team targeting.
+- **[ArrowIndicator](src/objects/ArrowIndicator/ArrowIndicator.ts)**: Directional pointer sprite used for menu selection. The battle prototype draws a pointer but does not implement team targeting.
 
 ### Interaction Base Classes
 
@@ -649,6 +649,8 @@ npm run test:watch
 ```
 
 **Imports**: The scene graph is assembled by `GameBootstrap`, not by the `Game` runtime singleton. Leaf modules that only need grid math or constants should import from `Game/game.utils` or `Game/game.constants` directly to avoid pulling in the runtime.
+
+**Assertions**: Prefer observable behavior: `Input.getActionJustPressed()` and `direction` for keyboard input, `Inventory.getAll()` for inventory state, and Canvas draw coordinates for text rendering.
 
 **Example test**:
 

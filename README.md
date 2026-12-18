@@ -79,9 +79,10 @@ Key systems include:
   lifecycle and are composed through parent/child relationships.
 - **Events:** The shared event bus coordinates movement, interactions, level
   changes, dialogue, menus, and transitions.
-- **Movement:** Hero and NPCs move on the grid, check walls and solid objects,
-  and interpolate pixel positions between destination cells. `MovableObject`
-  reserves each destination in the level spatial grid through
+- **Movement:** Hero and NPCs move on the grid and interpolate pixel
+  positions between destination cells.
+  `Level.isWalkable(cell)` checks both walls and registered solid occupants.
+  `MovableObject` reserves each destination in the level spatial grid through
   `setNewDestination()` before interpolation; do not modify that target
   directly. Level JSON and spatial lookups use grid cells. `GameObject`
   constructor `x/y` use grid units; runtime positions and sprite asset sizes
@@ -91,7 +92,7 @@ Key systems include:
   choose the backend in `src/lib/Storage/storage.constants.ts`. Switching
   backends does not migrate existing data. Saving during a step records the
   last cell reached, not a fractional position or the reserved destination.
-- **Shared state:** Inventory, story flags, level state, and team members are
+- **Shared state:** Inventory, story flags, and per-level object state are
   managed by dedicated library singletons.
 
 TypeScript's strict checks include `noUncheckedIndexedAccess`, so array and
@@ -125,6 +126,10 @@ asset configuration, not level JSON. Asset frame sizes and decoration sizes
 must be positive; decoration sizes are whole grid units. Sprite offsets may
 be negative or zero.
 
+New Game uses the first ID in `levelsIds.json` and that map's default hero
+position. When restoring a save, entering through an exit, or returning from
+a battle, `LevelBuilder` takes the relevant grid cell as a spawn override.
+
 ### Adding a level
 
 1. Create a JSON file in [`public/json/levels/`](public/json/levels/).
@@ -147,7 +152,10 @@ public/
 ## Project status
 
 Exploration, levels, interactive objects, menus, dialogue, inventory, and
-local save data are implemented. The battle flow is a prototype: battle
-entry/exit and the initial action menu work, but combatant rendering, attack
-and item actions, and turn progression are incomplete. Team-member data is
-also still a placeholder.
+local save data are implemented. In the inventory, **Throw** removes one
+unit; **Use** is a placeholder.
+
+Battles can be entered and exited, but attacks, item use, combatant rendering,
+turn progression, and reward delivery are not implemented. The Team menu
+currently shows only **Go back**. The **Battle animations** setting is saved
+but does not yet affect gameplay.

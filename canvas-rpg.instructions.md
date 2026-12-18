@@ -27,6 +27,7 @@ Key principles:
 - Composition over inheritance: nest GameObjects via `addChild()`
 - Deterministic gameplay: same inputs = same outputs
 - Grid-based movement: level JSON, `GameObject` constructor `x/y`, saved positions, walls and spatial lookups use grid units; runtime positions use logical pixels. `GameObject` converts constructor coordinates once. Use `pixelsToGridCellExact` or `pixelsToContainingCell` from `game.utils` as appropriate.
+- Hero spawn: pass `heroStartPosition` in grid units to `LevelBuilder` when overriding `heroDefaultPosition`; do not store spawn coordinates on the base `Level`.
 - Movable-object destinations: `Hero` and `Npc` must set movement targets through `MovableObject.setNewDestination()` so the level spatial grid reserves the target cell before pixel interpolation. Do not mutate `destinationPosition` directly.
 - Independent movement locks: `MovableObject` tracks battle, cutscene, and pause with separate reasons, and tracks each text box and screen transition by instance; movement and body animation resume only after all active locks clear.
 - Event-driven communication: use `Events.on(eventName, this, callback)` — requires `this` as caller for auto-cleanup
@@ -87,7 +88,7 @@ See [AGENTS.md - Troubleshooting Guide](AGENTS.md#troubleshooting-guide) for det
 **Key principles**:
 
 - Keep per-frame work cheap; general viewport culling is not currently implemented
-- Use the level's spatial grid for cell collision and interaction lookups
+- Use `Level.isWalkable(cell)` for collision and `Level.getFirstInteractableAt(cell)` for hero interactions. Both take grid cells; tile sprites are not indexed as occupants.
 - Reuse preloaded assets: read `GameRegistry.assets.get(id)` and create sprites with `Sprite.fromAsset()`. Only levels are fetched on demand; image assets are ready when registered.
 - Profile rendering: monitor `Main.ts` draw performance
 - Avoid allocations: reuse Vector2 instances when possible

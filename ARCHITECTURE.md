@@ -19,6 +19,8 @@ Introduced to deduplicate identical logic between `Hero.ts` and `Npc.ts`. Houses
 
 `Hero` and `Npc` share this spatial reservation and lock behavior, but keep their movement drivers distinct: the Hero responds to player input, while the NPC advances its configured `walk`/`stand` behavior sequence. NPC walk speed is a multiplier of `DEFAULT_WALKING_SPEED`.
 
+The movement locks and `Main` listen for cutscene events, but no current gameplay flow emits them.
+
 **Inheritance direction decision**: `MovableObject extends InteractiveObject` (not the reverse) so that `Chest` (which extends `InteractiveObject` directly, and is stationary) is NOT polluted with movement fields. Tradeoff: `Hero` inherits dialogue capability (`getContent()`) it doesn't use, but doesn't need to pass a dummy `interactionConfig` anymore — `interactionConfig` is optional on `InteractiveObjectConfig` and defaults to empty content.
 
 Npc keeps its own `_isWalking` field and `step()`/`startBehavior()` methods. NPC patrols still differ from the hero's input-driven `tryMove()` even though they share cell and animation lookup. Each dialogue now captures its own pending reward and matches close events by instance.
@@ -27,7 +29,7 @@ Npc keeps its own `_isWalking` field and `step()`/`startBehavior()` methods. NPC
 
 ### On-demand Map Loading
 
-1. Startup loads global configuration, then preloads the saved level (when available) and the New Game starting level, together with each map referenced by their `Exit` objects.
+1. Startup loads global configuration, then preloads the saved level (when available) and the first registered level ID for New Game, together with each map referenced by their `Exit` objects. `GameRegistry.getFirstLevelId()` supplies the latter; `hasLevelId(id)` checks whether a saved level ID is registered.
 2. Before building the selected map, `GameLoader.retainLevelNeighborhood(destinationLevelId, previousLevelId?)` ensures the destination and its direct exits are loaded. The cache drops unrelated maps only after loading succeeds. An exit also passes the map just left; entering from the title screen does not.
 3. `LevelLoader` validates every fetched map using the configured level schema and coalesces concurrent requests for the same map.
 
@@ -37,16 +39,20 @@ Global images load before registration. `Sprite.fromAsset()` inherits sheet dime
 
 ### Player Input → Movement
 
-1. `Input.keydown` → direction queue updated
-2. `Hero.step()` calls `tryMove()`
-3. Next grid position calculated, checked against `Level.isWalkable()` (walls + solid objects)
+1. `Input` exposes held directions after the hold threshold; a short directional press emits `DIRECTION_TAP` on release.
+2. The hero handles a tap through the event and reads the held direction during its fixed update.
+3. Before moving, the hero checks `Level.isWalkable(cell)`. The level checks walls and registered solid occupants for that cell; callers do not supply objects to ignore.
 4. `moveTowards()` smoothly interpolates position
 5. Emits `HERO_POSITION` in world pixels on movement and `HERO_ENTERS_CELL` in grid cells on arrival
 
 The spatial index reserves the destination cell while the visible position
 interpolates in pixels. Saving mid-step records the last reached cell, including
 when travelling toward negative coordinates. On reload, movement restarts from
-that cell. `GameObject` constructor `x/y` are grid units and are converted
+that cell. `LevelBuilderConfig.heroStartPosition` overrides the map's
+`heroDefaultPosition` for saved games, exits, and battle return. The builder
+uses the chosen cell to construct the hero and resolve NPC spawn overlaps;
+the base `Level` does not store a separate spawn position. `GameObject`
+constructor `x/y` are grid units and are converted
 to pixel positions once in the base constructor. Level JSON uses grid
 coordinates; sprite asset frame sizes and offsets remain in pixels.
 
@@ -70,12 +76,17 @@ Variants share CSS keyframes in [style.css](src/style.css); the duration per pha
 
 1. An interaction with a configured `battle` starts a screen transition and dynamically imports the `Battle` module before creating the battle.
 2. `Main` saves the current level ID and the hero's grid position and facing direction, then destroys the current level instance.
-3. `Battle.ready()` opens the initial action selection box. Selecting `Flee` or pressing `Q` ends the battle; `Main` rebuilds the saved level state after `BATTLE_END`.
-4. Attack and item-use actions are placeholders, and `Combatant` objects are not yet rendered. The current battle flow is a prototype, not a complete combat loop.
+3. `Battle.ready()` opens the initial action selection box. `Flee` emits `BATTLE_END` directly; `Q` starts a transition and sets the configured story flag, if present, before emitting the same event. `Main` then rebuilds the level at the previously captured hero position and direction.
+4. Attack and item-use actions are placeholders. Combatants are not rendered, and configured rewards are not granted. The player team stays empty because no gameplay flow populates `TeamMembers`.
 
 ### Pause Menu
 
 `Main` dynamically imports `PauseMenu` when `PAUSE_ON` is emitted, keeping the pause menu and its sub-screens out of the initial JavaScript chunk until the player opens the menu.
+
+Menu text uses [text layout helpers](src/lib/Text/text.utils.ts) to measure rows
+before drawing. `drawTextLine()` only renders; read the layout's `width` when
+sizing a menu. `drawTextWord()` still returns the cursor advance for text that
+is revealed one character at a time.
 
 ## Decorations bigger than 16x16 (GRID_SIZE)
 
