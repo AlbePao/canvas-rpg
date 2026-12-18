@@ -18,7 +18,7 @@ import { PAUSE_OFF, PAUSE_ON, PAUSE_SAVE_GAME } from '../PauseMenu/pauseMenu.con
 import { SelectionBox } from '../SelectionBox';
 import { SettingsMenu } from '../SettingsMenu';
 import { TextBox } from '../TextBox';
-import { TEXT_BOX_OPEN } from '../TextBox/textBox.constants';
+import { TEXT_BOX_END, TEXT_BOX_OPEN } from '../TextBox/textBox.constants';
 import { Hero } from './Hero';
 import { HERO_COLLECTS_ITEM, HERO_ENTERS_CELL } from './hero.constants';
 
@@ -251,5 +251,23 @@ describe('Hero movement', () => {
     for (const object of [pause, settings, text, positionedText, selection, automatic, partlyPositioned]) {
       object.destroy();
     }
+  });
+
+  it('notifies the end of each dialogue only once, including after updating its lines', () => {
+    const textBox = new TextBox({ id: 'dialogue', text: ['A'], speed: 10 });
+    const onEnd = vi.fn();
+    Events.on(TEXT_BOX_END, textBox, onEnd);
+
+    textBox.step(10);
+    textBox.step(10);
+    expect(onEnd).toHaveBeenCalledTimes(1);
+
+    textBox.updateLines({ id: 'dialogue', text: ['B'], speed: 10 });
+    textBox.step(0);
+    expect(onEnd).toHaveBeenCalledTimes(1);
+    textBox.step(10);
+    textBox.step(10);
+    expect(onEnd).toHaveBeenCalledTimes(2);
+    textBox.destroy();
   });
 });

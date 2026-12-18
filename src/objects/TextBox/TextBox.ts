@@ -56,6 +56,7 @@ export class TextBox extends GameObject {
   // Current line state
   private _currentLineIndex = 0;
   private _finalLineIndex = 0;
+  private _hasEmittedEnd = false;
 
   private _isSelectionBoxOpened = false;
 
@@ -107,6 +108,8 @@ export class TextBox extends GameObject {
     // Initialize indexes
     this._finalLineIndex = this._lines.length - 1;
     this._currentLineIndex = 0;
+    this._showingCharIndex = 0;
+    this._hasEmittedEnd = false;
 
     // Create a portrait
     if (portraitFrame !== undefined && portraitFrame !== null) {
@@ -137,6 +140,7 @@ export class TextBox extends GameObject {
       if (this._showingCharIndex < finalCharIndex) {
         // Skip
         this._showingCharIndex = finalCharIndex;
+        this._emitEndIfComplete(finalCharIndex);
 
         return;
       }
@@ -155,6 +159,7 @@ export class TextBox extends GameObject {
       } else {
         Events.emit<TextBox>(TEXT_BOX_CLOSE_REQUESTED, this);
       }
+      return;
     }
 
     // Word on typewriter
@@ -170,11 +175,16 @@ export class TextBox extends GameObject {
       this._timeUntilNextShow = this._textSpeed;
     }
 
-    if (this._showingCharIndex >= finalCharIndex && this._currentLineIndex === this._finalLineIndex) {
-      /**
-       * Text box has shown all of its text, emit the end event so that it can
-       * trigger other events that requires the text box still opened, like a selection box
-       */
+    this._emitEndIfComplete(finalCharIndex);
+  }
+
+  private _emitEndIfComplete(finalCharIndex: number): void {
+    if (
+      !this._hasEmittedEnd &&
+      this._showingCharIndex >= finalCharIndex &&
+      this._currentLineIndex === this._finalLineIndex
+    ) {
+      this._hasEmittedEnd = true;
       Events.emit<TextBox>(TEXT_BOX_END, this);
     }
   }
