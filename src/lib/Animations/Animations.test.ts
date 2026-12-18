@@ -79,7 +79,7 @@ describe('validateAnimationFrames', () => {
     }).not.toThrow();
   });
 
-  it.each([-1, 6, 1.5, Number.MAX_SAFE_INTEGER + 1])('rejects invalid frame %s', (frame) => {
+  it.each([-1, 6])('rejects out-of-bounds frame %s', (frame) => {
     expect(() => {
       validateAnimationFrames('hero', asset, {
         walk: { duration: 10, frames: [{ time: 0, frame }] },

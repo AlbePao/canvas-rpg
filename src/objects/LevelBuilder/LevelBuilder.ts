@@ -1,6 +1,5 @@
 import { Events } from '../../lib/Events';
 import { Game } from '../../lib/Game';
-import { objectKeys } from '../../lib/Game/game.utils';
 import type { GameObject } from '../../lib/GameObject';
 import { GameRegistry } from '../../lib/GameRegistry';
 import { Inventory } from '../../lib/Inventory';
@@ -34,10 +33,6 @@ export class LevelBuilder extends Level {
     const { levels, assets } = GameRegistry;
     const level = levels.get(config.id);
 
-    if (!level) {
-      throw new DOMException(`LevelBuilder: level "${config.id}" not found in GameRegistry`, 'NotFoundError');
-    }
-
     const { id, background, heroDefaultPosition, tiles, walls, gameObjects } = level;
 
     super({
@@ -61,13 +56,7 @@ export class LevelBuilder extends Level {
     }
 
     // Add tiles
-    for (const coords of objectKeys(tiles)) {
-      const tileName = tiles[coords];
-
-      if (tileName === undefined) {
-        throw new TypeError(`LevelBuilder: missing tile data for coordinates "${coords}"`);
-      }
-
+    for (const [coords, tileName] of Object.entries(tiles)) {
       if (tileName === null) {
         continue;
       }

@@ -53,10 +53,9 @@ describe('Sprite', () => {
     expect(drawImage).toHaveBeenCalledWith(resource.image, 0, 0, 32, 32, 8, 12, 32, 32);
   });
 
-  it('rejects invalid frame counts and out-of-range frames', () => {
+  it('rejects an initial frame outside its sprite sheet', () => {
     const resource = createResource();
 
-    expect(() => new Sprite({ id: 'invalid-count', resource, hFrames: 0 })).toThrow(RangeError);
     expect(() => new Sprite({ id: 'invalid-frame', resource, hFrames: 2, vFrames: 2, frame: 4 })).toThrow(RangeError);
   });
 

@@ -16,14 +16,7 @@ export function parseGridCoordinates(coords: string): GridUnits2D {
   }
 
   const [xValue, yValue] = coords.split(',');
-  const x = Number(xValue);
-  const y = Number(yValue);
-
-  if (!Number.isInteger(x) || !Number.isInteger(y)) {
-    throw new TypeError(`LevelBuilder: invalid grid coordinates "${coords}"`);
-  }
-
-  return { x, y };
+  return { x: Number(xValue), y: Number(yValue) };
 }
 
 export function resolveNpcSpawnPosition(
@@ -38,13 +31,9 @@ export function resolveNpcSpawnPosition(
   const behaviorConfig = config.behaviorConfig;
   const nextWalkIndex = behaviorConfig?.findIndex(({ type }) => type === 'walk') ?? -1;
 
-  if (!behaviorConfig || nextWalkIndex < 0) {
+  const nextBehavior = behaviorConfig?.[nextWalkIndex];
+  if (!behaviorConfig || nextBehavior?.type !== 'walk') {
     throw new RangeError(`LevelBuilder: NPC "${config.id}" shares the hero's spawn cell and has no walk path`);
-  }
-
-  const nextBehavior = behaviorConfig[nextWalkIndex];
-  if (nextBehavior?.type !== 'walk') {
-    throw new RangeError(`LevelBuilder: NPC "${config.id}" has no next walk behavior`);
   }
 
   const nextPosition = neighborCell({ x: config.x, y: config.y }, nextBehavior.direction);
@@ -100,10 +89,5 @@ export function createLevelObject(config: LevelObjects): GameObject {
 
     case 'Exit':
       return new Exit(config);
-
-    default: {
-      const unhandled: never = config;
-      throw new TypeError(`LevelBuilder: unhandled game object type "${String(unhandled)}"`);
-    }
   }
 }

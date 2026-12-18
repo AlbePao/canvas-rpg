@@ -10,7 +10,8 @@ import {
 } from '../Animations/animations.constants';
 import type { AnimationFrame } from '../Animations/animations.types';
 import type { AnimationConfig, FrameData } from '../FrameIndexPattern/frameIndexPattern.types';
-import { BASE_RESOURCE_KEYS, ITEM_TYPES } from '../GameRegistry/gameRegistry.constants';
+import type { BASE_RESOURCE_KEYS } from '../GameRegistry/gameRegistry.constants';
+import { ITEM_TYPES } from '../GameRegistry/gameRegistry.constants';
 import type {
   AnimationRegistry,
   AssetData,
@@ -70,7 +71,9 @@ export const parseArrowDirectionFrameMap = (data: unknown): ParsedConfigWithKeys
   return parseConfigWithKeys(ArrowDirectionFrameMapSchema, data);
 };
 
-export const parseAssets = (data: unknown): ParsedConfigWithKeys<AssetsToLoad> => {
+type ParsedAssets = AssetsToLoad & Record<(typeof BASE_RESOURCE_KEYS)[number], AssetData>;
+
+export const parseAssets = (data: unknown): ParsedConfigWithKeys<ParsedAssets> => {
   const AssetDataSchema = z
     .object({
       src: z.string(),
@@ -81,9 +84,19 @@ export const parseAssets = (data: unknown): ParsedConfigWithKeys<AssetsToLoad> =
     })
     .strict() satisfies z.ZodType<AssetData>;
 
-  const AssetsToLoadSchema = z
-    .object(Object.fromEntries([...BASE_RESOURCE_KEYS].map((key) => [key, AssetDataSchema])))
-    .catchall(AssetDataSchema) satisfies z.ZodType<AssetsToLoad>;
+  const requiredAssets = {
+    chest: AssetDataSchema,
+    exit: AssetDataSchema,
+    hero: AssetDataSchema,
+    items: AssetDataSchema,
+    portraits: AssetDataSchema,
+    shadow: AssetDataSchema,
+    font: AssetDataSchema,
+    backdrop: AssetDataSchema,
+    tileset: AssetDataSchema,
+    arrows: AssetDataSchema,
+  } satisfies Record<(typeof BASE_RESOURCE_KEYS)[number], typeof AssetDataSchema>;
+  const AssetsToLoadSchema = z.object(requiredAssets).catchall(AssetDataSchema) satisfies z.ZodType<ParsedAssets>;
 
   return parseConfigWithKeys(AssetsToLoadSchema, data);
 };
@@ -151,19 +164,14 @@ export const parseTilesFrameMap = (data: unknown): ParsedConfigWithKeys<Readonly
 };
 
 export function validateConfigFrames(
-  assets: AssetsToLoad,
+  assets: Pick<ParsedAssets, 'items' | 'tileset' | 'font'>,
   items: ItemsRegistry,
   tiles: ReadonlyRecord<string, number>,
   chars: CharsFrameMapRegistry,
 ): void {
-  const validateFrame = (assetKey: string, entry: string, frame: number): void => {
-    const asset = assets[assetKey];
-    if (!asset) {
-      throw new TypeError(`Missing asset "${assetKey}" for ${entry}`);
-    }
-
-    const { hFrames = 1, vFrames } = asset;
-    if (!Number.isSafeInteger(frame) || frame < 0 || (vFrames !== undefined && frame >= hFrames * vFrames)) {
+  const validateFrame = (assetKey: keyof typeof assets, entry: string, frame: number): void => {
+    const { hFrames = 1, vFrames } = assets[assetKey];
+    if (frame < 0 || (vFrames !== undefined && frame >= hFrames * vFrames)) {
       throw new RangeError(`${entry}: frame ${frame} is out of bounds for asset "${assetKey}"`);
     }
   };

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { validateAnimationFrames } from '../Animations/animations.utils';
 import { BASE_RESOURCE_KEYS } from '../GameRegistry/gameRegistry.constants';
 import {
+  parseAnimations,
   parseAssets,
   parseDecorationsFrameMap,
   parseItemsRegistry,
@@ -47,6 +48,26 @@ describe('config schema key extraction', () => {
     expect(() => parseAssets({ ...assets, hero: { ...hero, frameSize: { x: 1.5, y: 32 } } })).not.toThrow();
     expect(() => parseAssets({ ...assets, hero: { ...hero, frameSize: { x: 0, y: 32 } } })).toThrow();
     expect(() => parseAssets({ ...assets, hero: { ...hero, frameSize: { x: 32, y: -1 } } })).toThrow();
+  });
+
+  it('rejects a missing required asset before validating its frame references', () => {
+    const assets = Object.fromEntries(
+      BASE_RESOURCE_KEYS.filter((key) => key !== 'hero').map((key) => [key, { src: `${key}.png` }]),
+    );
+
+    expect(() => parseAssets(assets)).toThrow('hero');
+  });
+
+  it.each([1.5, Number.MAX_SAFE_INTEGER + 1])('rejects frame index %s at the configuration boundary', (frame) => {
+    expect(() =>
+      parseAnimations({
+        npc: {},
+        hero: { standDown: { duration: 100, frames: [{ time: 0, frame }] } },
+        tiles: {},
+      }),
+    ).toThrow();
+    expect(() => parseTilesFrameMap({ grass: frame })).toThrow();
+    expect(() => parseDecorationsFrameMap({ tree: { baseFrame: frame } })).toThrow();
   });
 
   it('requires decoration dimensions to be positive whole grid units', () => {

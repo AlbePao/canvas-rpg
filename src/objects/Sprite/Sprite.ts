@@ -30,14 +30,6 @@ export class Sprite extends GameObject {
       id,
     });
 
-    if (
-      !Number.isSafeInteger(hFrames) ||
-      hFrames < 1 ||
-      (vFrames !== undefined && (!Number.isSafeInteger(vFrames) || vFrames < 1))
-    ) {
-      throw new RangeError(`Sprite "${id}": frame counts must be positive safe integers`);
-    }
-
     if (!Number.isSafeInteger(frame) || frame < 0 || (vFrames !== undefined && frame >= hFrames * vFrames)) {
       throw new RangeError(`Sprite "${id}": initial frame ${frame} is out of bounds`);
     }

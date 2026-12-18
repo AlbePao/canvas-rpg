@@ -6,6 +6,7 @@ export function parseConfigWithKeys<T extends Record<string, unknown>>(
   data: unknown,
 ): ParsedConfigWithKeys<T> {
   const parsedData = schema.parse(data);
-  const keys = z.array(z.string()).min(1).parse(Object.keys(parsedData));
+  const keys = Object.keys(parsedData);
+  z.array(z.unknown()).min(1).parse(keys);
   return { data: parsedData, keys };
 }
