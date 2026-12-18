@@ -1,5 +1,4 @@
 import { Events } from '../../lib/Events';
-import { userPressDirectionKeys, userPressEnterKeys, userPressExitKeys } from '../../lib/Input/input.utils';
 import { Inventory } from '../../lib/Inventory';
 import { type Line, createSpriteTextLines, drawTextLine } from '../../lib/Text';
 import { MenuScreen } from '../MenuScreen';
@@ -47,31 +46,6 @@ export class InventoryScreen extends MenuScreen<InventoryItem> {
         Events.off(endingSub);
       });
     });
-  }
-
-  override step(_delta: number): void {
-    if (this.isIndicatorLocked) {
-      return;
-    }
-
-    // Close screen if player presses Q key while it's open
-    if (userPressExitKeys()) {
-      this.close();
-      return;
-    }
-
-    if (userPressEnterKeys()) {
-      // Open selected item handler
-      this.onItemSelect();
-    } else if (userPressDirectionKeys('up')) {
-      // Move arrow up
-      this.currentIndex = (this.currentIndex - 1 + this.itemsList.length) % this.itemsList.length;
-      this.updateScrollOffset();
-    } else if (userPressDirectionKeys('down')) {
-      // Move arrow down
-      this.currentIndex = (this.currentIndex + 1) % this.itemsList.length;
-      this.updateScrollOffset();
-    }
   }
 
   private _generateItemsList(): void {

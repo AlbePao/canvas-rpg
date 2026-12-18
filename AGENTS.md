@@ -502,7 +502,7 @@ In-game pause overlay. Extends `SelectionBox`.
 
 ### Menu System
 
-- **[MenuScreen](src/objects/MenuScreen/MenuScreen.ts)** (abstract base): Generic menu shell with `SelectionBox` navigation, item list, and close-transition animation. `InventoryScreen` and `TeamScreen` extend it; `PauseMenu` extends `SelectionBox` directly.
+- **[MenuScreen](src/objects/MenuScreen/MenuScreen.ts)** (abstract base): Generic menu shell with shared keyboard navigation, scrolling, and close-transition animation. `InventoryScreen` and `TeamScreen` inherit its input handling and override `onItemSelect()` for their own actions; `PauseMenu` extends `SelectionBox` directly.
 - **[SelectionBox](src/objects/SelectionBox/SelectionBox.ts)** (abstract base): Arrow-indicator-driven menu selection UI (up/down/left/right navigation, open/close/selection events). Used directly by `TitleScreen`/`PauseMenu` and indirectly via `MenuScreen`.
 - **[SettingsMenu](src/objects/SettingsMenu/SettingsMenu.ts)**: Pause-menu sub-screen that persists battle-animation and text-speed settings through `Game.updateSetting()`; it extends `GameObject` directly, not `MenuScreen`.
 - **[BoxBackdrop](src/objects/BoxBackdrop/BoxBackdrop.ts)**: Procedural 3×3 sprite compositor for UI box borders + tiled center, used by menus/dialogue boxes.
